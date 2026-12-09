@@ -34,8 +34,8 @@ export async function Hero() {
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">Phase 1 shipped</span>
-              <span className="hidden sm:inline">Phase 1 shipped: conditionals and keyed lists</span>
+              <span className="sm:hidden">Phase 2 shipped</span>
+              <span className="hidden sm:inline">Phase 2 shipped: components and props</span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>

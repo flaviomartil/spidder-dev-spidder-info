@@ -44,8 +44,9 @@ what runs.
 
 ## Keep the claims true
 
-Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md`):
-48 compiler tests, 56 browser checks, 5,200 random list operations, 11 of 11 injected bugs,
+Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md`,
+`docs/PHASE-2.md`): 79 compiler tests, 101 browser checks, 5,200 random list operations, 24 of 24
+injected bugs (11 in Phase 1, 13 in Phase 2),
 and the 1,000-row DOM operation counts. Update `apps/web/src/components/sections/Lists.tsx`
 when those change. The facts used across the site live in `apps/web/src/lib/site.ts`.
 

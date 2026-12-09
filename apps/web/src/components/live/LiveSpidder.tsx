@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 export type DomStats = {
   /** Text nodes rewritten. */
   text: number;
+  /** Attributes set or removed, such as a class. */
+  attributes: number;
   /** Elements built and inserted. */
   created: number;
   /** Existing elements moved to a new position. */
@@ -13,10 +15,10 @@ export type DomStats = {
   removed: number;
 };
 
-export const NO_CHANGES: DomStats = { text: 0, created: 0, moved: 0, removed: 0 };
+export const NO_CHANGES: DomStats = { text: 0, attributes: 0, created: 0, moved: 0, removed: 0 };
 
 type Props = {
-  /** A module compiled by spidderc, served from /public. */
+  /** A module compiled by spidderc, served from /public, next to its runtime.js. */
   src: string;
   /** The component function the module exports. */
   exportName: string;
@@ -25,21 +27,32 @@ type Props = {
   onChange?: (stats: DomStats) => void;
   /** Called once for each text node the component rewrites. */
   onTextWrite?: () => void;
+  /** Called once for each text node or attribute the component writes. */
+  onWrite?: () => void;
 };
+
+/** The class list without the highlight this component adds, so our own flash isn't counted as a write. */
+function withoutFlash(value: string | null) {
+  return (value ?? "")
+    .split(/\s+/)
+    .filter((c) => c && c !== "sp-hit")
+    .join(" ");
+}
 
 /**
  * Mount real spidder output and count what it does to the DOM.
  *
  * React renders an empty element and never touches its children; the
- * compiled component owns them. A MutationObserver reports every change,
- * so the numbers shown beside a demo are measured, not scripted.
+ * compiled component owns them. It is placed with the runtime's own
+ * `mount`, the way an app would do it. A MutationObserver reports every
+ * change, so the numbers shown beside a demo are measured, not scripted.
  */
-export function LiveSpidder({ src, exportName, className, onChange, onTextWrite }: Props) {
+export function LiveSpidder({ src, exportName, className, onChange, onTextWrite, onWrite }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onChange, onTextWrite });
+  const callbacks = useRef({ onChange, onTextWrite, onWrite });
 
   useEffect(() => {
-    callbacks.current = { onChange, onTextWrite };
+    callbacks.current = { onChange, onTextWrite, onWrite };
   });
 
   useEffect(() => {
@@ -48,6 +61,7 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
 
     let cancelled = false;
     let observer: MutationObserver | undefined;
+    let unmount: (() => void) | undefined;
 
     // Every node that existed before the current interaction.
     const known = new WeakSet<Node>();
@@ -57,12 +71,14 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
     };
 
     let text = 0;
+    let attributes = 0;
     let created = new Set<Node>();
     let moved = new Set<Node>();
     let removed = new Set<Node>();
 
     const startInteraction = () => {
       text = 0;
+      attributes = 0;
       created = new Set();
       moved = new Set();
       removed = new Set();
@@ -79,11 +95,17 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
     root.addEventListener("pointerdown", startInteraction, true);
     root.addEventListener("keydown", startInteraction, true);
 
+    // The runtime sits beside the module, as spidderc writes them.
+    const runtimeSrc = src.replace(/[^/]*$/, "runtime.js");
+
     (async () => {
-      const mod = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ src);
+      const [mod, runtime] = await Promise.all([
+        import(/* webpackIgnore: true */ /* turbopackIgnore: true */ src),
+        import(/* webpackIgnore: true */ /* turbopackIgnore: true */ runtimeSrc),
+      ]);
       if (cancelled) return;
       root.replaceChildren();
-      mod[exportName](root);
+      unmount = runtime.mount(mod[exportName], root);
       remember(root);
 
       observer = new MutationObserver((records) => {
@@ -92,6 +114,20 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
             text += 1;
             flash(record.target.parentElement);
             callbacks.current.onTextWrite?.();
+            callbacks.current.onWrite?.();
+            continue;
+          }
+          if (record.type === "attributes") {
+            const el = record.target as Element;
+            const name = record.attributeName ?? "";
+            const changed =
+              name === "class"
+                ? withoutFlash(record.oldValue) !== withoutFlash(el.getAttribute("class"))
+                : record.oldValue !== el.getAttribute(name);
+            if (!changed) continue;
+            attributes += 1;
+            flash(el);
+            callbacks.current.onWrite?.();
             continue;
           }
           record.removedNodes.forEach((node) => {
@@ -112,9 +148,15 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
         }
         // A move is a removal followed by an insertion: only count what stayed out.
         const gone = [...removed].filter((node) => !node.isConnected).length;
-        callbacks.current.onChange?.({ text, created: created.size, moved: moved.size, removed: gone });
+        callbacks.current.onChange?.({ text, attributes, created: created.size, moved: moved.size, removed: gone });
       });
-      observer.observe(root, { childList: true, subtree: true, characterData: true });
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeOldValue: true,
+      });
     })().catch((error) => {
       console.error(`Could not load ${src}`, error);
     });
@@ -122,6 +164,7 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite 
     return () => {
       cancelled = true;
       observer?.disconnect();
+      unmount?.();
       root.removeEventListener("pointerdown", startInteraction, true);
       root.removeEventListener("keydown", startInteraction, true);
       root.replaceChildren();

@@ -20,6 +20,9 @@ const errorCases = [
   { id: "typo", label: "A typo", file: "typo.py" },
   { id: "mutation", label: "Mutating state", file: "mutation.py" },
   { id: "statement_if", label: "An if statement", file: "statement_if.py" },
+  { id: "unknown_prop", label: "An unknown prop", file: "unknown_prop.py" },
+  { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
+  { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
 ];
 
 /** The compiler's own lists, from crates/spidder-compiler/src/analyse.rs. */
@@ -40,8 +43,18 @@ const features = [
   ["Python semantics", "`[]` is falsy, `==` compares lists by value, `sorted()` sorts numbers as numbers."],
   ["Keyed lists", "Rows keep their identity across changes, and the runtime moves the fewest nodes it can."],
   ["Readable output", "The generated JavaScript is plain code you can read and step through in DevTools."],
-  ["Bring your own CSS", "`className` takes any classes. The examples use Tailwind CSS."],
+  ["Bring your own CSS", "`className` takes any classes, fixed or computed. The examples use Tailwind CSS."],
+  ["Components and props", "A component is a function and its props are its parameters, with defaults and type hints."],
+  ["Checked calls", "A prop the component doesn't have, or a value of the wrong type, is a compile error at the call."],
 ];
+
+/** The text of one exported function in a compiled module. */
+function exportedFunction(code: string, name: string): string {
+  const start = code.indexOf(`export function ${name}(`);
+  if (start === -1) throw new Error(`exportedFunction: ${name} not found`);
+  const end = code.indexOf("\n}\n", start);
+  return code.slice(start, end + 2);
+}
 
 /** Render `code` spans in a short string. */
 function Inline({ text }: { text: string }) {
@@ -50,10 +63,13 @@ function Inline({ text }: { text: string }) {
 
 export default async function DocsPage() {
   // The tutorial shows the exact files its live example runs.
-  const [tutorialPy, tutorialJs] = await Promise.all([
+  const [tutorialPy, tutorialJs, tasksPy, tasksJs] = await Promise.all([
     readDemo("spidder/docs_counter.py"),
     readDemo("public/live/docs_counter.js"),
+    readDemo("spidder/docs_tasks.py"),
+    readDemo("public/live/docs_tasks.js"),
   ]);
+  const badgeJs = exportedFunction(tasksJs, "Badge");
   const errors: CapturedError[] = await Promise.all(
     errorCases.map(async (c) => ({ ...c, output: (await readDemo(`public/live/errors/${c.id}.txt`)).trimEnd() })),
   );
@@ -77,7 +93,7 @@ export default async function DocsPage() {
             <div className="mt-7 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phase 0 and Phase 1</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 2</span>
             </div>
           </header>
 
@@ -98,7 +114,7 @@ export default async function DocsPage() {
                 </P>
                 <P>
                   There is no virtual DOM, no diffing, and no Python interpreter shipped to the browser. The browser
-                  receives only the compiled module and a runtime of about 5 KB gzipped.
+                  receives only the compiled module and a runtime of about 5.3 KB gzipped.
                 </P>
                 <CodeBlock
                   lang="python"
@@ -190,6 +206,8 @@ def Counter():
                     ["Component runs", "On every update", "Once"],
                     ["Finding changes", "Virtual DOM diff at run time", "Worked out at build time"],
                     ["State", <C key="s1">const [n, setN] = useState(0)</C>, <C key="s2">n, set_n = state(0)</C>],
+                    ["Props", <C key="p1">{'<Badge label="New" tone="green" />'}</C>, <C key="p2">{'Badge("New", tone="green")'}</C>],
+                    ["Children", <C key="h1">props.children</C>, <>a <C key="h2">children</C> parameter</>],
                     ["Conditionals", <C key="c1">{"{ok ? <A/> : <B/>}"}</C>, <C key="c2">a() if ok else b()</C>],
                     ["Lists", <C key="l1">{"items.map(i => <li key={i.id}>…</li>)"}</C>, <C key="l2">{'[li(…, key=i["id"]) for i in items]'}</C>],
                     ["Effect dependencies", "Dependency arrays, written by hand", "Found by the compiler"],
@@ -205,7 +223,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 48 compiler tests, 56 checks in a real headless Chrome,
+                  for production. What it accepts is tested hard: 79 compiler tests, 101 checks in a real headless Chrome,
                   and a seeded stress test of 5,200 random list operations.
                 </P>
                 <Table
@@ -237,18 +255,24 @@ cargo run --bin spidderc -- examples/counter.py --out-dir dist
 python3 -m http.server -d dist`}
                 />
                 <P>
-                  The output is an ES module that exports the component as a function. Call it with the element to mount
-                  into:
+                  The output is an ES module that exports each component as a function. Put one on the page with the
+                  runtime&apos;s <C>mount</C>:
                 </P>
                 <CodeBlock
                   lang="tsx"
                   title="dist/index.html"
                   code={`<div id="app"></div>
 <script type="module">
+  import { mount } from "./runtime.js";
   import { Counter } from "./counter.js";
-  Counter(document.getElementById("app"));
+
+  const unmount = mount(Counter, document.getElementById("app"));
 </script>`}
                 />
+                <P>
+                  <C>mount</C> returns a function. Calling <C>unmount()</C> stops every effect in the app and removes
+                  its nodes.
+                </P>
                 <P>
                   The examples style themselves with Tailwind, so their page loads Tailwind too. spidder itself needs no
                   CSS.
@@ -292,8 +316,9 @@ python3 -m http.server -d dist`}
 
                 <Step n={3} title="Mount it">
                   <P>
-                    Add a <C>dist/index.html</C> that imports <C>Counter</C> and calls it with a target element, as in
-                    the <A href="#quick-start">quick start</A>, then serve the folder.
+                    Add a <C>dist/index.html</C> that imports <C>mount</C> and <C>Counter</C> and calls{" "}
+                    <C>mount(Counter, target)</C>, as in the <A href="#quick-start">quick start</A>, then serve the
+                    folder.
                   </P>
                 </Step>
 
@@ -309,7 +334,7 @@ python3 -m http.server -d dist`}
                   <P>
                     The full output, unedited. The marked line is the only one that runs again when you click: one effect,
                     writing one text node. The button labels get plain text nodes and no effect, because they never
-                    change.
+                    change. The function builds its element and returns it; <C>mount</C> is what puts it on the page.
                   </P>
                   <CodeBlock lang="javascript" title="dist/counter.js" code={tutorialJs} mark={[lineOf(tutorialJs, "__rt.effect(")]} />
                 </Step>
@@ -319,8 +344,9 @@ python3 -m http.server -d dist`}
 
               <DocSection id="components" eyebrow="Guide" title="Components">
                 <P>
-                  A component is a Python function decorated with <C>@component</C>. Its body holds{" "}
-                  <C>state(...)</C> declarations followed by one <C>return</C> of a single element.
+                  A component is a Python function decorated with <C>@component</C>. Its parameters are its{" "}
+                  <A href="#props">props</A>. Its body holds <C>state(...)</C> declarations followed by one{" "}
+                  <C>return</C>.
                 </P>
                 <CodeBlock
                   lang="python"
@@ -337,13 +363,14 @@ def Greeting():
                   rows={[
                     ["The body runs once", <>Anything that changes belongs in the view, as an expression.</>],
                     [<>Only <C key="s">state(...)</C> before <C key="r">return</C></>, <>Other statements, like <C key="t">total = n + 1</C> or an <C key="i">if</C>, are rejected with an explanation.</>],
-                    ["One component per file", <>The compiler compiles the first <C key="c">@component</C> it finds.</>],
-                    ["Export name = function name", <><C key="d">def Counter()</C> becomes <C key="e">export function Counter(target)</C>.</>],
+                    ["Any number per file, in any order", <>A component can use one defined further down, as Python allows.</>],
+                    ["Export name = function name", <><C key="d">def Counter()</C> becomes <C key="e">export function Counter()</C>, which builds and returns its element.</>],
+                    ["Use one inside another by calling it", <><C key="f">Badge(&quot;New&quot;)</C> works anywhere an element does. See <A key="g" href="#props">Props</A>.</>],
                   ]}
                 />
-                <Callout kind="warning">
-                  Only the <Strong>first</Strong> <C>@component</C> in a file is compiled. A second one is skipped without
-                  an error, so keep one component per file.
+                <Callout kind="note" title="One file for now">
+                  Components cannot be imported from another <C>.py</C> file yet. Keep the components an app uses
+                  together in one file.
                 </Callout>
               </DocSection>
 
@@ -432,9 +459,29 @@ div(children=[h1("Title"), p("Body")])`}
                   <C>for_</C> has a trailing underscore because <C>for</C> is a Python keyword. Any other attribute name is
                   a compile error.
                 </P>
-                <Callout kind="warning" title="className and attribute values must be literal strings">
-                  <C>className=&quot;a&quot; if on else &quot;b&quot;</C> is rejected; dynamic <C>className</C> is the
-                  next milestone. Attribute values must be literal strings too: <C>href=url</C> is not supported yet.
+                <H3>Dynamic attributes</H3>
+                <P>
+                  <C>className</C> and every attribute take any expression. A constant is written once. An expression
+                  that reads state gets one effect, which writes only when the value actually changes.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`span(t["text"], className="line-through" if t["done"] else "")
+a("Profile", href=f"/users/{user['id']}")
+button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
+                />
+                <Table
+                  head={["Value", "Result"]}
+                  rows={[
+                    [<><C key="n">None</C> or <C key="f">False</C></>, "The attribute is left off"],
+                    [<C key="t">True</C>, <>The attribute is set, empty, as HTML boolean attributes like <C key="d">disabled</C> expect</>],
+                    ["Anything else", "Written as Python would print it"],
+                  ]}
+                />
+                <Callout kind="warning" title="Tailwind needs whole class names">
+                  Tailwind finds classes by scanning your files for complete names, so a name built in pieces, like{" "}
+                  <C>f&quot;bg-{"{tone}"}-100&quot;</C>, is never generated. Choose between whole names instead:{" "}
+                  <C>&quot;bg-green-100&quot; if ok else &quot;bg-amber-100&quot;</C>.
                 </Callout>
               </DocSection>
 
@@ -450,15 +497,18 @@ button("Reset", on_click=lambda: set_count(0))
 button("Toggle", on_click=lambda: set_open(not is_open))`}
                 />
                 <P>
-                  A handler must be a <C>lambda</C> whose body is one call to a setter, with one argument.
+                  A handler is a <C>lambda</C> with no parameters whose body is one call: to a setter, with one argument,
+                  or to a <A href="#callbacks">callback prop</A>. A callback prop can also be passed straight through:{" "}
+                  <C>button(&quot;Delete&quot;, on_click=on_delete)</C>.
                 </P>
                 <Table
                   head={["Handler", "Result"]}
                   rows={[
                     [<C key="1">lambda: set_count(count + 1)</C>, "OK"],
+                    [<C key="1b">lambda: on_delete(task[&quot;id&quot;])</C>, "OK, calls a callback prop"],
                     [<C key="2">lambda: (set_a(1), set_b(2))</C>, "Rejected: one setter call per handler"],
                     [<C key="3">lambda: todos.append(x)</C>, "Rejected: changes state in place (the error shows the fix)"],
-                    [<C key="4">lambda e: set_name(e.target.value)</C>, "Rejected: reading the event isn't supported yet"],
+                    [<C key="4">lambda e: set_name(e.target.value)</C>, "Rejected: element handlers take no parameters yet, so the event can't be read"],
                   ]}
                 />
               </DocSection>
@@ -540,6 +590,174 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                   Each row&apos;s item is reactive. Replace one dict with an edited copy that has the same key, and the
                   row is kept while only its changed text is rewritten.
                 </P>
+                <H3>Components as rows</H3>
+                <P>A component can be a row, keyed like an element:</P>
+                <CodeBlock lang="python" code={`ul([TaskRow(task, key=task["id"], on_toggle=toggle) for task in tasks])`} />
+                <P>
+                  The list moves each row as one DOM node, so a component used as a row must return exactly one element.
+                  The compiler checks this and reports it at the call.
+                </P>
+              </DocSection>
+
+              {/* ---------------- Composition ---------------- */}
+
+              <DocSection id="props" eyebrow="Composition" title="Props">
+                <P>
+                  A component&apos;s parameters are its props. Pass them by calling it, exactly as you would call the
+                  function: positionally, by keyword, or not at all when there is a default.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Badge(label: str, tone: str = "slate", *, large: bool = False):
+    return span(label, className="text-lg" if large else "text-xs")
+
+
+Badge("New")                                   # tone="slate", large=False
+Badge("New", "green")                          # positional
+Badge(label="New", tone="green", large=True)   # by keyword (large must be)
+Badge(f"Count {count}")                        # updates when count changes`}
+                />
+                <P>
+                  Python&apos;s own binding rules decide which argument goes where, including keyword-only parameters
+                  after <C>*</C>. Not supported yet: <C>*args</C>, <C>**kwargs</C> and positional-only parameters.
+                </P>
+
+                <H3>Try it: a list of components</H3>
+                <P>
+                  Three components in one file: <C>Tasks</C> owns the list, each <C>TaskRow</C> is a keyed row, and{" "}
+                  <C>Badge</C> shows the status. Toggle a task and the counter goes up by four: the class on its text, the
+                  badge&apos;s text and the badge&apos;s class, plus the task&apos;s text written again with the same
+                  words. Nothing is rebuilt and no other row is touched. (That last write is a known gap, listed
+                  under <A href="#limitations">Limitations</A>.)
+                </P>
+                <CodeBlock lang="python" title="tasks.py" code={tasksPy} />
+                <LiveExample src="/live/docs_tasks.js" exportName="Tasks" title="tasks.py, compiled and running" />
+
+                <H3>Props stay surgical</H3>
+                <P>
+                  A component&apos;s body still runs once, so a prop can&apos;t be handed over as a plain value: the
+                  badge would show &quot;open&quot; forever. Instead each prop is passed as a <Strong>getter</Strong>, a
+                  function that returns its current value. Here is <C>Badge</C>, compiled:
+                </P>
+                <CodeBlock lang="javascript" title="tasks.js (Badge)" code={badgeJs} mark={[lineOf(badgeJs, "label()")]} />
+                <P>
+                  <C>label()</C> is called inside the effect that writes the text, so the effect subscribes to whatever
+                  the caller&apos;s expression reads. When a task is toggled, the parent&apos;s state notifies the
+                  badge&apos;s effect directly. Neither <C>TaskRow</C> nor <C>Badge</C> runs again: at run time the
+                  component boundary disappears. This is the approach Solid.js takes.
+                </P>
+
+                <H3>Type hints are used</H3>
+                <P>A prop&apos;s hint tells the compiler how to apply Python&apos;s rules to it, and what a call must pass.</P>
+                <Table
+                  head={["Hint", "What the compiler does with it"]}
+                  rows={[
+                    [<><C key="a">str</C>, <C key="b">int</C>, <C key="c">float</C>, <C key="d">bool</C>, <C key="e">Optional[str]</C></>, "Nothing extra: JavaScript already agrees with Python here"],
+                    [<><C key="a">list</C>, <C key="b">list[dict]</C></>, <><C key="c">not items</C> uses Python&apos;s truthiness, so an empty list is falsy</>],
+                    [<C key="a">dict</C>, <>Python truthiness, and <C key="b">==</C> compares by value</>],
+                    [<C key="a">Callable[[int], None]</C>, "A callback taking exactly one argument"],
+                    ["None, or anything else", "Python's rules are applied at run time, to be safe"],
+                  ]}
+                />
+                <P>
+                  <C>str | None</C> means the same as <C>Optional[str]</C>. With no hint, a default does the same job:{" "}
+                  <C>names=[]</C> is a list.
+                </P>
+
+                <H3>Calls are checked</H3>
+                <P>
+                  Every component in the file is known before any is compiled, so each call is checked against the
+                  signature it calls. Each of these is a compile error with a line number:
+                </P>
+                <List>
+                  <li>a prop the component doesn&apos;t have, or a missing required one</li>
+                  <li>too many positional arguments, or the same prop given twice</li>
+                  <li>
+                    a value whose type contradicts the hint, such as a list for <C>label: str</C>
+                  </li>
+                  <li>
+                    elements passed to any parameter other than <C>children</C>, or a lambda to a value prop
+                  </li>
+                  <li>a state value with the same name as a prop</li>
+                </List>
+                <P>
+                  See them in <A href="#errors">Compiler errors</A>.
+                </P>
+              </DocSection>
+
+              <DocSection id="children" title="Children">
+                <P>
+                  A parameter named <C>children</C> holds elements instead of a value. The component places it wherever
+                  it likes in its view.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Card(title: str, children=None):
+    return div(h2(title), children, className="rounded-xl border p-6")
+
+
+Card("Counter", children=[
+    p(f"Clicked {count} times"),
+    button("+1", on_click=lambda: set_count(count + 1)),
+])`}
+                />
+                <List>
+                  <li>
+                    <Strong>Built where it is placed.</Strong> If the card shows <C>children</C> only under a condition, a
+                    hidden slot is never built, and it is disposed when hidden again.
+                  </li>
+                  <li>
+                    <Strong>Still the caller&apos;s code.</Strong> The children read the caller&apos;s state, so{" "}
+                    <C>{'p(f"Clicked {count} times")'}</C> updates in place when the caller&apos;s <C>count</C> changes.
+                  </li>
+                  <li>
+                    <Strong>Only <C>children</C> takes elements.</Strong> Passing elements to any other parameter is a
+                    compile error that says so.
+                  </li>
+                </List>
+              </DocSection>
+
+              <DocSection id="callbacks" title="Callbacks">
+                <P>
+                  A callback is how a child tells its parent something. A parameter is a callback when its name starts
+                  with <C>on_</C> or its hint is <C>Callable</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Picker(on_pick: Callable[[str], None]):
+    return div(
+        button("Red", on_click=lambda: on_pick("red")),
+        button("Blue", on_click=lambda: on_pick("blue")),
+    )
+
+
+@component
+def Toolbar(on_pick: Callable[[str], None]):
+    return Picker(on_pick=on_pick)           # passed on unchanged
+
+
+Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
+                />
+                <List>
+                  <li>
+                    The caller passes a <C>lambda</C>, which can take parameters, or another component&apos;s callback,
+                    unchanged.
+                  </li>
+                  <li>
+                    With a <C>Callable[[...], None]</C> hint, calling it with the wrong number of arguments is a compile
+                    error.
+                  </li>
+                  <li>
+                    State read inside a callback is read when it is called, so it always sees the current value.
+                  </li>
+                  <li>
+                    An element&apos;s handler, like <C>button(on_click=on_delete)</C>, does not pass the browser&apos;s
+                    event on. Event objects aren&apos;t supported yet.
+                  </li>
+                </List>
               </DocSection>
 
               {/* ---------------- Reference ---------------- */}
@@ -559,6 +777,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                     ["Indexing", <>with literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C></>],
                     ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters</>],
                     ["Builtins", <><C key="l">len</C>, <C key="li">list</C>, <C key="r">reversed</C>, <C key="s">sorted</C></>],
+                    ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks</>],
                   ]}
                 />
                 <P>
@@ -607,7 +826,8 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                     [<>An <C key="c">if</C> statement in the body</>, <>Use an expression: <C key="d">a() if ok else b()</C></>],
                     [<>An assignment other than <C key="e">state(...)</C></>, "Write the expression inline in the view"],
                     ["An unknown element or attribute", <>Use one from <A key="l" href="#elements">the supported lists</A></>],
-                    [<>A dynamic <C key="f">className</C></>, "Use a literal string for now"],
+                    ["A prop the component doesn't have", "The error lists the parameters it does take"],
+                    [<>Elements passed to a prop other than <C key="g">children</C></>, <>Rename that parameter <C key="h">children</C></>],
                   ]}
                 />
               </DocSection>
@@ -617,17 +837,17 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                 <Table
                   head={["Argument", "Meaning"]}
                   rows={[
-                    [<C key="a">component.py</C>, <>The file to compile. Its first <C key="c">@component</C> is compiled.</>],
+                    [<C key="a">component.py</C>, <>The file to compile. Every <C key="c">@component</C> in it is compiled and exported.</>],
                     [<C key="b">--out-dir DIR</C>, <>Where to write the output. Default: <C key="d">dist</C>.</>],
                   ]}
                 />
                 <P>It writes two files:</P>
                 <List>
                   <li>
-                    <C>DIR/&lt;name&gt;.js</C>: your component as an ES module, named after the input file.
+                    <C>DIR/&lt;name&gt;.js</C>: an ES module named after the input file, exporting one function per component.
                   </li>
                   <li>
-                    <C>DIR/runtime.js</C>: the shared runtime it imports (signals, effects, conditionals, lists).
+                    <C>DIR/runtime.js</C>: the shared runtime it imports (signals, effects, conditionals, lists, attributes, and <C>mount</C>).
                   </li>
                 </List>
                 <Table
@@ -648,13 +868,13 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Props and component composition (using one component inside another)</li>
-                  <li>
-                    Dynamic <C>className</C>
-                  </li>
+                  <li>Importing components from another file</li>
+                  <li>Shipping only the runtime an app uses, minified</li>
+                  <li>A component library</li>
                   <li>
                     Arithmetic beyond <C>+</C>, and <C>enumerate</C>
                   </li>
+                  <li>Event objects and form input: an input can&apos;t report what was typed yet</li>
                   <li>Lifecycle hooks</li>
                   <li>A router</li>
                   <li>The WebAssembly back end</li>
@@ -662,8 +882,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                 <H3>Known gaps</H3>
                 <List>
                   <li>
-                    <Strong>Bundle size.</Strong> Every app ships the whole runtime, unminified: about 5 KB gzipped
-                    (about 2.6 KB without comments).
+                    <Strong>Bundle size.</Strong> Every app ships the whole runtime, unminified: about 5.3 KB gzipped.
                   </li>
                   <li>
                     <Strong>
@@ -671,6 +890,18 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                     </Strong>
                     , such as <C>a[&quot;tags&quot;] + b[&quot;tags&quot;]</C>, uses JavaScript&apos;s <C>+</C>, which
                     is wrong if both are lists. Literals and <C>state([])</C> values are handled.
+                  </li>
+                  <li>
+                    <Strong>A prop read always costs an effect</Strong>, even when the caller passes a constant, because a
+                    component is compiled once for every caller. It costs memory, not time.
+                  </li>
+                  <li>
+                    <Strong>Unchanged text is rewritten.</Strong> When a value changes, every text node that reads it is
+                    written again, even if its own text comes out the same. Attributes already skip these writes.
+                  </li>
+                  <li>
+                    <Strong>Shared props wake every row.</Strong> With 1,000 rows reading a shared <C>selected</C> prop,
+                    changing it writes to the page once or twice, but all 1,000 row effects recompute.
                   </li>
                   <li>
                     <Strong>Floats</Strong> display as JavaScript prints them: <C>1.0</C> shows as <C>1</C>.
@@ -705,6 +936,11 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                     ["Key", "A row's identity, used to tell a moved row from a new one."],
                     ["Reconciliation", "Working out which rows to keep, move, remove and build when a list changes."],
                     ["Truthiness", "Whether a value counts as true. Python and JavaScript disagree for empty lists and dicts."],
+                    ["Prop", "A value passed into a component: one of its parameters."],
+                    ["Getter", "A function that returns the current value. Props are passed as getters so a child always reads the latest one."],
+                    ["Callback", "A function a parent hands to a child, so the child can report back."],
+                    ["Children", "The parameter that holds the caller's elements, placed where the component chooses."],
+                    ["Mount", "Putting a component on the page. Unmounting takes it off and stops its effects."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

@@ -1,0 +1,5 @@
+error: `Badge()` expects `label: str`, found a list
+  --> prop_type.py:12:18
+   |
+12 |     return Badge(tags)
+   |                  ^

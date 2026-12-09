@@ -16,7 +16,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "No props or component composition yet, no router, and it isn't on PyPI. Don't build production apps on it today.",
+    body: "No forms yet, components can't be imported across files, there's no router, and it isn't on PyPI. Don't build production apps on it today.",
   },
 ];
 

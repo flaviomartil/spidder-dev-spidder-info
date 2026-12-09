@@ -29,6 +29,14 @@ export const docsToc = [
     ],
   },
   {
+    group: "Composition",
+    items: [
+      { id: "props", label: "Props" },
+      { id: "children", label: "Children" },
+      { id: "callbacks", label: "Callbacks" },
+    ],
+  },
+  {
     group: "Reference",
     items: [
       { id: "expressions", label: "Supported Python" },

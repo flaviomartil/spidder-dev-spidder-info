@@ -3,27 +3,27 @@
 import { useCallback, useState } from "react";
 import { LiveSpidder } from "@/components/live/LiveSpidder";
 
-/** A compiled module running in the docs, with a running count of the text nodes it rewrites. */
+/** A compiled module running in the docs, with a running count of the DOM writes it makes. */
 export function LiveExample({ src, exportName, title }: { src: string; exportName: string; title: string }) {
   const [writes, setWrites] = useState(0);
-  const onTextWrite = useCallback(() => setWrites((w) => w + 1), []);
+  const onWrite = useCallback(() => setWrites((w) => w + 1), []);
 
   return (
     <div className="my-6 overflow-hidden rounded-xl border border-venom/25 bg-ink-900 shadow-[0_30px_80px_-40px_rgba(228,12,28,0.45)]">
       <div className="flex h-10 items-center justify-between gap-3 border-b border-white/[0.07] px-4">
-        <span className="flex items-center gap-2 text-[12.5px] text-silk-2">
-          <span className="relative flex size-2">
+        <span className="flex min-w-0 items-center gap-2 text-[12.5px] text-silk-2">
+          <span className="relative flex size-2 shrink-0">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-venom-bright/70" />
             <span className="relative inline-flex size-2 rounded-full bg-venom-bright" />
           </span>
-          {title}
+          <span className="truncate">{title}</span>
         </span>
-        <span className="font-mono text-[11.5px] text-silk-3 tabular-nums">
-          {writes} text {writes === 1 ? "write" : "writes"}
+        <span className="shrink-0 font-mono text-[11.5px] text-silk-3 tabular-nums">
+          {writes} DOM {writes === 1 ? "write" : "writes"}
         </span>
       </div>
       <div className="flex min-h-[220px] items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-12">
-        <LiveSpidder src={src} exportName={exportName} onTextWrite={onTextWrite} />
+        <LiveSpidder src={src} exportName={exportName} onWrite={onWrite} />
       </div>
     </div>
   );

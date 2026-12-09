@@ -1,0 +1,5 @@
+error: callback `on_delete` takes 1 argument(s), found 0
+  --> callback_arity.py:8:46
+  |
+8 |     return button("Delete", on_click=lambda: on_delete())
+  |                                              ^

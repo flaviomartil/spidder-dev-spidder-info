@@ -18,15 +18,21 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "Phase 2",
+    title: "Components, props and dynamic attributes",
+    body: "Components that take props, children and callbacks, with every call checked at build time. Props stay surgical across component boundaries.",
+    status: "done",
+  },
+  {
     phase: "Next",
-    title: "Props and component composition",
-    body: "Components that take arguments and contain other components, followed by a first component library.",
+    title: "Smaller bundles, and components across files",
+    body: "Ship only the runtime an app uses, minified. Import components from other files, then build a first component library.",
     status: "next",
   },
   {
     phase: "Then",
-    title: "A wider subset of Python",
-    body: "Dynamic className, arithmetic beyond +, enumerate, and lifecycle hooks.",
+    title: "Forms and a wider subset of Python",
+    body: "Event values and form input, arithmetic beyond +, enumerate, and lifecycle hooks.",
     status: "later",
   },
   {
@@ -44,7 +50,7 @@ export function Roadmap() {
         <div className="lg:sticky lg:top-32 lg:self-start">
           <SectionHeading eyebrow="Roadmap" title="Built in the open, one strand at a time.">
             Each phase ships with tests and a written report on what it proves and what it doesn&apos;t. Lists were the
-            milestone most likely to break the design. They held, and nothing had to be redesigned.
+            milestone most likely to break the design, then components. Both held, and nothing had to be redesigned.
           </SectionHeading>
         </div>
 

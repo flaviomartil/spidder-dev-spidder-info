@@ -1,0 +1,5 @@
+error: `Badge()` has no parameter `color` (it takes: label, tone)
+  --> unknown_prop.py:11:25
+   |
+11 |     return Badge("New", color="green")
+   |                         ^
