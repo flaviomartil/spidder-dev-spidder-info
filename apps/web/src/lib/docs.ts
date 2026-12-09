@@ -1,0 +1,47 @@
+/** The docs page's sections, in order. The sidebar and the page both read this, so they can't disagree. */
+export const docsToc = [
+  {
+    group: "Introduction",
+    items: [
+      { id: "overview", label: "What is spidder?" },
+      { id: "features", label: "Features" },
+      { id: "mental-model", label: "How it works" },
+      { id: "comparison", label: "Compared with React" },
+      { id: "status", label: "Status and requirements" },
+    ],
+  },
+  {
+    group: "Getting started",
+    items: [
+      { id: "quick-start", label: "Quick start" },
+      { id: "tutorials", label: "Tutorial: first component" },
+    ],
+  },
+  {
+    group: "Guide",
+    items: [
+      { id: "components", label: "Components" },
+      { id: "state", label: "State" },
+      { id: "elements", label: "Elements and attributes" },
+      { id: "events", label: "Events" },
+      { id: "conditionals", label: "Conditional rendering" },
+      { id: "lists", label: "Lists and keys" },
+    ],
+  },
+  {
+    group: "Reference",
+    items: [
+      { id: "expressions", label: "Supported Python" },
+      { id: "python-semantics", label: "Python semantics" },
+      { id: "errors", label: "Compiler errors" },
+      { id: "cli", label: "CLI: spidderc" },
+      { id: "limitations", label: "Limitations" },
+      { id: "glossary", label: "Glossary" },
+    ],
+  },
+] as const;
+
+export type DocsSectionId = (typeof docsToc)[number]["items"][number]["id"];
+
+/** Every section, flattened, for lookups by id. */
+export const docsSections: readonly { id: DocsSectionId; label: string }[] = docsToc.flatMap((g) => [...g.items]);

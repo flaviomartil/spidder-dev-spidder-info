@@ -9,6 +9,7 @@ const paths = [
     title: "Docs",
     body: "Guides that assume Python, not JavaScript. Every concept comes with code you can run.",
     href: "/docs",
+    ready: true,
   },
   {
     icon: Code2,
@@ -30,7 +31,7 @@ export function Learn() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <SectionHeading eyebrow="Learn" title="If you know Python, you're most of the way there." align="center">
           spidder is made for students and Python developers who want to build for the web without learning a second
-          language first. The learning material is being written now.
+          language first. The docs cover everything spidder does today; examples and more tutorials are being written.
         </SectionHeading>
         <div className="mt-14 grid gap-4 md:grid-cols-3">
           {paths.map((p, i) => (
@@ -47,7 +48,11 @@ export function Learn() {
                   <span className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-ink-800">
                     <p.icon className="size-[18px] text-venom-bright" />
                   </span>
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-silk-3">Being written</span>
+                  {"ready" in p && p.ready ? (
+                    <span className="rounded-full border border-venom/30 bg-venom/10 px-2 py-0.5 text-[11px] text-venom-bright">Read now</span>
+                  ) : (
+                    <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-silk-3">Being written</span>
+                  )}
                 </div>
                 <h3 className="mt-6 flex items-center gap-1.5 text-[19px] font-semibold tracking-tight">
                   {p.title}
