@@ -63,6 +63,14 @@ body {
   border-color: var(--line);
 }
 
+/* Scrolls, but draws no scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* A faint grid of rules behind a section. */
 @utility bg-grid {
   background-image:

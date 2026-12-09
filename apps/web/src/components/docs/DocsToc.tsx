@@ -75,7 +75,7 @@ function Links({ active, onPick }: { active: string; onPick?: () => void }) {
 export function DocsSidebar() {
   const active = useActiveSection();
   return (
-    <aside className="sticky top-28 hidden max-h-[calc(100dvh-8rem)] overflow-y-auto pr-2 pb-10 lg:block" data-lenis-prevent>
+    <aside className="sticky top-28 hidden max-h-[calc(100dvh-8rem)] no-scrollbar overflow-y-auto pr-2 pb-10 lg:block" data-lenis-prevent>
       <Links active={active} />
     </aside>
   );
@@ -101,7 +101,7 @@ export function DocsMobileToc() {
         <ChevronDown className={clsx("size-4 text-silk-3 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="max-h-[60vh] overflow-y-auto pt-2 pb-6" data-lenis-prevent>
+        <div className="no-scrollbar max-h-[60vh] overflow-y-auto pt-2 pb-6" data-lenis-prevent>
           <Links active={active} onPick={() => setOpen(false)} />
         </div>
       )}
