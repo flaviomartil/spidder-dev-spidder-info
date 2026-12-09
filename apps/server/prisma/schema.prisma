@@ -1,0 +1,21 @@
+generator client {
+  provider              = "prisma-client"
+  output                = "../src/generated/prisma"
+  moduleFormat          = "esm"
+  importFileExtension   = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// People who asked to hear when spidder is installable.
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  /// Self-described: "student", "developer", "educator", "other".
+  role      String?
+  createdAt DateTime @default(now())
+
+  @@map("waitlist_entries")
+}

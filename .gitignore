@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.local
+dist
+.next
+*.tsbuildinfo
+.DS_Store
+apps/server/src/generated
+
+# Agent skill files that some tools (e.g. Prisma 7) install into dot-folders
+**/.*/skills/

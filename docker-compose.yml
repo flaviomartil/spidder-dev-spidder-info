@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: spidder-ui-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spidder
+      POSTGRES_PASSWORD: spidder
+      POSTGRES_DB: spidder_ui
+    # 5433 and 5434 are already used by other local Postgres servers, so this one takes 5435.
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - spidder-ui-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spidder -d spidder_ui"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  spidder-ui-pgdata:

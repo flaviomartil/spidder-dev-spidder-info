@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { Wordmark } from "@/components/brand/Wordmark";
+import { site } from "@/lib/site";
+
+const columns = [
+  {
+    title: "Product",
+    links: [
+      { href: "/#how", label: "How it works" },
+      { href: "/#python", label: "Python" },
+      { href: "/#lists", label: "Performance" },
+    ],
+  },
+  {
+    title: "Learn",
+    links: [
+      { href: "/docs", label: "Docs" },
+      { href: "/examples", label: "Examples" },
+      { href: "/docs#tutorials", label: "Tutorials" },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { href: "/#roadmap", label: "Roadmap" },
+      { href: "/#tradeoffs", label: "Trade-offs" },
+      { href: "/#waitlist", label: "Waitlist" },
+      ...(site.github ? [{ href: site.github, label: "GitHub" }] : []),
+    ],
+  },
+];
+
+export function Footer() {
+  return (
+    <footer className="relative overflow-hidden border-t border-white/[0.06]">
+      <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-16 pb-10 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div>
+          <Wordmark className="h-7 w-auto text-silk" />
+          <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-silk-3">
+            Build web interfaces in pure Python, compiled ahead of time to surgical DOM updates.
+          </p>
+        </div>
+        {columns.map((col) => (
+          <div key={col.title}>
+            <h3 className="text-[12px] font-medium tracking-wide text-silk-3 uppercase">{col.title}</h3>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {col.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-[14px] text-silk-2 transition-colors hover:text-silk">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 border-t border-white/[0.06] px-5 py-6 text-[12.5px] text-silk-3 sm:flex-row sm:justify-between sm:px-8">
+        <span>© {2026} spidder. MIT licensed.</span>
+        <span>{site.status}. Not ready for production yet.</span>
+      </div>
+      {/* The wordmark, set huge and faint, as the page's last word. */}
+      <div aria-hidden className="pointer-events-none mx-auto -mb-[3.2vw] max-w-6xl px-5 opacity-[0.06] select-none sm:px-8">
+        <Wordmark className="h-auto w-full text-white" />
+      </div>
+    </footer>
+  );
+}

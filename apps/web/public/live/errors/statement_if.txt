@@ -1,0 +1,5 @@
+error: statement not supported in a component body: an `if` statement. A component body runs once, so branch in the view instead: `p("Open") if is_open else p("Closed")`
+  --> statement_if.py:7:5
+  |
+7 |     if is_open:
+  |     ^

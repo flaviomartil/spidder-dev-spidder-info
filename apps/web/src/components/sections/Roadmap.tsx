@@ -1,0 +1,95 @@
+import clsx from "clsx";
+import { Reveal } from "@/components/site/Reveal";
+import { SectionHeading } from "@/components/site/SectionHeading";
+
+type Status = "done" | "next" | "later";
+
+const milestones: { phase: string; title: string; body: string; status: Status }[] = [
+  {
+    phase: "Phase 0",
+    title: "The compiler spike",
+    body: "Components, state, nested elements and surgical text updates. Errors point at your Python line.",
+    status: "done",
+  },
+  {
+    phase: "Phase 1",
+    title: "Conditionals and keyed lists",
+    body: "Python's own if-expressions and list comprehensions, with the minimum DOM work, verified in a real browser.",
+    status: "done",
+  },
+  {
+    phase: "Next",
+    title: "Props and component composition",
+    body: "Components that take arguments and contain other components, followed by a first component library.",
+    status: "next",
+  },
+  {
+    phase: "Then",
+    title: "A wider subset of Python",
+    body: "Dynamic className, arithmetic beyond +, enumerate, and lifecycle hooks.",
+    status: "later",
+  },
+  {
+    phase: "Later",
+    title: "A router, and a WebAssembly backend",
+    body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",
+    status: "later",
+  },
+];
+
+export function Roadmap() {
+  return (
+    <section id="roadmap" className="relative scroll-mt-24 border-y border-white/[0.06] bg-ink-900/50 py-28 sm:py-36">
+      <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] [&>*]:min-w-0">
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <SectionHeading eyebrow="Roadmap" title="Built in the open, one strand at a time.">
+            Each phase ships with tests and a written report on what it proves and what it doesn&apos;t. Lists were the
+            milestone most likely to break the design. They held, and nothing had to be redesigned.
+          </SectionHeading>
+        </div>
+
+        <ol className="relative">
+          {/* The thread. */}
+          <span aria-hidden className="absolute top-3 bottom-3 left-[11px] w-px bg-gradient-to-b from-venom via-white/15 to-white/0" />
+          {milestones.map((m, i) => (
+            <Reveal as="li" key={m.title} delay={i * 0.06} className="relative pb-10 pl-12 last:pb-0">
+              <span
+                aria-hidden
+                className={clsx(
+                  "absolute top-1.5 left-0 flex size-[23px] items-center justify-center rounded-full border",
+                  m.status === "done" && "border-venom bg-venom/15",
+                  m.status === "next" && "border-venom-bright bg-ink-950",
+                  m.status === "later" && "border-white/15 bg-ink-950",
+                )}
+              >
+                <span
+                  className={clsx(
+                    "size-2 rounded-full",
+                    m.status === "done" && "bg-venom-bright",
+                    m.status === "next" && "animate-pulse bg-venom-bright",
+                    m.status === "later" && "bg-white/20",
+                  )}
+                />
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[12px] text-silk-3">{m.phase}</span>
+                {m.status === "done" && (
+                  <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium text-venom-bright">Shipped</span>
+                )}
+                {m.status === "next" && (
+                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-medium text-silk-2">
+                    In progress
+                  </span>
+                )}
+              </div>
+              <h3 className={clsx("mt-2 text-[19px] font-semibold tracking-tight", m.status === "later" && "text-silk-2")}>
+                {m.title}
+              </h3>
+              <p className="mt-2 max-w-lg text-[14.5px] leading-relaxed text-silk-3">{m.body}</p>
+            </Reveal>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

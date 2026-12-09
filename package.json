@@ -1,0 +1,16 @@
+{
+  "name": "spidder-ui",
+  "private": true,
+  "description": "Website for spidder: landing page, docs and examples.",
+  "scripts": {
+    "dev": "pnpm --parallel -r run dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:server": "pnpm --filter server dev",
+    "build": "pnpm -r run build",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter server db:migrate",
+    "demos": "bash apps/web/scripts/compile-demos.sh"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

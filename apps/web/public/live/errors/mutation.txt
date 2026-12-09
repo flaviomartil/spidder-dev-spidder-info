@@ -1,0 +1,5 @@
+error: `todos.append(...)` changes the value in place, so the UI never hears about it. Build a new value and pass it to the setter instead: `set_todos(todos + [item])`
+  --> mutation.py:9:40
+  |
+9 |         button("Add", on_click=lambda: todos.append("Ship it")),
+  |                                        ^

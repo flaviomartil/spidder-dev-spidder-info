@@ -1,0 +1,58 @@
+# spidder-ui
+
+The website for [spidder](../startup): the landing page today, then docs and examples.
+
+```
+apps/web      Next.js 16 (App Router, Tailwind v4, motion, Lenis, Shiki)
+apps/server   Express 5 + Prisma 7 + PostgreSQL: the waitlist API
+```
+
+## Run it
+
+```sh
+pnpm install
+pnpm db:up                          # Postgres 16 in Docker, on localhost:5435
+cp apps/server/.env.example apps/server/.env
+pnpm db:migrate                     # create the tables
+pnpm dev                            # web on :3000, api on :4000
+```
+
+The site proxies `/api/*` to the API (`API_ORIGIN`, default `http://localhost:4000`), so the
+browser never needs CORS. Without the API running, the page still works; only the waitlist
+form fails, and it says so.
+
+Port 5435 is used because 5433 and 5434 are taken by other local Postgres servers.
+
+## The live demos are real
+
+The two interactive demos on the landing page are not mock-ups. They are Python components in
+`apps/web/spidder/`, compiled by the real `spidderc`, and the page runs the output. A
+`MutationObserver` counts every DOM change they make, and those are the numbers shown beside them.
+
+The compiler error messages in the "Honest errors" section are also real: files in
+`apps/web/spidder/errors/` are compiled on purpose, and their output is captured.
+
+The compiled files in `apps/web/public/live/` are committed, so building the site does not need
+Rust. After changing a demo, or after a compiler change, regenerate them:
+
+```sh
+SPIDDER_REPO=~/Desktop/startup pnpm demos
+```
+
+The code shown on the page is read from these same files at build time, so it can't drift from
+what runs.
+
+## Keep the claims true
+
+Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md`):
+48 compiler tests, 56 browser checks, 5,200 random list operations, 11 of 11 injected bugs,
+and the 1,000-row DOM operation counts. Update `apps/web/src/components/sections/Lists.tsx`
+when those change. The facts used across the site live in `apps/web/src/lib/site.ts`.
+
+`site.github` is `null` while the repo is private, so no dead link ships. Set it at launch.
+
+## Brand
+
+`apps/web/src/components/brand/paths.ts` holds vector paths traced from the logo artwork in
+`~/Desktop/SpidderAssets`. `SpiderMark` renders the spider in three variants (`outline` for
+dark grounds, `light`, `dark`), and `Wordmark` the lettering.

@@ -1,0 +1,5 @@
+error: `nmae` is not defined in this component
+  --> typo.py:9:24
+  |
+9 |         h1("Hello, " + nmae),
+  |                        ^
