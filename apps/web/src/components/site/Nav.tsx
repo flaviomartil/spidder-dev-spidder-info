@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GithubIcon } from "@/components/brand/GithubIcon";
 import { SpiderMark } from "@/components/brand/SpiderMark";
+import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { nav, site } from "@/lib/site";
 
@@ -48,7 +49,8 @@ export function Nav() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle className="flex size-9 items-center justify-center rounded-lg text-silk-2 transition-colors hover:bg-white/5 hover:text-silk" />
           <a
             href={site.githubOrg}
             target="_blank"

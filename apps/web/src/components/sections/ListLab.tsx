@@ -9,7 +9,7 @@ export function ListLab() {
   const [stats, setStats] = useState<DomStats>(NO_CHANGES);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-900">
+    <div className="keep-dark flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-900">
       <div className="flex h-11 items-center justify-between gap-3 border-b border-white/[0.07] px-4">
         <span className="font-mono text-[12px] text-silk">keyed_rows.py</span>
         <span className="text-[11.5px] text-silk-3">running live · try the buttons</span>

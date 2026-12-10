@@ -64,7 +64,7 @@ export function ErrorTerminal({ errors }: { errors: CapturedError[] }) {
   const error = errors.find((e) => e.id === active) ?? errors[0];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#07070a] shadow-[0_40px_100px_-40px_rgba(0,0,0,1)]">
+    <div className="keep-dark overflow-hidden rounded-2xl border border-white/10 bg-[#07070a] shadow-[0_40px_100px_-40px_rgba(0,0,0,1)]">
       <div className="flex flex-wrap items-center gap-1 border-b border-white/[0.07] bg-ink-900 px-2 py-2">
         {errors.map((e) => (
           <button

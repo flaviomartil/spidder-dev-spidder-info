@@ -4,6 +4,11 @@
 /* The live demos are real spidder output: let Tailwind see their classes. */
 @source "../../public/live";
 
+/* `light:` styles apply in light mode only, and never inside a .keep-dark panel. */
+@custom-variant light (&:where([data-theme="light"] *):not(:where(.keep-dark, .keep-dark *)));
+/* `light-page:` applies whenever the page is light, including to a .keep-dark panel itself. */
+@custom-variant light-page (&:where([data-theme="light"] *));
+
 @theme {
   --color-ink-950: #050507;
   --color-ink-900: #09090c;
@@ -21,16 +26,96 @@
   --color-venom-bright: #ff3344;
   --color-venom-deep: #8f0a14;
 
+  /* Text on a venom button: white in both modes. */
+  --color-on-venom: #fff;
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:root {
+/*
+ * Two themes. Dark is the default; <html data-theme="light"> switches to light.
+ * Every colour on the site comes from these variables, so a theme is just a
+ * different set of values. `white` is the "foreground overlay" colour: the
+ * site's faint borders and fills are white on dark, so in light mode it
+ * becomes near-black and the same classes draw dark lines on white.
+ *
+ * Code blocks, terminals and live demos are panels that stay dark in both
+ * themes (.keep-dark), the way most documentation shows code.
+ */
+:root,
+.keep-dark {
   color-scheme: dark;
+  --fg-rgb: 255 255 255;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.12);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --fg-rgb: 11 11 14;
+  --line: rgb(11 11 14 / 0.09);
+  --line-strong: rgb(11 11 14 / 0.16);
+
+  --color-ink-950: #fafafa;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #f4f4f6;
+  --color-ink-800: #ececf0;
+  --color-ink-700: #e2e2e7;
+  --color-ink-600: #d0d0d8;
+
+  --color-silk: #111114;
+  --color-silk-2: #4a4a55;
+  --color-silk-3: #71717c;
+
+  --color-white: #0b0b0e;
+  --color-venom-bright: #d10a1a;
+
+  /* Pale accents are made for a dark page; use deeper ones on white. */
+  --color-sky-200: oklch(50% 0.134 242.749);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-zinc-400: oklch(44.2% 0.017 285.786);
+  --color-zinc-500: oklch(44.2% 0.017 285.786);
+}
+
+/* A dark panel inside a light page: put every value back. */
+[data-theme="light"] .keep-dark {
+  --color-ink-950: #050507;
+  --color-ink-900: #09090c;
+  --color-ink-850: #0d0d11;
+  --color-ink-800: #121217;
+  --color-ink-700: #1a1a21;
+  --color-ink-600: #25252e;
+
+  --color-silk: #f4f4f5;
+  --color-silk-2: #a8a8b3;
+  --color-silk-3: #71717c;
+
+  --color-white: #fff;
+  --color-venom-bright: #ff3344;
+
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+
+  color: var(--color-silk);
 }
 
 html {
@@ -74,8 +159,8 @@ body {
 /* A faint grid of rules behind a section. */
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgb(var(--fg-rgb) / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--fg-rgb) / 0.035) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
@@ -156,7 +241,7 @@ body {
 .sp-live-btn {
   border-radius: 9px;
   border: 1px solid var(--line-strong);
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(var(--fg-rgb) / 0.04);
   padding: 7px 14px;
   font-size: 13px;
   font-weight: 500;
@@ -169,8 +254,8 @@ body {
 }
 
 .sp-live-btn:hover {
-  background: rgb(255 255 255 / 0.08);
-  border-color: rgb(255 255 255 / 0.2);
+  background: rgb(var(--fg-rgb) / 0.08);
+  border-color: rgb(var(--fg-rgb) / 0.2);
 }
 
 .sp-live-btn:active {
@@ -205,7 +290,7 @@ body {
   gap: 12px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.025);
+  background: rgb(var(--fg-rgb) / 0.025);
   padding: 8px 12px;
   font-size: 13px;
   color: var(--color-silk);

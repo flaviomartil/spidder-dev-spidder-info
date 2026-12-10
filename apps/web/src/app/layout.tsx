@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Nav } from "@/components/site/Nav";
 import { SmoothScroll } from "@/components/site/SmoothScroll";
+import { THEME_KEY } from "@/lib/theme";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -23,12 +24,22 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#050507",
-  colorScheme: "dark",
 };
+
+/** Runs before the page draws, so a visitor who chose light mode never sees a flash of dark. */
+const applySavedTheme = `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: applySavedTheme }} />
+      </head>
       <body className="min-h-dvh">
         <SmoothScroll />
         <Nav />

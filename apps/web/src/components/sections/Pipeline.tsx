@@ -42,7 +42,7 @@ export function Pipeline() {
         {/* The thread the stages hang from. */}
         <div className="relative mt-16">
           <svg aria-hidden className="absolute top-[30px] left-0 hidden h-6 w-full md:block" preserveAspectRatio="none" viewBox="0 0 1000 24">
-            <path d="M0 12 C 250 22, 750 2, 1000 12" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <path d="M0 12 C 250 22, 750 2, 1000 12" fill="none" style={{ stroke: "rgb(var(--fg-rgb) / 0.12)" }} strokeWidth="1" vectorEffect="non-scaling-stroke" />
             <path
               d="M0 12 C 250 22, 750 2, 1000 12"
               fill="none"
@@ -58,7 +58,7 @@ export function Pipeline() {
             {stages.map((stage, i) => (
               <Reveal as="li" key={stage.name} delay={i * 0.1}>
                 <div className="flex items-center gap-3">
-                  <span className="relative flex size-[60px] items-center justify-center rounded-2xl border border-white/10 bg-ink-850 font-mono text-[15px] text-silk shadow-[0_0_0_6px_#050507]">
+                  <span className="relative flex size-[60px] items-center justify-center rounded-2xl border border-white/10 bg-ink-850 font-mono text-[15px] text-silk shadow-[0_0_0_6px_var(--color-ink-950)]">
                     {stage.step}
                     <span className="absolute -right-1 -bottom-1 size-2.5 rounded-full border-2 border-ink-950 bg-venom-bright" />
                   </span>

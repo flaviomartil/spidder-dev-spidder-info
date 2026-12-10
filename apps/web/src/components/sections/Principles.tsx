@@ -123,7 +123,7 @@ export function Principles() {
                 Version 1 emits plain JavaScript, so you can set breakpoints in it in DevTools. Every line traces back
                 to a line of your Python.
               </TileText>
-              <pre className="mt-8 overflow-x-auto rounded-xl border border-white/[0.07] bg-ink-850 p-4 font-mono text-[12.5px] leading-relaxed text-silk-2">
+              <pre className="keep-dark mt-8 overflow-x-auto rounded-xl border border-white/[0.07] bg-ink-850 p-4 font-mono text-[12.5px] leading-relaxed text-silk-2">
                 <span className="text-silk-3">{"// from: p(f\"Clicks: {count}\")"}</span>
                 {"\n"}
                 <span className="text-venom-bright">__rt.effect</span>
