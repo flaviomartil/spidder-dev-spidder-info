@@ -78,6 +78,20 @@ export const chapters = [
     minutes: 20,
   },
   {
+    slug: "files",
+    title: "Splitting an app into files",
+    summary: "Move components into their own files with ordinary Python imports, checked across every file.",
+    concepts: ["import", "entry file", "checked across files"],
+    minutes: 15,
+  },
+  {
+    slug: "release",
+    title: "Shipping a release build",
+    summary: "Turn an app into one small file: only the runtime it uses, minified, and behaving exactly the same.",
+    concepts: ["release build", "bundle", "tree-shaking", "minifying"],
+    minutes: 12,
+  },
+  {
     slug: "recap",
     title: "What spidder leaves out",
     summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",

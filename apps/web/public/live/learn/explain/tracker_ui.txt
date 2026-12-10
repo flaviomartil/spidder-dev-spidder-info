@@ -1,0 +1,17 @@
+ui.py
+
+Panel (line 7)
+  title  prop, line 7
+    → text in <h2>                             line 11
+  subtitle  prop, line 7
+    → text in <p>                              line 12
+
+Streak (line 19)
+  days  prop, line 19
+    → text in <span>                           line 20
+  done  prop, line 19
+    → class of <span>                          line 20
+
+2 components · 4 live values · 4 wires
+4 elements and 0 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

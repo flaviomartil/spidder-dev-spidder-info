@@ -1,0 +1,5 @@
+error: `Badge()` has no parameter `lable` (it takes: label)
+  --> app.py:6:22
+  |
+6 |     return div(Badge(lable="x"))
+  |                      ^

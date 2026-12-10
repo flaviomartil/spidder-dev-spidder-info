@@ -100,10 +100,10 @@ export function Principles() {
           <Reveal className="md:col-span-2" delay={0.08}>
             <Tile className="flex h-full flex-col justify-between">
               <div className="font-mono text-[56px] leading-none font-semibold tracking-tight">
-                ≈5<span className="text-[28px] text-silk-3"> KB</span>
+                ≈1.5<span className="text-[28px] text-silk-3"> KB</span>
               </div>
               <TileText title="A small runtime">
-                Gzipped, and not yet minified or tree-shaken. Both are on the roadmap.
+                A counter&apos;s whole release build, gzipped. An app ships only the part of the runtime it uses.
               </TileText>
             </Tile>
           </Reveal>

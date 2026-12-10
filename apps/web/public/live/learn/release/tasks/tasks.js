@@ -1,0 +1,327 @@
+const __rt=(()=>{
+let CURRENT=null;
+let OWNER=null;
+const PENDING=new Set();
+let flushing=false;
+function signal(initial){
+let value=initial;
+const subscribers=new Set();
+return{
+get(){
+if(CURRENT){
+subscribers.add(CURRENT);
+CURRENT.sources.add(subscribers);
+}
+return value;
+},
+set(next){
+if(Object.is(value,next))return;
+value=next;
+for(const sub of subscribers)schedule(sub);
+},
+};
+}
+function effect(fn){
+const node={fn,sources:new Set(),disposed:false};
+if(OWNER)OWNER.push(()=>dispose(node));
+run(node);
+return()=>dispose(node);
+}
+function untrack(fn){
+const previous=CURRENT;
+CURRENT=null;
+try{
+return fn();
+}finally{
+CURRENT=previous;
+}
+}
+function each(source,keyOf,buildRow){
+const anchor=document.createComment("");
+const fragment=document.createDocumentFragment();
+fragment.appendChild(anchor);
+let rows=[];
+let warned=false;
+const removeRow=(row)=>{
+row.dispose();
+row.node.remove();
+};
+if(OWNER){
+OWNER.push(()=>{
+for(const row of rows)removeRow(row);
+rows=[];
+anchor.remove();
+});
+}
+const reconcile=(items)=>{
+const parent=anchor.parentNode;
+if(items.length===0){
+for(const row of rows)removeRow(row);
+return[];
+}
+const pool=new Map();
+rows.forEach((row,position)=>{
+row.position=position;
+const queue=pool.get(row.key);
+if(queue)queue.push(row);
+else pool.set(row.key,[row]);
+});
+const seen=keyOf?new Set():null;
+const next=items.map((item)=>{
+const key=keyOf?keyOf(item):item;
+if(seen){
+if(seen.has(key)&&!warned){
+warned=true;
+console.warn(`spidder: duplicate list key ${str(key)}; keys should be unique.`);
+}
+seen.add(key);
+}
+const reused=pool.get(key)?.shift();
+if(reused){
+reused.item.set(item);
+return reused;
+}
+return{key,item,node:null,dispose:null,position:-1};
+});
+for(const queue of pool.values())for(const row of queue)removeRow(row);
+for(const row of next){
+if(row.node)continue;
+const item=signal(row.item);
+const[node,dispose]=scope(()=>buildRow(item));
+Object.assign(row,{item,node,dispose});
+}
+if(rows.length===0){
+const batch=document.createDocumentFragment();
+for(const row of next)batch.appendChild(row.node);
+parent.insertBefore(batch,anchor);
+return next;
+}
+const stays=longestIncreasing(next.map((row)=>row.position));
+let successor=anchor;
+for(let i=next.length-1;i>=0;i--){
+const row=next[i];
+if(!stays[i])parent.insertBefore(row.node,successor);
+successor=row.node;
+}
+return next;
+};
+effect(()=>{
+const items=toList(source());
+untrack(()=>{
+rows=reconcile(items);
+});
+});
+return fragment;
+}
+function mount(component,target,props={}){
+const[node,dispose]=scope(()=>untrack(()=>component(props)));
+const nodes=node.nodeType===11?[...node.childNodes]:[node];
+target.appendChild(node);
+return()=>{
+dispose();
+for(const child of nodes)child.remove();
+};
+}
+function attr(el,name,value){
+if(name==="checked"){
+const next=truthy(value);
+if(el.checked!==next)el.checked=next;
+return;
+}
+if(name==="value"){
+const next=value===null||value===undefined?"":str(value);
+if(el.value!==next)el.value=next;
+return;
+}
+if(value===null||value===undefined||value===false){
+if(el.hasAttribute(name))el.removeAttribute(name);
+return;
+}
+const next=value===true?"":str(value);
+if(el.getAttribute(name)!==next)el.setAttribute(name,next);
+}
+function longestIncreasing(values){
+const tails=[];
+const previous=new Int32Array(values.length).fill(-1);
+for(let i=0;i<values.length;i++){
+const value=values[i];
+if(value<0)continue;
+let low=0;
+let high=tails.length;
+while(low<high){
+const mid=(low+high)>>1;
+if(values[tails[mid]]<value)low=mid+1;
+else high=mid;
+}
+if(low>0)previous[i]=tails[low-1];
+tails[low]=i;
+}
+const marks=new Uint8Array(values.length);
+for(let k=tails.length?tails[tails.length-1]:-1;k>=0;k=previous[k]){
+marks[k]=1;
+}
+return marks;
+}
+const isDict=(value)=>
+value!==null&&typeof value==="object"&&!Array.isArray(value);
+const typeName=(value)=>
+value===null||value===undefined
+?"NoneType"
+:Array.isArray(value)
+?"list"
+:isDict(value)
+?"dict"
+:{string:"str",number:"int",boolean:"bool"}[typeof value]??typeof value;
+function truthy(value){
+if(Array.isArray(value)||typeof value==="string")return value.length>0;
+if(isDict(value))return Object.keys(value).length>0;
+return Boolean(value);
+}
+function eq(a,b){
+if(a===b)return true;
+if(Array.isArray(a)){
+return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+}
+if(isDict(a)){
+if(!isDict(b))return false;
+const keys=Object.keys(a);
+return keys.length===Object.keys(b).length&&
+keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
+}
+return false;
+}
+function list(value){
+return[...toList(value)];
+}
+function toList(value){
+if(Array.isArray(value))return value;
+if(typeof value==="string")return[...value];
+if(isDict(value))return Object.keys(value);
+throw new TypeError(`'${typeName(value)}' object is not iterable`);
+}
+function str(value){
+if(value===true)return"True";
+if(value===false)return"False";
+if(value===null||value===undefined)return"None";
+if(Array.isArray(value)||isDict(value))return repr(value);
+return String(value);
+}
+function repr(value){
+if(typeof value==="string"){
+const quote=value.includes("'")&&!value.includes('"')?'"':"'";
+let body=value
+.replace(/\\/g,"\\\\")
+.replace(/\n/g,"\\n")
+.replace(/\r/g,"\\r")
+.replace(/\t/g,"\\t");
+if(quote==="'")body=body.replace(/'/g,"\\'");
+return quote+body+quote;
+}
+if(Array.isArray(value))return"["+value.map(repr).join(", ")+"]";
+if(isDict(value)){
+return"{"+Object.entries(value).map(([k,v])=>`${repr(k)}: ${repr(v)}`).join(", ")+"}";
+}
+return str(value);
+}
+function scope(fn){
+const cleanups=[];
+const previous=OWNER;
+OWNER=cleanups;
+try{
+return[fn(),()=>{
+for(const cleanup of cleanups.splice(0))cleanup();
+}];
+}finally{
+OWNER=previous;
+}
+}
+function run(node){
+if(node.disposed)return;
+unsubscribe(node);
+const previous=CURRENT;
+CURRENT=node;
+try{
+node.fn();
+}catch(error){
+(globalThis.reportError??console.error)(error);
+}finally{
+CURRENT=previous;
+}
+}
+function unsubscribe(node){
+for(const subscribers of node.sources)subscribers.delete(node);
+node.sources.clear();
+}
+function dispose(node){
+node.disposed=true;
+unsubscribe(node);
+PENDING.delete(node);
+}
+function schedule(node){
+PENDING.add(node);
+if(flushing)return;
+flushing=true;
+queueMicrotask(()=>{
+const queue=[...PENDING];
+PENDING.clear();
+flushing=false;
+for(const node of queue)run(node);
+});
+}
+return{effect,attr,str,truthy,signal,each,eq,mount};
+})();
+const __m_tasks=(()=>{
+function Badge(__props={}){
+const label=__props.label;
+const done=__props.done;
+const __el1=document.createElement("span");
+__rt.effect(()=>__rt.attr(__el1,"class",(done()?"rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300":"rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-300")));
+const __txt2=document.createTextNode("");
+__rt.effect(()=>{__txt2.data=__rt.str(label());});
+__el1.appendChild(__txt2);
+return __el1;
+}
+function TaskRow(__props={}){
+const task=__props.task;
+const on_toggle=__props.on_toggle;
+const __el1=document.createElement("li");
+__el1.className="flex items-center justify-between gap-4 rounded-lg border border-white/10 px-3 py-2 text-sm";
+const __el2=document.createElement("span");
+__rt.effect(()=>__rt.attr(__el2,"class",(__rt.truthy(task()["done"])?"text-zinc-500 line-through":"text-zinc-200")));
+const __txt3=document.createTextNode("");
+__rt.effect(()=>{__txt3.data=__rt.str(task()["text"]);});
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("div");
+__el4.className="flex items-center gap-3";
+const __c5=Badge({label:()=>(__rt.truthy(task()["done"])?"done":"open"),done:()=>task()["done"]});
+__el4.appendChild(__c5);
+const __el6=document.createElement("button");
+__el6.className="text-xs text-zinc-400 underline hover:text-white";
+__el6.addEventListener("click",()=>on_toggle(task()["id"]));
+const __txt7=document.createTextNode("Toggle");
+__el6.appendChild(__txt7);
+__el4.appendChild(__el6);
+__el1.appendChild(__el4);
+return __el1;
+}
+function Tasks(){
+const tasks=__rt.signal([({"id":1,"text":"Write the compiler","done":true}),({"id":2,"text":"Add props","done":true}),({"id":3,"text":"Ship the docs","done":false})]);
+const set_tasks=(v)=>tasks.set(v);
+const __el1=document.createElement("ul");
+__el1.className="flex w-80 max-w-full flex-col gap-2";
+const __list2=__rt.each(()=>tasks.get(),(task)=>task["id"],(task)=>{
+const __c3=TaskRow({task:()=>task.get(),on_toggle:(id)=>set_tasks(tasks.get().map((t)=>(__rt.eq(t["id"],id)?({...t,"done":(!__rt.truthy(t["done"]))}):t)))});
+return __c3;
+});
+__el1.appendChild(__list2);
+return __el1;
+}
+return{Badge,TaskRow,Tasks};
+})();
+export const Badge=__m_tasks.Badge;
+export const TaskRow=__m_tasks.TaskRow;
+export const Tasks=__m_tasks.Tasks;
+export const mount=__rt.mount;
+export const signal=__rt.signal;
+export const effect=__rt.effect;

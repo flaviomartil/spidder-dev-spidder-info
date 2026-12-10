@@ -8,7 +8,7 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Components and props · Learn" };
 
@@ -65,9 +65,10 @@ def Header():
           </li>
           <li>A call to a component works anywhere an element does: as a child, inside a conditional, as a list row.</li>
         </List>
-        <Callout kind="note" title="One file for now">
-          Components can&apos;t be imported from another <C>.py</C> file yet. Keep the components an app uses together in
-          one file. Importing across files is on the roadmap.
+        <Callout kind="note" title="One file, for now">
+          In this chapter every component lives in one file. Components can also be imported from other files, with
+          ordinary Python imports, and every call is still checked. That comes in{" "}
+          <A href={chapterHref("files")}>chapter {chapterIndex("files") + 1}</A>, once you have built a whole app.
         </Callout>
       </Part>
 

@@ -23,6 +23,8 @@ const errorCases = [
   { id: "unknown_prop", label: "An unknown prop", file: "unknown_prop.py" },
   { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
   { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
+  { id: "imports/typo", label: "A misspelled import", file: "app.py" },
+  { id: "imports/circular", label: "A circular import", file: "app.py" },
 ];
 
 /** The compiler's own lists, from crates/spidder-compiler/src/analyse.rs. */
@@ -46,6 +48,8 @@ const features = [
   ["Bring your own CSS", "`className` takes any classes, fixed or computed. The examples use Tailwind CSS."],
   ["Components and props", "A component is a function and its props are its parameters, with defaults and type hints."],
   ["Checked calls", "A prop the component doesn't have, or a value of the wrong type, is a compile error at the call."],
+  ["Components across files", "`from ui import Button` is a plain Python import. Calls are checked against the other file's real signatures."],
+  ["Small release builds", "`--release` ships one minified file with only the runtime your app uses."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -70,6 +74,11 @@ export default async function DocsPage() {
     readDemo("public/live/docs_tasks.js"),
   ]);
   const badgeJs = exportedFunction(tasksJs, "Badge");
+  const sizes = JSON.parse(await readDemo("public/live/learn/release/sizes.json")) as Record<
+    "counter" | "tasks" | "list" | "tracker" | "runtime",
+    { development: number; release: number }
+  >;
+  const kb = (n: number) => `${(n / 1000).toFixed(1)} KB`;
   const errors: CapturedError[] = await Promise.all(
     errorCases.map(async (c) => ({ ...c, output: (await readDemo(`public/live/errors/${c.id}.txt`)).trimEnd() })),
   );
@@ -103,7 +112,7 @@ export default async function DocsPage() {
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 2</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 3</span>
             </div>
           </header>
 
@@ -123,8 +132,9 @@ export default async function DocsPage() {
                   <Strong>exactly the DOM node whose value changed</Strong>.
                 </P>
                 <P>
-                  There is no virtual DOM, no diffing, and no Python interpreter shipped to the browser. The browser
-                  receives only the compiled module and a runtime of about 5.3 KB gzipped.
+                  There is no virtual DOM, no diffing, and no Python interpreter shipped to the browser. A release build
+                  is one file holding your components and only the part of the runtime they use: {kb(sizes.counter.release)}{" "}
+                  gzipped for a counter, {kb(sizes.tracker.release)} for a three-file app.
                 </P>
                 <CodeBlock
                   lang="python"
@@ -233,8 +243,9 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 79 compiler tests, 101 checks in a real headless Chrome,
-                  and a seeded stress test of 5,200 random list operations.
+                  for production. What it accepts is tested hard: 117 compiler tests, 233 checks in a real headless Chrome
+                  (every page run against both the development build and the release bundle), and a seeded stress test
+                  of 5,200 random list operations.
                 </P>
                 <Table
                   head={["You need", "For"]}
@@ -261,8 +272,11 @@ def Counter():
                   code={`# While you work: serve it, recompile on save, reload the browser
 cargo run --bin spidderc -- dev examples/counter.py     # http://127.0.0.1:8000/
 
-# To ship: compile to dist/counter.js and dist/runtime.js
-cargo run --bin spidderc -- examples/counter.py --out-dir dist`}
+# To read the output: dist/counter.js and dist/runtime.js
+cargo run --bin spidderc -- examples/counter.py --out-dir dist
+
+# To ship: one minified file, with only the runtime it uses
+cargo run --bin spidderc -- examples/counter.py --release --out-dir dist/release`}
                 />
                 <P>
                   <C>spidderc dev</C> shows a compile error in the page, with its Python line, until you fix it. A
@@ -282,7 +296,8 @@ cargo run --bin spidderc -- examples/counter.py --out-dir dist`}
                 />
                 <P>
                   <C>mount</C> returns a function. Calling <C>unmount()</C> stops every effect in the app and removes
-                  its nodes.
+                  its nodes. A <A href="#release">release bundle</A> exports <C>mount</C> itself, so there it is{" "}
+                  <C>import {"{ mount, Counter }"} from &quot;./counter.js&quot;</C>.
                 </P>
                 <P>
                   The examples style themselves with Tailwind, so their page loads Tailwind too. spidder itself needs no
@@ -380,9 +395,8 @@ def Greeting():
                     ["Use one inside another by calling it", <><C key="f">Badge(&quot;New&quot;)</C> works anywhere an element does. See <A key="g" href="#props">Props</A>.</>],
                   ]}
                 />
-                <Callout kind="note" title="One file for now">
-                  Components cannot be imported from another <C>.py</C> file yet. Keep the components an app uses
-                  together in one file.
+                <Callout kind="note" title="Components in other files">
+                  Import them with ordinary Python: <C>from ui import Badge</C>. See <A href="#imports">Multiple files</A>.
                 </Callout>
               </DocSection>
 
@@ -774,6 +788,135 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
 
               {/* ---------------- Reference ---------------- */}
 
+              {/* ---------------- Apps ---------------- */}
+
+              <DocSection id="imports" eyebrow="Apps" title="Multiple files">
+                <P>
+                  Components can live in other files. Import them with ordinary Python, and give <C>spidderc</C> only the{" "}
+                  <Strong>entry file</Strong>: it follows the imports itself, compiles each file once, and compiles
+                  dependencies first.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`from spidder import component, state, div
+
+from ui import Button, Card              # ui.py, beside app.py
+from widgets.stat import Stat           # widgets/stat.py`}
+                />
+                <H3>How files are found</H3>
+                <P>As Python finds modules, starting from the entry file&apos;s folder:</P>
+                <Table
+                  head={["Import line", "File"]}
+                  rows={[
+                    [<C key="a">from ui import Badge</C>, <><C key="b">ui.py</C> beside the entry file</>],
+                    [<C key="a">from widgets.stat import Stat</C>, <C key="b">widgets/stat.py</C>],
+                    [<C key="a">from .ui import Badge</C>, <><C key="b">ui.py</C> beside the importing file</>],
+                    [<C key="a">from ..ui import Badge</C>, <><C key="b">ui.py</C> one folder up from the importing file</>],
+                    [<C key="a">from ui import Badge as Label</C>, <>the same component, called <C key="b">Label</C> here</>],
+                  ]}
+                />
+                <P>
+                  A module that isn&apos;t a file in the project, such as <C>typing</C> or <C>spidder</C>, is left alone.
+                </P>
+                <H3>Checked across files</H3>
+                <P>
+                  Each file is checked against the real signatures of what it imports, so an unknown prop, a missing prop,
+                  a wrong type or a callback&apos;s arity is caught at the call, exactly as in one file. Also reported: a
+                  name the imported file doesn&apos;t define (with the names it does), circular imports (with the chain,
+                  such as <C>a.py → b.py → a.py</C>), and an import that clashes with a local component.
+                </P>
+                <H3>What a build writes</H3>
+                <P>
+                  A development build writes one module per file, in the same folders, with real <C>import</C> lines, so
+                  developer tools show each file separately. <C>spidderc dev</C> reloads when any of the files is saved,
+                  and <C>spidderc explain</C> follows prop wires into components from other files.
+                </P>
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["Only components cross files", "Constants, helper functions and lists of options can't be imported yet."],
+                    ["No packages", <><C key="a">widgets/__init__.py</C> and <C key="b">from widgets import X</C> aren&apos;t understood; <C key="c">from widgets.stat import Stat</C> is.</>],
+                    ["Stay inside the entry folder", <>An import that reaches above the entry file&apos;s folder isn&apos;t followed.</>],
+                    ["Compile through the entry file", <>A file in a subfolder that imports <C key="a">from ui</C> can&apos;t be compiled or explained on its own: from its folder, <C key="b">ui</C> isn&apos;t found.</>],
+                  ]}
+                />
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/files">Splitting an app into files</A> chapter walks through a
+                  three-file app.
+                </P>
+              </DocSection>
+
+              <DocSection id="release" title="Release builds">
+                <P>
+                  <C>--release</C> compiles an app into <Strong>one file</Strong> to ship: the entry file, everything it
+                  imports, and only the parts of the runtime they use.
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`spidderc app.py --release --out-dir dist/release`}
+                />
+                <Table
+                  head={["", "Development (default)", <C key="a">--release</C>]}
+                  rows={[
+                    ["Output", <>one <C key="a">.js</C> per <C key="b">.py</C>, plus <C key="c">runtime.js</C></>, "one file"],
+                    ["Runtime", "all of it, with comments", "only what the app uses"],
+                    ["Readable", "yes, line for line", "one statement per line, no comments"],
+                    ["Imports", "real imports between files", "none"],
+                  ]}
+                />
+                <H3>What happens</H3>
+                <List ordered>
+                  <li>
+                    <Strong>Tree-shaking.</Strong> The runtime&apos;s top-level declarations are kept only if the generated
+                    code, or something kept, refers to them.
+                  </li>
+                  <li>
+                    <Strong>Scoping.</Strong> The runtime and each file become a function that runs once and returns its
+                    exports, so names never collide between files.
+                  </li>
+                  <li>
+                    <Strong>Minifying.</Strong> Comments and indentation are removed, and nothing else: no renaming, no
+                    rewriting. Every line break stays, so statements split exactly as before, and strings, template
+                    literals and regular expressions are copied byte for byte.
+                  </li>
+                </List>
+                <P>
+                  A bundle imports nothing and exports the entry file&apos;s components plus <C>mount</C>,{" "}
+                  <C>signal</C> and <C>effect</C>:
+                </P>
+                <CodeBlock
+                  lang="tsx"
+                  title="dist/release/index.html"
+                  code={`<script type="module">
+  import { mount, App } from "./app.js";
+  mount(App, document.getElementById("app"));
+</script>`}
+                />
+                <H3>Sizes</H3>
+                <P>The tutorial&apos;s apps, gzipped, measured when this site was built:</P>
+                <Table
+                  head={["App", "Development", "Release"]}
+                  rows={[
+                    [<C key="a">counter.py</C>, kb(sizes.counter.development), <Strong key="b">{kb(sizes.counter.release)}</Strong>],
+                    [<C key="a">tasks.py</C>, kb(sizes.tasks.development), <Strong key="b">{kb(sizes.tasks.release)}</Strong>],
+                    ["habit tracker (3 files)", kb(sizes.tracker.development), <Strong key="b">{kb(sizes.tracker.release)}</Strong>],
+                    ["the whole runtime, minified only", kb(sizes.runtime.development), <Strong key="b">{kb(sizes.runtime.release)}</Strong>],
+                  ]}
+                />
+                <Callout kind="warning" title="Give release builds their own folder">
+                  Both builds default to <C>dist/</C> with the same file names. A release build there replaces the
+                  development entry module and leaves the old <C>runtime.js</C> and imported modules beside it. Use{" "}
+                  <C>--out-dir dist/release</C>.
+                </Callout>
+                <P>
+                  Every browser test in the compiler&apos;s suite runs against both builds and must count the same DOM
+                  operations. Each bundle carries its own runtime, which suits one app per page. The tutorial&apos;s{" "}
+                  <A href="/docs/learn/release">Shipping a release build</A> chapter covers it step by step.
+                </P>
+              </DocSection>
+
               <DocSection id="expressions" eyebrow="Reference" title="Supported Python">
                 <P>
                   Everything the compiler accepts in a component today. Anything else is a compile error with a line
@@ -839,6 +982,7 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
                     [<>An assignment other than <C key="e">state(...)</C></>, "Write the expression inline in the view"],
                     ["An unknown element or attribute", <>Use one from <A key="l" href="#elements">the supported lists</A></>],
                     ["A prop the component doesn't have", "The error lists the parameters it does take"],
+                    ["Two files that import each other", "Move what they share into a third file"],
                     [<>Elements passed to a prop other than <C key="g">children</C></>, <>Rename that parameter <C key="h">children</C></>],
                   ]}
                 />
@@ -848,39 +992,50 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
                 <CodeBlock
                   lang="bash"
                   title="Usage"
-                  code={`spidderc <component.py> [--out-dir DIR]                 # compile
+                  code={`spidderc <component.py> [--out-dir DIR] [--release]       # compile
 spidderc dev <component.py> [--port N] [--component NAME]  # serve with live reload
-spidderc explain <component.py>                         # show what each value updates`}
+spidderc explain <component.py>                           # show what each value updates
+spidderc runtime [--out-dir DIR] [--release]              # write the runtime alone`}
                 />
                 <H3>spidderc dev</H3>
                 <P>
-                  Serves one file as a page at <C>http://127.0.0.1:8000/</C> and mounts its last component, or the one
-                  named by <C>--component</C>. Saving the file recompiles it and reloads the tab. A compile error
+                  Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
+                  last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
+                  the tab. A compile error
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
                   state is not kept across saves.
                 </P>
                 <H3>spidderc explain</H3>
                 <P>
-                  Prints every live value in the file and the wires it writes, with line numbers. The tutorial&apos;s{" "}
+                  Prints every live value in the file and the wires it writes, with line numbers. A prop wire into a
+                  component from another file is shown at the call. The tutorial&apos;s{" "}
                   <A href="/docs/learn/wires">Wires chapter</A> shows how to read it.
                 </P>
                 <H3>Compiling</H3>
                 <Table
                   head={["Argument", "Meaning"]}
                   rows={[
-                    [<C key="a">component.py</C>, <>The file to compile. Every <C key="c">@component</C> in it is compiled and exported.</>],
+                    [<C key="a">component.py</C>, <>The entry file. Every <C key="c">@component</C> in it is compiled and exported, and the files it imports are compiled with it.</>],
                     [<C key="b">--out-dir DIR</C>, <>Where to write the output. Default: <C key="d">dist</C>.</>],
+                    [<C key="e">--release</C>, <>Write one minified bundle instead. See <A key="f" href="#release">Release builds</A>.</>],
                   ]}
                 />
-                <P>It writes two files:</P>
+                <P>A development build writes:</P>
                 <List>
                   <li>
                     <C>DIR/&lt;name&gt;.js</C>: an ES module named after the input file, exporting one function per component.
                   </li>
                   <li>
-                    <C>DIR/runtime.js</C>: the shared runtime it imports (signals, effects, conditionals, lists, attributes, and <C>mount</C>).
+                    One module per imported file, at the same path below <C>DIR</C>.
+                  </li>
+                  <li>
+                    <C>DIR/runtime.js</C>: the shared runtime they import (signals, effects, conditionals, lists, attributes, and <C>mount</C>).
                   </li>
                 </List>
+                <P>
+                  A release build writes only <C>DIR/&lt;name&gt;.js</C>. <C>spidderc runtime</C> writes the runtime by
+                  itself, minified with <C>--release</C>.
+                </P>
                 <Table
                   head={["Exit status", "Meaning"]}
                   rows={[
@@ -899,21 +1054,26 @@ spidderc explain <component.py>                         # show what each value u
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Importing components from another file</li>
-                  <li>Shipping only the runtime an app uses, minified</li>
+                  <li>Event objects and form input: an input can&apos;t report what was typed yet</li>
                   <li>A component library</li>
+                  <li>Lifecycle hooks, without dependency lists</li>
+                  <li>Importing constants and helper functions, not just components</li>
                   <li>
                     Arithmetic beyond <C>+</C>, and <C>enumerate</C>
                   </li>
-                  <li>Event objects and form input: an input can&apos;t report what was typed yet</li>
-                  <li>Lifecycle hooks</li>
                   <li>A router</li>
                   <li>The WebAssembly back end</li>
                 </List>
                 <H3>Known gaps</H3>
                 <List>
                   <li>
-                    <Strong>Bundle size.</Strong> Every app ships the whole runtime, unminified: about 5.3 KB gzipped.
+                    <Strong>Light minification.</Strong> Release builds remove comments and indentation but don&apos;t
+                    rename, by design. Each bundle carries its own runtime, so two apps on one page ship it twice.
+                  </li>
+                  <li>
+                    <Strong>Packages and imports.</Strong> <C>__init__.py</C> packages aren&apos;t understood, and imports
+                    can&apos;t reach above the entry file&apos;s folder. Both give a &quot;no file was compiled&quot;
+                    error at the first use of the name.
                   </li>
                   <li>
                     <Strong>
@@ -972,6 +1132,11 @@ spidderc explain <component.py>                         # show what each value u
                     ["Callback", "A function a parent hands to a child, so the child can report back."],
                     ["Children", "The parameter that holds the caller's elements, placed where the component chooses."],
                     ["Mount", "Putting a component on the page. Unmounting takes it off and stops its effects."],
+                    ["Entry file", "The file you give spidderc. The files it imports are compiled with it."],
+                    ["Release build", "The version you ship: one small file, built with --release."],
+                    ["Bundle", "Several files of code combined into one."],
+                    ["Tree-shaking", "Leaving out code nothing uses."],
+                    ["Minifying", "Removing what only people need, such as comments and indentation, to make code smaller."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

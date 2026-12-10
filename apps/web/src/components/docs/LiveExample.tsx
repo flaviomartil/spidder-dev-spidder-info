@@ -4,7 +4,18 @@ import { useCallback, useState } from "react";
 import { LiveSpidder } from "@/components/live/LiveSpidder";
 
 /** A compiled module running in the docs, with a running count of the DOM writes it makes. */
-export function LiveExample({ src, exportName, title }: { src: string; exportName: string; title: string }) {
+export function LiveExample({
+  src,
+  exportName,
+  title,
+  bundle = false,
+}: {
+  src: string;
+  exportName: string;
+  title: string;
+  /** `src` is a release bundle, with its own runtime inside. */
+  bundle?: boolean;
+}) {
   const [writes, setWrites] = useState(0);
   const onWrite = useCallback(() => setWrites((w) => w + 1), []);
 
@@ -23,7 +34,7 @@ export function LiveExample({ src, exportName, title }: { src: string; exportNam
         </span>
       </div>
       <div className="flex min-h-[220px] items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-12">
-        <LiveSpidder src={src} exportName={exportName} onWrite={onWrite} />
+        <LiveSpidder src={src} bundle={bundle} exportName={exportName} onWrite={onWrite} />
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Live values and state · Learn" };
 
@@ -105,7 +105,7 @@ count + 1                                   # live: reads count
         <Callout kind="tip" title="If you know React">
           This is where the hooks you might expect, such as <C>useMemo</C> or a dependency array, would go. spidder has
           none, because the compiler already knows what each expression reads.{" "}
-          <A href={chapterHref("recap")}>Chapter 12</A> explains why they aren&apos;t needed.
+          <A href={chapterHref("recap")}>Chapter {chapterIndex("recap") + 1}</A> explains why they aren&apos;t needed.
         </Callout>
       </Part>
 

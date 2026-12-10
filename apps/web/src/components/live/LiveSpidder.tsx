@@ -20,6 +20,8 @@ export const NO_CHANGES: DomStats = { text: 0, attributes: 0, created: 0, moved:
 type Props = {
   /** A module compiled by spidderc, served from /public, next to its runtime.js. */
   src: string;
+  /** The module is a release bundle: it carries its own runtime and exports `mount` itself. */
+  bundle?: boolean;
   /** The component function the module exports. */
   exportName: string;
   className?: string;
@@ -47,7 +49,7 @@ function withoutFlash(value: string | null) {
  * `mount`, the way an app would do it. A MutationObserver reports every
  * change, so the numbers shown beside a demo are measured, not scripted.
  */
-export function LiveSpidder({ src, exportName, className, onChange, onTextWrite, onWrite }: Props) {
+export function LiveSpidder({ src, bundle = false, exportName, className, onChange, onTextWrite, onWrite }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onChange, onTextWrite, onWrite });
 
@@ -101,11 +103,11 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite,
     (async () => {
       const [mod, runtime] = await Promise.all([
         import(/* webpackIgnore: true */ /* turbopackIgnore: true */ src),
-        import(/* webpackIgnore: true */ /* turbopackIgnore: true */ runtimeSrc),
+        bundle ? null : import(/* webpackIgnore: true */ /* turbopackIgnore: true */ runtimeSrc),
       ]);
       if (cancelled) return;
       root.replaceChildren();
-      unmount = runtime.mount(mod[exportName], root);
+      unmount = (bundle ? mod : runtime).mount(mod[exportName], root);
       remember(root);
 
       observer = new MutationObserver((records) => {
@@ -169,7 +171,7 @@ export function LiveSpidder({ src, exportName, className, onChange, onTextWrite,
       root.removeEventListener("keydown", startInteraction, true);
       root.replaceChildren();
     };
-  }, [src, exportName]);
+  }, [src, bundle, exportName]);
 
   return <div ref={host} className={className} />;
 }

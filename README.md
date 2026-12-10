@@ -44,10 +44,11 @@ what runs.
 
 ## Keep the claims true
 
-Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md`,
-`docs/PHASE-2.md`): 79 compiler tests, 101 browser checks, 5,200 random list operations, 24 of 24
-injected bugs (11 in Phase 1, 13 in Phase 2),
-and the 1,000-row DOM operation counts. Update `apps/web/src/components/sections/Lists.tsx`
+Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md` to
+`docs/PHASE-3.md`): 117 compiler tests, 233 browser checks, 5,200 random list operations, 34 of 34
+injected bugs (11 in Phase 1, 13 in Phase 2, 10 in Phase 3),
+and the 1,000-row DOM operation counts. Bundle sizes are measured by `pnpm demos` into
+`apps/web/public/live/learn/release/sizes.json`, and the pages read them from there. Update `apps/web/src/components/sections/Lists.tsx`
 when those change. The facts used across the site live in `apps/web/src/lib/site.ts`.
 
 `site.github` is `null` while the repo is private, so no dead link ships. Set it at launch.

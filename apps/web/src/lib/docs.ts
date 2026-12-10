@@ -37,6 +37,13 @@ export const docsToc = [
     ],
   },
   {
+    group: "Apps",
+    items: [
+      { id: "imports", label: "Multiple files" },
+      { id: "release", label: "Release builds" },
+    ],
+  },
+  {
     group: "Reference",
     items: [
       { id: "expressions", label: "Supported Python" },

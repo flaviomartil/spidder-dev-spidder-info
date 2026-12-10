@@ -24,15 +24,21 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "Phase 3",
+    title: "Release builds, and components across files",
+    body: "One minified file that ships only the runtime an app uses, behaving exactly like the development build. Components import from other files with plain Python, every call still checked.",
+    status: "done",
+  },
+  {
     phase: "Next",
-    title: "Smaller bundles, and components across files",
-    body: "Ship only the runtime an app uses, minified. Import components from other files, then build a first component library.",
+    title: "Forms, and a first component library",
+    body: "Event values and form input, so an app can have a text box. Then a library of components, shipped in the same bundle.",
     status: "next",
   },
   {
     phase: "Then",
-    title: "Forms and a wider subset of Python",
-    body: "Event values and form input, arithmetic beyond +, enumerate, and lifecycle hooks.",
+    title: "Lifecycle and a wider subset of Python",
+    body: "Mount and cleanup hooks without dependency lists, importing constants and helpers, arithmetic beyond +, and enumerate.",
     status: "later",
   },
   {

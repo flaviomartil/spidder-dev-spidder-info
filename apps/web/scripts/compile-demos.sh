@@ -41,6 +41,45 @@ for src in "$here"/spidder/learn/*.py; do
 done
 explain_dir "$here/spidder/learn" "$out/learn/explain"
 
+# The multi-file tracker: a development build keeps one module per file, with real imports.
+spidderc() { "$repo/target/debug/spidderc" "$@"; }
+tracker="$here/spidder/learn/tracker"
+rm -rf "$out/learn/tracker"
+spidderc "$tracker/app.py" --out-dir "$out/learn/tracker"
+(cd "$tracker" && spidderc explain app.py) >"$out/learn/explain/tracker_app.txt"
+(cd "$tracker" && spidderc explain ui.py) >"$out/learn/explain/tracker_ui.txt"
+
+# Release bundles, and how much smaller they are. Sizes are gzipped, the way a server sends them.
+# "Development" is every module of the app plus the full runtime, as a development build ships it.
+release="$out/learn/release"
+rm -rf "$release"
+mkdir -p "$release"
+gz() { cat "$@" | gzip -c | wc -c | tr -d ' '; }
+sizes="$release/sizes.json"
+echo "{" >"$sizes"
+first=1
+for entry in counter list tasks tracker/app; do
+  name="${entry%%/*}"
+  dev_dir="$out/learn"
+  [[ "$entry" == tracker/app ]] && dev_dir="$out/learn/tracker"
+  spidderc "$here/spidder/learn/$entry.py" --release --out-dir "$release/$name" >/dev/null
+  bundle="$release/$name/$(basename "$entry").js"
+  if [[ "$entry" == tracker/app ]]; then
+    dev_files=("$dev_dir"/*.js "$dev_dir"/widgets/*.js)
+  else
+    dev_files=("$dev_dir/$name.js" "$dev_dir/runtime.js")
+  fi
+  [[ $first == 1 ]] || echo "," >>"$sizes"
+  first=0
+  printf '  "%s": { "development": %s, "release": %s, "releaseRaw": %s }' \
+    "$name" "$(gz "${dev_files[@]}")" "$(gz "$bundle")" "$(wc -c <"$bundle" | tr -d ' ')" >>"$sizes"
+done
+spidderc runtime --out-dir "$release/runtime-dev" >/dev/null
+spidderc runtime --release --out-dir "$release/runtime-release" >/dev/null
+printf ',\n  "runtime": { "development": %s, "release": %s }\n}\n' \
+  "$(gz "$release/runtime-dev/runtime.js")" "$(gz "$release/runtime-release/runtime.js")" >>"$sizes"
+rm -rf "$release/runtime-dev" "$release/runtime-release"
+
 # Real error messages, shown on the site. These files are meant to fail.
 mkdir -p "$out/errors"
 for src in "$here"/spidder/errors/*.py; do
@@ -49,6 +88,17 @@ for src in "$here"/spidder/errors/*.py; do
   if (cd "$here/spidder/errors" && "$repo/target/debug/spidderc" "$name.py" --out-dir /tmp/spidder-ui-should-not-exist) \
       >/dev/null 2>"$out/errors/$name.txt"; then
     echo "error: spidder/errors/$name.py compiled, but it is meant to fail" >&2
+    exit 1
+  fi
+done
+
+# Mistakes that span files: each folder is a small project whose entry file is app.py.
+mkdir -p "$out/errors/imports"
+for dir in "$here"/spidder/errors/imports/*/; do
+  name="$(basename "$dir")"
+  if (cd "$dir" && "$repo/target/debug/spidderc" app.py --out-dir /tmp/spidder-ui-should-not-exist) \
+      >/dev/null 2>"$out/errors/imports/$name.txt"; then
+    echo "error: spidder/errors/imports/$name compiled, but it is meant to fail" >&2
     exit 1
   fi
 done

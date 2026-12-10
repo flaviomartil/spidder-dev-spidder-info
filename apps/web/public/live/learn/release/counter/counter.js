@@ -1,0 +1,152 @@
+const __rt=(()=>{
+let CURRENT=null;
+let OWNER=null;
+const PENDING=new Set();
+let flushing=false;
+function signal(initial){
+let value=initial;
+const subscribers=new Set();
+return{
+get(){
+if(CURRENT){
+subscribers.add(CURRENT);
+CURRENT.sources.add(subscribers);
+}
+return value;
+},
+set(next){
+if(Object.is(value,next))return;
+value=next;
+for(const sub of subscribers)schedule(sub);
+},
+};
+}
+function effect(fn){
+const node={fn,sources:new Set(),disposed:false};
+if(OWNER)OWNER.push(()=>dispose(node));
+run(node);
+return()=>dispose(node);
+}
+function untrack(fn){
+const previous=CURRENT;
+CURRENT=null;
+try{
+return fn();
+}finally{
+CURRENT=previous;
+}
+}
+function mount(component,target,props={}){
+const[node,dispose]=scope(()=>untrack(()=>component(props)));
+const nodes=node.nodeType===11?[...node.childNodes]:[node];
+target.appendChild(node);
+return()=>{
+dispose();
+for(const child of nodes)child.remove();
+};
+}
+const isDict=(value)=>
+value!==null&&typeof value==="object"&&!Array.isArray(value);
+function str(value){
+if(value===true)return"True";
+if(value===false)return"False";
+if(value===null||value===undefined)return"None";
+if(Array.isArray(value)||isDict(value))return repr(value);
+return String(value);
+}
+function repr(value){
+if(typeof value==="string"){
+const quote=value.includes("'")&&!value.includes('"')?'"':"'";
+let body=value
+.replace(/\\/g,"\\\\")
+.replace(/\n/g,"\\n")
+.replace(/\r/g,"\\r")
+.replace(/\t/g,"\\t");
+if(quote==="'")body=body.replace(/'/g,"\\'");
+return quote+body+quote;
+}
+if(Array.isArray(value))return"["+value.map(repr).join(", ")+"]";
+if(isDict(value)){
+return"{"+Object.entries(value).map(([k,v])=>`${repr(k)}: ${repr(v)}`).join(", ")+"}";
+}
+return str(value);
+}
+function scope(fn){
+const cleanups=[];
+const previous=OWNER;
+OWNER=cleanups;
+try{
+return[fn(),()=>{
+for(const cleanup of cleanups.splice(0))cleanup();
+}];
+}finally{
+OWNER=previous;
+}
+}
+function run(node){
+if(node.disposed)return;
+unsubscribe(node);
+const previous=CURRENT;
+CURRENT=node;
+try{
+node.fn();
+}catch(error){
+(globalThis.reportError??console.error)(error);
+}finally{
+CURRENT=previous;
+}
+}
+function unsubscribe(node){
+for(const subscribers of node.sources)subscribers.delete(node);
+node.sources.clear();
+}
+function dispose(node){
+node.disposed=true;
+unsubscribe(node);
+PENDING.delete(node);
+}
+function schedule(node){
+PENDING.add(node);
+if(flushing)return;
+flushing=true;
+queueMicrotask(()=>{
+const queue=[...PENDING];
+PENDING.clear();
+flushing=false;
+for(const node of queue)run(node);
+});
+}
+return{signal,effect,str,mount};
+})();
+const __m_counter=(()=>{
+function Counter(){
+const count=__rt.signal(0);
+const set_count=(v)=>count.set(v);
+const __el1=document.createElement("div");
+__el1.className="flex flex-col items-center gap-4";
+const __el2=document.createElement("p");
+__el2.className="font-mono text-4xl font-semibold text-white";
+const __txt3=document.createTextNode("");
+__rt.effect(()=>{__txt3.data=("Clicks: "+__rt.str(count.get()));});
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("p");
+__el4.className="text-sm text-zinc-400";
+const __txt5=document.createTextNode("");
+__rt.effect(()=>{__txt5.data=__rt.str(((count.get()<5)?"Keep going.":"That's plenty."));});
+__el4.appendChild(__txt5);
+__el1.appendChild(__el4);
+const __el6=document.createElement("button");
+__el6.className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500";
+__el6.addEventListener("click",()=>set_count((count.get()+1)));
+const __txt7=document.createTextNode("Click me");
+__el6.appendChild(__txt7);
+__el1.appendChild(__el6);
+return __el1;
+}
+return{Counter};
+})();
+export const Counter=__m_counter.Counter;
+export const mount=__rt.mount;
+export const signal=__rt.signal;
+export const effect=__rt.effect;

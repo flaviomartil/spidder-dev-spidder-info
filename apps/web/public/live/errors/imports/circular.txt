@@ -1,0 +1,1 @@
+error: circular import: app.py → b.py → app.py. Components can use each other within one file, but two files cannot import from each other

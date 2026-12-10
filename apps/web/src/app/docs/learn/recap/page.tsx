@@ -102,8 +102,7 @@ export default function Page() {
         <Table
           head={["Missing", "What happens today"]}
           rows={[
-            ["Importing components from another file", "Keep all components of an app in one file."],
-            ["A minified, tree-shaken runtime", "The full runtime (about 5.3 KB gzipped, unminified) ships with every app."],
+            ["Importing constants, helpers or packages", <>Only components cross files. <C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood.</>],
             ["A component library", "You build buttons, inputs and dialogs yourself."],
             [<>Arithmetic beyond <C key="a">+</C></>, <>Other operators are rejected. A negative literal works: <C key="b">n + -1</C>.</>],
             [<C key="a">enumerate()</C>, <>Rejected. Supported builtins: <C key="b">len</C>, <C key="c">list</C>, <C key="d">reversed</C>, <C key="e">sorted</C>.</>],
