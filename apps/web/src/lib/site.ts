@@ -1,7 +1,7 @@
 /** Facts about spidder that the site states. Keep them true. */
 export const site = {
   name: "spidder",
-  tagline: "Python in. Surgical DOM out.",
+  tagline: "Web UIs in Python. Updated surgically.",
   description:
     "Write web interfaces in plain Python. spidder compiles them ahead of time to JavaScript that updates exactly the DOM node that changed. No virtual DOM, no Python interpreter in the browser.",
   status: "Pre-alpha",

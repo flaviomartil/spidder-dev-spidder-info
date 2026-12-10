@@ -43,10 +43,12 @@ export default function OpengraphImage() {
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 640 }}>
           <img src={wordmark} width={300} height={72} alt="" />
-          <div style={{ marginTop: 48, fontSize: 76, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>Python in.</div>
+          <div style={{ marginTop: 48, fontSize: 76, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>Web UIs in Python.</div>
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, letterSpacing: -3, lineHeight: 1.05 }}>
-            <span style={{ color: "#FF3344" }}>Surgical</span>
-            <span>&nbsp;DOM out.</span>
+            {/* The renderer leaves a gap after each separately coloured word; these margins even it out. */}
+            <span>Updated</span>
+            <span style={{ color: "#FF3344", marginLeft: 12 }}>surgically</span>
+            <span style={{ marginLeft: -16 }}>.</span>
           </div>
           <div style={{ marginTop: 32, fontSize: 28, color: "#A8A8B3", lineHeight: 1.4 }}>
             Web interfaces in pure Python, compiled ahead of time. No virtual DOM.

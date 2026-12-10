@@ -25,7 +25,7 @@ export async function Hero() {
       <HangingSpider />
 
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+        <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
           <Reveal>
             <Link
               href="/#roadmap"
@@ -41,10 +41,10 @@ export async function Hero() {
           </Reveal>
 
           <Reveal delay={0.08}>
-            <h1 className="mt-8 text-[clamp(2.3rem,7.6vw,6rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-balance">
-              Python in.
+            <h1 className="mt-8 text-[clamp(2.2rem,6vw,82px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">
+              Web UIs in Python.
               <br />
-              <span className="text-venom-bright">Surgical</span> DOM out.
+              Updated <span className="text-venom-bright">surgically</span>.
             </h1>
           </Reveal>
 
