@@ -37,12 +37,12 @@ export function Nav() {
           <Wordmark className="h-[22px] w-auto text-silk" />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3 py-2 text-[13.5px] text-silk-2 transition-colors hover:text-silk"
+              className="rounded-lg px-3 py-2 text-[13.5px] whitespace-nowrap text-silk-2 transition-colors hover:text-silk"
             >
               {item.label}
             </Link>
@@ -69,7 +69,7 @@ export function Nav() {
           </Link>
           <button
             type="button"
-            className="flex size-9 items-center justify-center rounded-lg text-silk-2 hover:text-silk md:hidden"
+            className="flex size-9 items-center justify-center rounded-lg text-silk-2 hover:text-silk lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -89,7 +89,7 @@ export function Nav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="mx-auto mt-2 flex max-w-6xl flex-col rounded-2xl border border-white/[0.08] bg-ink-900/95 p-2 backdrop-blur-xl md:hidden"
+            className="mx-auto mt-2 flex max-w-6xl flex-col rounded-2xl border border-white/[0.08] bg-ink-900/95 p-2 backdrop-blur-xl lg:hidden"
           >
             {[...nav, { href: "/docs#quick-start", label: "Get started" }, { href: "/#waitlist", label: "Get updates" }].map((item) => (
               <Link
