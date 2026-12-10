@@ -18,7 +18,7 @@ export default async function Page() {
     <ChapterLayout
       slug="first-component"
       learn={[
-        "set up the compiler and its live-reload dev server",
+        "install spidder and run its live-reload dev server",
         "learn what a component is, and how elements are written as Python function calls",
         "give elements children and Tailwind classes",
         "build a profile card and see it running in your browser",
@@ -32,24 +32,36 @@ export default async function Page() {
         <Table
           head={["You need", "Why"]}
           rows={[
-            [<>Rust <C key="r">1.98</C> or newer</>, "The compiler is written in Rust. You build it once from the repository."],
+            [<>Python <C key="p">3.10</C> or newer, with pip</>, "To install spidder. The compiler comes inside the package, so there is nothing else to build."],
             ["A browser", "To see what you build. Any recent one works."],
           ]}
         />
-        <P>From a checkout of the spidder repository, check that the compiler builds and runs:</P>
+        <P>Install it, ideally inside a virtual environment, and check that it runs:</P>
         <CodeBlock
           lang="bash"
           title="Terminal"
-          code={`cargo run --bin spidderc --
-# usage:
-#   spidderc <component.py> [--out-dir DIR]     compile to DIR (default: dist)
-#   spidderc dev <component.py> ...             serve with live reload
-#   spidderc explain <component.py>             show what each value updates`}
+          code={`python3 -m venv .venv && source .venv/bin/activate   # optional, but tidy
+pip install spidder
+spidder --version
+# spidder 0.1.0 (Tailwind 4.3.5)`}
         />
-        <Callout kind="note" title="About the commands in this tutorial">
-          This tutorial writes commands as <C>spidderc ...</C>. spidder is not on PyPI yet, so until it ships as a
-          Python package, run each of them from the repository as <C>cargo run --bin spidderc -- ...</C>. For example,{" "}
-          <C>spidderc dev card.py</C> becomes <C>cargo run --bin spidderc -- dev card.py</C>.
+        <P>
+          That one package gives you the compiler, the dev server, and the Python declarations your editor uses for
+          autocomplete. The commands this course uses:
+        </P>
+        <Table
+          head={["Command", "What it does"]}
+          rows={[
+            [<C key="a">spidder dev card.py</C>, "Serves the file as a page, and recompiles and reloads on every save"],
+            [<C key="a">spidder explain card.py</C>, "Shows what each value in the file updates"],
+            [<C key="a">spidder card.py</C>, "Compiles the file, so you can read the JavaScript"],
+            [<C key="a">spidder build</C>, <>Builds a site to ship. <A key="b" href={chapterHref("release")}>Chapter {chapterIndex("release") + 1}</A> covers it.</>],
+          ]}
+        />
+        <Callout kind="note" title="One file, or a project">
+          This course works with single files, so each step shows exactly one new idea. For an app of your own,{" "}
+          <C>spidder new my-app</C> makes a project folder with a starter app, and <C>spidder dev</C> inside it needs no
+          file name. <C>spidderc</C> is an older name for the same program; both work.
         </Callout>
       </Part>
 
@@ -125,7 +137,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
           The <C>spidder</C> Python package declares <C>component</C>, <C>state</C> and every element, so your editor
           can autocomplete and type-check them. It contains no real implementation: calling one from Python, for example
           by running your component directly, raises <C>RuntimeError</C> with a message telling you to compile the file
-          with <C>spidderc</C> instead. Your Python is compiled, never run.
+          instead. Your Python is compiled, never run.
         </Callout>
       </Part>
 
@@ -144,9 +156,9 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
           </List>
         </Step>
         <Step n={2} title="Serve it with live reload">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev card.py\n# open http://127.0.0.1:8000/`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev card.py\n# open http://127.0.0.1:8000/`} />
           <P>
-            <C>spidderc dev</C> compiles the file and serves it as a page at <C>http://127.0.0.1:8000/</C>. It puts the{" "}
+            <C>spidder dev</C> compiles the file and serves it as a page at <C>http://127.0.0.1:8000/</C>. It puts the{" "}
             <Strong>last</Strong> component in the file on the page (pass <C>--component NAME</C> to choose another).
             Leave it running:
           </P>
@@ -173,7 +185,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
         </Step>
         <Step n={5} title="Ask what can change">
           <P>
-            <C>spidderc explain</C> lists everything in a file that can change, and what it writes. For the card, the
+            <C>spidder explain</C> lists everything in a file that can change, and what it writes. For the card, the
             answer is nothing:
           </P>
           <WireMap explain={card.explain} />
@@ -235,7 +247,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
               options: [
                 { text: "It prints the HTML" },
                 { text: "It opens a browser" },
-                { text: "It raises an error telling you to compile the file with `spidderc`", correct: true },
+                { text: "It raises an error telling you to compile the file instead", correct: true },
               ],
               explanation: "The `spidder` package only declares names for your editor. Your Python is compiled, never run.",
             },
@@ -249,7 +261,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
             <>A <Strong>component</Strong> is a function decorated with <C>@component</C> that returns one element.</>,
             <>Elements are functions named after HTML tags. Positional arguments, or <C>children=[...]</C>, are children.</>,
             <><C>className</C> sets an element&apos;s classes. The examples use Tailwind.</>,
-            <><C>spidderc dev file.py</C> serves a file with live reload; <C>spidderc explain</C> shows what can change.</>,
+            <><C>spidder dev file.py</C> serves a file with live reload; <C>spidder explain</C> shows what can change.</>,
           ]}
         />
       </Part>

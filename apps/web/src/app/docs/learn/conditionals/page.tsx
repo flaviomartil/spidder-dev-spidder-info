@@ -75,7 +75,7 @@ export default async function Page() {
         </Definition>
         <P>
           A conditional is a live thing in its own right. Its condition reads live values, so the compiler gives it a
-          wire. In <C>spidderc explain</C> this wire reads <Strong>&quot;whether &lt;div&gt; or &lt;p&gt; shows&quot;</Strong>.
+          wire. In <C>spidder explain</C> this wire reads <Strong>&quot;whether &lt;div&gt; or &lt;p&gt; shows&quot;</Strong>.
           When a value the condition reads changes, the condition is checked again.
         </P>
         <H3>Only true or false matters</H3>
@@ -121,7 +121,7 @@ export default async function Page() {
         </List>
         <P>
           When a branch comes back, it is built again, fresh, from the current values. That is why{" "}
-          <C>spidderc explain</C> qualifies some wires with <Strong>&quot;(while &lt;div&gt; shows)&quot;</Strong>: those
+          <C>spidder explain</C> qualifies some wires with <Strong>&quot;(while &lt;div&gt; shows)&quot;</Strong>: those
           wires exist only while their branch is on the page.
         </P>
         <Callout kind="note" title="State is not lost">
@@ -163,7 +163,7 @@ export default async function Page() {
           </List>
         </Step>
         <Step n={2} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev toggle.py`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev toggle.py`} />
         </Step>
         <Step n={3} title="Try it">
           <LiveExample src="/live/learn/toggle.js" exportName="Faq" title="toggle.py, compiled and running" />
@@ -296,7 +296,7 @@ export default async function Page() {
             <>A hidden branch is never built; a removed branch is disposed and its wires stop. State survives either way.</>,
             <>When both sides are text, one text node is rewritten instead.</>,
             <>
-              In <C>spidderc explain</C>, &quot;(while &lt;div&gt; shows)&quot; marks wires that live inside a branch.
+              In <C>spidder explain</C>, &quot;(while &lt;div&gt; shows)&quot; marks wires that live inside a branch.
             </>,
           ]}
         />

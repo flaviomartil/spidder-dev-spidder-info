@@ -1,0 +1,1 @@
+warning: status.py:7: a class name in `Status` is put together from pieces (`bg-`...), so Tailwind cannot find it and a production build will have no CSS for it. Write each class whole, e.g. `"bg-green-100" if ok else "bg-red-100"`

@@ -46,7 +46,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
         </P>
         <P>
           <C>todos</C> here is state, a live value. The list on the page follows it: when you give <C>todos</C> a new
-          value, rows are added, removed or moved to match. <C>spidderc explain</C> calls that wire{" "}
+          value, rows are added, removed or moved to match. <C>spidder explain</C> calls that wire{" "}
           <Strong>&quot;which rows the list in &lt;ul&gt; has&quot;</Strong>.
         </P>
         <H3>The row item is a live value</H3>
@@ -54,7 +54,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
           Inside the comprehension, <C>t</C> is the third source of live values from{" "}
           <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A>: the <Strong>item of a list row</Strong>. Each row has its own{" "}
           <C>t</C>, and anything computed from it is live. When an item changes but keeps its key, its row is kept and
-          only that row&apos;s wires are written. Rows whose items didn&apos;t change are not touched. In <C>spidderc explain</C> these wires are marked{" "}
+          only that row&apos;s wires are written. Rows whose items didn&apos;t change are not touched. In <C>spidder explain</C> these wires are marked{" "}
           <Strong>&quot;(in each row)&quot;</Strong>.
         </P>
       </Part>
@@ -175,7 +175,7 @@ set_items(list(reversed(items)))                                # reorder`}
           </List>
         </Step>
         <Step n={2} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev list.py`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev list.py`} />
         </Step>
         <Step n={3} title="Try it">
           <LiveExample src="/live/learn/list.js" exportName="Groceries" title="list.py, compiled and running" />

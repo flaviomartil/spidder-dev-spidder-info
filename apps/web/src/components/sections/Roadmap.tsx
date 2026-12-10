@@ -36,6 +36,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "Phase 5",
+    title: "Installable: pip install spidder",
+    body: "Wheels on PyPI for Linux, macOS and Windows. spidder new starts a project, spidder dev serves it with live reload, and spidder build writes a dist/ folder with only the Tailwind CSS your classes use.",
+    status: "done",
+  },
+  {
     phase: "Next",
     title: "Lifecycle and fetching data",
     body: "Mount and cleanup hooks without dependency lists, for timers and subscriptions. Then loading data from a server.",

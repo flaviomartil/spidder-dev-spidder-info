@@ -93,7 +93,7 @@ export default async function Page() {
 
       <Part id="build" kind="build" title="Build it, one component at a time">
         <P>
-          Create <C>habits.py</C> and run <C>spidderc dev habits.py</C>. It mounts the last component in the file,{" "}
+          Create <C>habits.py</C> and run <C>spidder dev habits.py</C>. It mounts the last component in the file,{" "}
           <C>Habits</C>. Add each component below in order; the page reloads on every save.
         </P>
 
@@ -205,7 +205,7 @@ export default async function Page() {
       <Part id="extend" kind="build" title="Extend it">
         <P>
           Four exercises, each possible with what spidder supports today. Try each one before opening the answer. Run{" "}
-          <C>spidderc explain habits.py</C> afterwards and find your new wires.
+          <C>spidder explain habits.py</C> afterwards and find your new wires.
         </P>
 
         <H3>1. Add a fourth habit</H3>

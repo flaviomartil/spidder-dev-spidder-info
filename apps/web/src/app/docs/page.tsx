@@ -107,7 +107,7 @@ export default async function DocsPage() {
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 4</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 5</span>
             </div>
           </header>
 
@@ -213,8 +213,8 @@ def Counter():
                 </P>
                 <Callout kind="note" title="Your Python never runs">
                   The <C>spidder</C> package you import from holds declarations only, so editors can autocomplete and
-                  type-check your components. Running the file with Python raises an error telling you to compile it with{" "}
-                  <C>spidderc</C> instead.
+                  type-check your components. Running the file with Python raises an error telling you to compile it
+                  instead.
                 </Callout>
               </DocSection>
 
@@ -244,46 +244,63 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 131 compiler tests, 307 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 147 compiler tests, 307 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), and a seeded stress test
                   of 5,200 random list operations.
                 </P>
                 <Table
                   head={["You need", "For"]}
                   rows={[
-                    [<>Rust <C key="r">1.98+</C></>, "Building the compiler, until it ships inside a Python wheel"],
-                    ["Any static file server", <>Serving the output, e.g. <C key="h">python3 -m http.server</C></>],
+                    [<>Python <C key="p">3.10+</C> and pip</>, <>Installing it. The compiler comes inside the wheel: no Rust, no Node</>],
                     ["A modern browser", "Running it. The output is an ES module."],
-                    [<>Python <C key="p">3.10+</C>, optional</>, <>Editor support from the <C key="s">spidder</C> package</>],
+                    ["An internet connection, sometimes", <>The first <C key="b">spidder build</C> downloads Tailwind once (about 100 MB); the dev server loads Tailwind from a CDN</>],
+                    ["Any static host", <>Serving the built <C key="d">dist/</C> folder</>],
                   ]}
                 />
                 <Callout kind="note" title="Installing">
-                  spidder is not on PyPI yet. The plan is <C>pip install spidder</C>, with the compiler bundled in the
-                  wheel so you never install Rust. Until then, build it from the repository as shown below.
+                  <C>pip install spidder</C> installs version 0.1.0 from PyPI, with ready-built wheels for Linux (x86-64
+                  and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
+                  <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
                 </Callout>
               </DocSection>
 
               {/* ---------------- Getting started ---------------- */}
 
               <DocSection id="quick-start" eyebrow="Getting started" title="Quick start">
-                <P>From a checkout of the spidder repository:</P>
+                <P>Install it, make a project, and run it. Three commands, about a minute:</P>
                 <CodeBlock
                   lang="bash"
                   title="Terminal"
-                  code={`# While you work: serve it, recompile on save, reload the browser
-cargo run --bin spidderc -- dev examples/counter.py     # http://127.0.0.1:8000/
-
-# To read the output: dist/counter.js and dist/runtime.js
-cargo run --bin spidderc -- examples/counter.py --out-dir dist
-
-# To ship: one minified file, with only the runtime it uses
-cargo run --bin spidderc -- examples/counter.py --release --out-dir dist/release`}
+                  code={`pip install spidder      # the compiler is inside the wheel
+spidder new my-app       # make a project folder
+cd my-app
+spidder dev              # http://127.0.0.1:8000/, reloads on save`}
                 />
                 <P>
-                  <C>spidderc dev</C> shows a compile error in the page, with its Python line, until you fix it. A
-                  compiled file is an ES module that exports each component as a function. To use one in your own
-                  page, put it there with the runtime&apos;s <C>mount</C>:
+                  Open <C>app.py</C>, change some text, save, and the browser reloads with it. A compile error replaces
+                  the page with the compiler&apos;s report, pointing at your Python line, until you fix it.
                 </P>
+                <P>When it&apos;s ready to ship:</P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`spidder build
+# Built dist/ from app.py:
+#   app.js (10.7 KB, 3.1 KB gzipped)
+#   styles.css (11.0 KB)
+#   index.html`}
+                />
+                <P>
+                  <C>dist/</C> is a finished static site: put it on any static host, or open it with{" "}
+                  <C>python3 -m http.server -d dist</C>. Nothing in it calls a CDN. <A href="#projects">Projects and
+                  builds</A> explains each file.
+                </P>
+                <H3>Using a component in your own page</H3>
+                <P>
+                  A compiled file is an ES module that exports each component as a function. To put one in a page you
+                  already have, compile it and call the runtime&apos;s <C>mount</C>:
+                </P>
+                <CodeBlock lang="bash" title="Terminal" code={`spidder counter.py --out-dir dist    # dist/counter.js and dist/runtime.js`} />
                 <CodeBlock
                   lang="tsx"
                   title="dist/index.html"
@@ -300,9 +317,101 @@ cargo run --bin spidderc -- examples/counter.py --release --out-dir dist/release
                   its nodes. A <A href="#release">release bundle</A> exports <C>mount</C> itself, so there it is{" "}
                   <C>import {"{ mount, Counter }"} from &quot;./counter.js&quot;</C>.
                 </P>
+              </DocSection>
+
+              <DocSection id="projects" title="Projects and builds">
                 <P>
-                  The examples style themselves with Tailwind, so their page loads Tailwind too. spidder itself needs no
-                  CSS.
+                  <C>spidder new my-app</C> makes this folder. Everything in it is yours to change:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="my-app/"
+                  code={`my-app/
+├── app.py              the app: its last component is the one mounted
+├── components/
+│   └── greeting.py     a component app.py imports
+├── public/             images and other files, copied into the build as they are
+├── pyproject.toml      names the entry file: [tool.spidder] entry = "app.py"
+└── .gitignore          ignores dist/`}
+                />
+                <P>
+                  The starter app already uses the <A href="#library">component library</A> and imports a component
+                  from another file, so it shows both from the start.
+                </P>
+                <Table
+                  head={["Command", "What it does"]}
+                  rows={[
+                    [<C key="a">spidder dev</C>, <>Serves the app at <C key="b">http://127.0.0.1:8000/</C>, and <C key="c">public/</C> beside it. Saving any file recompiles and reloads the tab.</>],
+                    [<C key="a">spidder build</C>, <>Writes <C key="b">dist/</C>: a page, one minified bundle, the CSS your classes use, and <C key="c">public/</C>.</>],
+                    [<C key="a">spidder explain</C>, "Prints each live value and the nodes it writes."],
+                  ]}
+                />
+                <P>
+                  Inside a project, these commands read the entry file from <C>pyproject.toml</C>. Outside one, name the
+                  file: <C>spidder dev counter.py</C> and <C>spidder build counter.py</C> work on a single file with no
+                  project at all.
+                </P>
+                <H3>What spidder build writes</H3>
+                <Table
+                  head={["File", "What it is"]}
+                  rows={[
+                    [<C key="a">index.html</C>, <>A page with a <C key="b">&lt;div id=&quot;app&quot;&gt;</C> that mounts the entry file&apos;s last component, or the one named by <C key="c">--component</C></>],
+                    [<C key="a">app.js</C>, <>The <A key="b" href="#release">release bundle</A>: your app, the files it imports and the runtime it uses, in one file</>],
+                    [<C key="a">styles.css</C>, <>Only the Tailwind classes your files use. See <A key="b" href="#styling">Styling</A>.</>],
+                    ["everything in public/", "Copied as it is"],
+                  ]}
+                />
+                <P>
+                  It prints each file&apos;s size, and the bundle&apos;s gzipped size, which is close to what a host
+                  sends. <C>--out-dir DIR</C> writes somewhere else, and <C>--no-css</C> skips the CSS when you style
+                  the app another way.
+                </P>
+                <Callout kind="warning" title="Old files stay in dist/">
+                  <C>spidder build</C> writes its files over the old ones but deletes nothing, so a file you removed from{" "}
+                  <C>public/</C> is still in <C>dist/</C>. Delete <C>dist/</C> before a build you&apos;re going to
+                  ship.
+                </Callout>
+              </DocSection>
+
+              <DocSection id="styling" title="Styling with Tailwind">
+                <P>
+                  spidder needs no CSS of its own. <C>className</C> takes any class names, and the examples and the{" "}
+                  <A href="#library">component library</A> use Tailwind, so both commands set Tailwind up for you:
+                </P>
+                <Table
+                  head={["", "How Tailwind gets there"]}
+                  rows={[
+                    [<C key="a">spidder dev</C>, "Loaded from Tailwind's CDN into the page, so development needs a connection"],
+                    [<C key="a">spidder build</C>, <>The real Tailwind compiler reads your files and writes <C key="b">styles.css</C> with only the classes they use</>],
+                  ]}
+                />
+                <P>
+                  The first build downloads Tailwind 4.3.5 for your platform, about 100 MB, and says so. It checks the
+                  download&apos;s SHA-256 checksum, so a damaged or tampered file is refused, and keeps it in{" "}
+                  <C>~/.cache/spidder</C>. Every later build reuses it, offline, in a fraction of a second.
+                </P>
+                <Table
+                  head={["To", "Do"]}
+                  rows={[
+                    ["Use a Tailwind you already have", <C key="a">SPIDDER_TAILWIND=/path/to/tailwindcss spidder build</C>],
+                    ["Keep the download somewhere else", <C key="a">SPIDDER_CACHE_DIR=/some/folder spidder build</C>],
+                    ["Use no Tailwind at all", <C key="a">spidder build --no-css</C>],
+                  ]}
+                />
+                <H3>Write class names whole</H3>
+                <P>
+                  Tailwind finds classes by looking for complete names in your files. A name put together from pieces,
+                  like <C>f&quot;bg-{"{tone}"}-100&quot;</C>, isn&apos;t there to find, so the build would have no CSS
+                  for it. <C>spidder build</C> catches this and warns, with the line:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="spidder build status.py"
+                  code={`warning: status.py:7: a class name in \`Status\` is put together from pieces (\`bg-\`...), so Tailwind cannot find it and a production build will have no CSS for it. Write each class whole, e.g. \`"bg-green-100" if ok else "bg-red-100"\``}
+                />
+                <P>
+                  The dev server&apos;s CDN Tailwind does style those classes, because it looks at the page in the
+                  browser. So a class like that works in development and goes missing in production: read the warning.
                 </P>
               </DocSection>
 
@@ -333,26 +442,35 @@ cargo run --bin spidderc -- examples/counter.py --release --out-dir dist/release
                   </List>
                 </Step>
 
-                <Step n={2} title="Compile it">
+                <Step n={2} title="Run it">
                   <CodeBlock
                     lang="bash"
                     title="Terminal"
-                    code={`cargo run --bin spidderc -- counter.py --out-dir dist
-# compiled counter.py -> dist/counter.js`}
+                    code={`spidder dev counter.py
+# serving counter.py at http://127.0.0.1:8000/`}
                   />
+                  <P>
+                    The dev server compiles the file, makes a page for it and mounts <C>Counter</C>. Leave it running:
+                    every save recompiles and reloads.
+                  </P>
                 </Step>
 
-                <Step n={3} title="Mount it">
+                <Step n={3} title="Compile it, to read the output">
+                  <CodeBlock
+                    lang="bash"
+                    title="Terminal"
+                    code={`spidder counter.py --out-dir out
+# compiled counter.py -> out/counter.js`}
+                  />
                   <P>
-                    Add a <C>dist/index.html</C> that imports <C>mount</C> and <C>Counter</C> and calls{" "}
-                    <C>mount(Counter, target)</C>, as in the <A href="#quick-start">quick start</A>, then serve the
-                    folder.
+                    This writes the readable development build: <C>out/counter.js</C> and <C>out/runtime.js</C>.{" "}
+                    <C>spidder build counter.py</C> would write the small, minified one you ship.
                   </P>
                 </Step>
 
                 <Step n={4} title="Try it">
                   <P>
-                    Here is that exact file, compiled by <C>spidderc</C> and running on this page. The count in the
+                    Here is that exact file, compiled by spidder and running on this page. The count in the
                     frame&apos;s header goes up by one per click: one text node written, nothing else.
                   </P>
                   <LiveExample src="/live/docs_counter.js" exportName="Counter" title="counter.py, compiled and running" />
@@ -364,7 +482,7 @@ cargo run --bin spidderc -- examples/counter.py --release --out-dir dist/release
                     writing one text node. The button labels get plain text nodes and no effect, because they never
                     change. The function builds its element and returns it; <C>mount</C> is what puts it on the page.
                   </P>
-                  <CodeBlock lang="javascript" title="dist/counter.js" code={tutorialJs} mark={[lineOf(tutorialJs, "__rt.effect(")]} />
+                  <CodeBlock lang="javascript" title="out/counter.js" code={tutorialJs} mark={[lineOf(tutorialJs, "__rt.effect(")]} />
                 </Step>
               </DocSection>
 
@@ -509,7 +627,8 @@ button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
                 <Callout kind="warning" title="Tailwind needs whole class names">
                   Tailwind finds classes by scanning your files for complete names, so a name built in pieces, like{" "}
                   <C>f&quot;bg-{"{tone}"}-100&quot;</C>, is never generated. Choose between whole names instead:{" "}
-                  <C>&quot;bg-green-100&quot; if ok else &quot;bg-amber-100&quot;</C>.
+                  <C>&quot;bg-green-100&quot; if ok else &quot;bg-amber-100&quot;</C>. <C>spidder build</C> warns when
+                  it finds one; see <A href="#styling">Styling</A>.
                 </Callout>
               </DocSection>
 
@@ -856,7 +975,7 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
 
               <DocSection id="imports" eyebrow="Apps" title="Multiple files">
                 <P>
-                  Components can live in other files. Import them with ordinary Python, and give <C>spidderc</C> only the{" "}
+                  Components can live in other files. Import them with ordinary Python, and give <C>spidder</C> only the{" "}
                   <Strong>entry file</Strong>: it follows the imports itself, compiles each file once, and compiles
                   dependencies first.
                 </P>
@@ -893,8 +1012,8 @@ from widgets.stat import Stat           # widgets/stat.py`}
                 <H3>What a build writes</H3>
                 <P>
                   A development build writes one module per file, in the same folders, with real <C>import</C> lines, so
-                  developer tools show each file separately. <C>spidderc dev</C> reloads when any of the files is saved,
-                  and <C>spidderc explain</C> follows prop wires into components from other files.
+                  developer tools show each file separately. <C>spidder dev</C> reloads when any of the files is saved,
+                  and <C>spidder explain</C> follows prop wires into components from other files.
                 </P>
                 <Table
                   head={["Rule", "Detail"]}
@@ -913,13 +1032,14 @@ from widgets.stat import Stat           # widgets/stat.py`}
 
               <DocSection id="release" title="Release builds">
                 <P>
-                  <C>--release</C> compiles an app into <Strong>one file</Strong> to ship: the entry file, everything it
-                  imports, and only the parts of the runtime they use.
+                  A release build compiles an app into <Strong>one file</Strong> to ship: the entry file, everything it
+                  imports, and only the parts of the runtime they use. <C>spidder build</C> makes one for you, as{" "}
+                  <C>dist/app.js</C>. To make only the bundle, with no page or CSS, use <C>--release</C>:
                 </P>
                 <CodeBlock
                   lang="bash"
                   title="Terminal"
-                  code={`spidderc app.py --release --out-dir dist/release`}
+                  code={`spidder app.py --release --out-dir dist/release`}
                 />
                 <Table
                   head={["", "Development (default)", <C key="a">--release</C>]}
@@ -969,8 +1089,8 @@ from widgets.stat import Stat           # widgets/stat.py`}
                     ["the whole runtime, minified only", kb(sizes.runtime.development), <Strong key="b">{kb(sizes.runtime.release)}</Strong>],
                   ]}
                 />
-                <Callout kind="warning" title="Give release builds their own folder">
-                  Both builds default to <C>dist/</C> with the same file names. A release build there replaces the
+                <Callout kind="warning" title="Give --release its own folder">
+                  The one-file form defaults to <C>dist/</C> for both builds, with the same file names. A release build there replaces the
                   development entry module and leaves the old <C>runtime.js</C> and imported modules beside it. Use{" "}
                   <C>--out-dir dist/release</C>.
                 </Callout>
@@ -1013,8 +1133,8 @@ Card("Profile", children=[
                 />
                 <List>
                   <li>
-                    <Strong>Styled with Tailwind.</Strong> <C>spidderc dev</C> loads it for you; a production page needs
-                    Tailwind in its own build.
+                    <Strong>Styled with Tailwind.</Strong> <C>spidder dev</C> and <C>spidder build</C> set it up for
+                    you; <A href="#styling">Styling</A> explains how.
                   </li>
                   <li>
                     <Strong>One light theme.</Strong> No dark mode, and no way to restyle a component except by writing your
@@ -1082,7 +1202,7 @@ Card("Profile", children=[
               <DocSection id="errors" title="Compiler errors">
                 <P>
                   Every rejection names the file, line and column, points at the code, and usually suggests the fix. These
-                  are real <C>spidderc</C> outputs, captured when this site was built:
+                  are real compiler outputs, captured when this site was built:
                 </P>
                 <div className="my-6">
                   <ErrorTerminal errors={errors} />
@@ -1102,16 +1222,36 @@ Card("Profile", children=[
                 />
               </DocSection>
 
-              <DocSection id="cli" title="CLI: spidderc">
+              <DocSection id="cli" title="CLI: spidder">
                 <CodeBlock
                   lang="bash"
-                  title="Usage"
-                  code={`spidderc <component.py> [--out-dir DIR] [--release]       # compile
-spidderc dev <component.py> [--port N] [--component NAME]  # serve with live reload
-spidderc explain <component.py>                           # show what each value updates
-spidderc runtime [--out-dir DIR] [--release]              # write the runtime alone`}
+                  title="spidder --help"
+                  code={`spidder new <folder>                                   # start a project
+spidder dev [app.py] [--port N] [--component NAME]     # serve with live reload
+spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
+                                                       # build dist/ for production
+spidder explain [app.py]                               # show what each value updates
+spidder <app.py> [--out-dir DIR] [--release]           # compile one file
+spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
+spidder --version`}
                 />
-                <H3>spidderc dev</H3>
+                <P>
+                  <C>spidderc</C> is the same program under its older name, so every command works with either. Where{" "}
+                  <C>[app.py]</C> is optional, spidder reads <C>entry</C> from the project&apos;s{" "}
+                  <C>pyproject.toml</C>, and otherwise looks for <C>app.py</C>.
+                </P>
+                <H3>spidder new</H3>
+                <P>
+                  Makes a folder with a starter app and prints the next two commands. See{" "}
+                  <A href="#projects">Projects and builds</A>.
+                </P>
+                <H3>spidder build</H3>
+                <P>
+                  Writes a static site to <C>dist/</C>, or <C>--out-dir</C>: <C>index.html</C>, one minified bundle,{" "}
+                  <C>styles.css</C> unless <C>--no-css</C>, and the files in <C>public/</C>. It warns about class names
+                  Tailwind can&apos;t find. See <A href="#styling">Styling</A>.
+                </P>
+                <H3>spidder dev</H3>
                 <P>
                   Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
                   last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
@@ -1119,13 +1259,13 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
                   state is not kept across saves.
                 </P>
-                <H3>spidderc explain</H3>
+                <H3>spidder explain</H3>
                 <P>
                   Prints every live value in the file and the wires it writes, with line numbers. A prop wire into a
                   component from another file is shown at the call. The tutorial&apos;s{" "}
                   <A href="/docs/learn/wires">Wires chapter</A> shows how to read it.
                 </P>
-                <H3>Compiling</H3>
+                <H3>Compiling one file</H3>
                 <Table
                   head={["Argument", "Meaning"]}
                   rows={[
@@ -1147,7 +1287,7 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                   </li>
                 </List>
                 <P>
-                  A release build writes only <C>DIR/&lt;name&gt;.js</C>. <C>spidderc runtime</C> writes the runtime by
+                  A release build writes only <C>DIR/&lt;name&gt;.js</C>. <C>spidder runtime</C> writes the runtime by
                   itself, minified with <C>--release</C>.
                 </P>
                 <Table
@@ -1158,10 +1298,6 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                     [<C key="2">2</C>, "Bad arguments"],
                   ]}
                 />
-                <P>
-                  Until the Python CLI ships, run it from the repository with{" "}
-                  <C>cargo run --bin spidderc -- &lt;file&gt;</C>.
-                </P>
               </DocSection>
 
               <DocSection id="limitations" title="Limitations">
@@ -1180,6 +1316,19 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                 </List>
                 <H3>Known gaps</H3>
                 <List>
+                  <li>
+                    <Strong>The dev server needs a connection.</Strong> It loads Tailwind from a CDN, which also styles
+                    class names built from pieces that a real build leaves out. <C>spidder build</C> warns about those.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>spidder build</C> deletes nothing.
+                    </Strong>{" "}
+                    Files left in <C>dist/</C> from earlier builds stay there.
+                  </li>
+                  <li>
+                    <Strong>No deploy command.</Strong> <C>dist/</C> is a static folder; upload it to your host yourself.
+                  </li>
                   <li>
                     <Strong>Light minification.</Strong> Release builds remove comments and indentation but don&apos;t
                     rename, by design. Each bundle carries its own runtime, so two apps on one page ship it twice.
@@ -1246,8 +1395,8 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                     ["Callback", "A function a parent hands to a child, so the child can report back."],
                     ["Children", "The parameter that holds the caller's elements, placed where the component chooses."],
                     ["Mount", "Putting a component on the page. Unmounting takes it off and stops its effects."],
-                    ["Entry file", "The file you give spidderc. The files it imports are compiled with it."],
-                    ["Release build", "The version you ship: one small file, built with --release."],
+                    ["Entry file", "The file spidder starts from: the one you name, or entry in pyproject.toml. The files it imports are compiled with it."],
+                    ["Release build", "The version you ship: one small file. spidder build makes one."],
                     ["Bundle", "Several files of code combined into one."],
                     ["Tree-shaking", "Leaving out code nothing uses."],
                     ["Minifying", "Removing what only people need, such as comments and indentation, to make code smaller."],
@@ -1255,18 +1404,23 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                     ["Form control", "An element someone types into or picks from: input, textarea or select."],
                     ["Component library", "Ready-made components you import instead of styling your own: spidder.ui."],
                     ["ARIA", "Attributes that tell screen readers what an element is and its state."],
+                    ["PyPI", "The Python Package Index, where pip installs packages from."],
+                    ["Wheel", "A ready-built Python package for one platform. spidder's wheels carry the compiled compiler."],
+                    ["Project", "A folder made by spidder new: app.py, components/, public/ and pyproject.toml."],
+                    ["Static host", "Any server that sends files as they are, with no code running on it."],
+                    ["Checksum", "A fingerprint of a file (SHA-256). A changed file has a different one."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-[16px] font-semibold text-silk">Want to know when you can install it?</p>
-                    <p className="mt-1 text-[14px] text-silk-2">Join the waitlist and we&apos;ll write when there is a release.</p>
+                    <p className="text-[16px] font-semibold text-silk">Want to hear when the next phase ships?</p>
+                    <p className="mt-1 text-[14px] text-silk-2">Get updates by email: what changed, and how to upgrade.</p>
                   </div>
                   <Link
                     href="/#waitlist"
                     className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-white hover:bg-[#f0182a]"
                   >
-                    Join the waitlist
+                    Get updates
                     <ArrowRight className="size-4" />
                   </Link>
                 </div>

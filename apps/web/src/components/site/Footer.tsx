@@ -24,8 +24,9 @@ const columns = [
     links: [
       { href: "/#roadmap", label: "Roadmap" },
       { href: "/#tradeoffs", label: "Trade-offs" },
-      { href: "/#waitlist", label: "Waitlist" },
-      ...(site.github ? [{ href: site.github, label: "GitHub" }] : []),
+      { href: "/#waitlist", label: "Get updates" },
+      { href: site.pypi, label: "PyPI" },
+      { href: site.githubOrg, label: "GitHub" },
     ],
   },
 ];

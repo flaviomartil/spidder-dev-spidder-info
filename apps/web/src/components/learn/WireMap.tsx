@@ -6,7 +6,7 @@ type Component = { name: string; line: string; values: LiveValue[] };
 type Report = { file: string; components: Component[]; summary: string[] };
 
 /**
- * Parse `spidderc explain` output. The format is line-oriented:
+ * Parse `spidder explain` output. The format is line-oriented:
  *
  *   file.py
  *
@@ -75,7 +75,7 @@ function Target({ text }: { text: string }) {
   );
 }
 
-/** The live values in a file and the wires each one writes, drawn from `spidderc explain`. */
+/** The live values in a file and the wires each one writes, drawn from `spidder explain`. */
 export function WireMap({ explain, title }: { explain: string; title?: string }) {
   const report = parseExplain(explain);
 
@@ -83,7 +83,7 @@ export function WireMap({ explain, title }: { explain: string; title?: string })
     <figure className="my-6 overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900">
       <figcaption className="flex h-10 items-center justify-between gap-3 border-b border-white/[0.07] px-4">
         <span className="truncate font-mono text-[12px] text-silk-2">
-          <span className="text-venom-bright">$</span> spidderc explain {report?.file ?? ""}
+          <span className="text-venom-bright">$</span> spidder explain {report?.file ?? ""}
         </span>
         <span className="hidden shrink-0 text-[11.5px] text-silk-3 sm:inline">{title ?? "live values and their wires"}</span>
       </figcaption>

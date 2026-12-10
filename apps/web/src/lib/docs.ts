@@ -14,6 +14,8 @@ export const docsToc = [
     group: "Getting started",
     items: [
       { id: "quick-start", label: "Quick start" },
+      { id: "projects", label: "Projects and builds" },
+      { id: "styling", label: "Styling with Tailwind" },
       { id: "tutorials", label: "Tutorial: first component" },
     ],
   },
@@ -51,7 +53,7 @@ export const docsToc = [
       { id: "expressions", label: "Supported Python" },
       { id: "python-semantics", label: "Python semantics" },
       { id: "errors", label: "Compiler errors" },
-      { id: "cli", label: "CLI: spidderc" },
+      { id: "cli", label: "CLI: spidder" },
       { id: "limitations", label: "Limitations" },
       { id: "glossary", label: "Glossary" },
     ],

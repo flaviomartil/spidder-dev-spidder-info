@@ -169,7 +169,7 @@ export default async function Page() {
           </P>
         </Step>
         <Step n={3} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev events.py`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev events.py`} />
           <LiveExample src="/live/learn/events.js" exportName="Scoreboard" title="events.py, compiled and running" />
         </Step>
         <Step n={4} title="Check the wires">

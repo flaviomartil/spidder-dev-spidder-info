@@ -83,7 +83,7 @@ export function ErrorTerminal({ errors }: { errors: CapturedError[] }) {
       </div>
       <div className="min-h-[248px] overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.7]" data-lenis-prevent>
         <div className="text-silk-3">
-          <span className="text-venom-bright">$</span> spidderc {error.file}
+          <span className="text-venom-bright">$</span> spidder {error.file}
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.pre

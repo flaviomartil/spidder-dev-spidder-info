@@ -16,7 +16,7 @@ if [[ ! -f "$repo/Cargo.toml" ]]; then
   exit 1
 fi
 
-cargo build --quiet --manifest-path "$repo/Cargo.toml" --bin spidderc
+cargo build --quiet --manifest-path "$repo/Cargo.toml" --bins
 mkdir -p "$out"
 for src in "$here"/spidder/*.py; do
   "$repo/target/debug/spidderc" "$src" --out-dir "$out"
@@ -106,3 +106,24 @@ for dir in "$here"/spidder/errors/imports/*/; do
   fi
 done
 rm -rf /tmp/spidder-ui-should-not-exist
+
+# What `spidder build` prints for a real project, and the page it writes. The first run downloads Tailwind once
+# (about 100 MB) into ~/.cache/spidder; later runs reuse it.
+build="$out/learn/build"
+rm -rf "$build"
+mkdir -p "$build"
+scratch="$(mktemp -d)"
+cp -r "$here/spidder/learn/tracker/." "$scratch/"
+(cd "$scratch" && "$repo/target/debug/spidder" build app.py) >"$build/tracker.txt"
+cp "$scratch/dist/index.html" "$build/index.html.txt"
+rm -rf "$scratch"
+
+# The warning `spidder build` gives for a class name put together from pieces.
+scratch="$(mktemp -d)"
+(cd "$here/spidder/warnings" && "$repo/target/debug/spidder" build status.py --no-css --out-dir "$scratch") \
+  >/dev/null 2>"$build/warning.txt"
+rm -rf "$scratch"
+if ! grep -q "^warning:" "$build/warning.txt"; then
+  echo "error: spidder/warnings/status.py gave no warning" >&2
+  exit 1
+fi

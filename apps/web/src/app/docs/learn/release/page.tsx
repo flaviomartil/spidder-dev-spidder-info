@@ -21,9 +21,12 @@ const bytes = (n: number) => `${n.toLocaleString("en-US")} B`;
 const smaller = (s: Size) => `${Math.round((1 - s.release / s.development) * 100)}%`;
 
 export default async function Page() {
-  const [sizesJson, bundle] = await Promise.all([
+  const [sizesJson, bundle, buildOutput, indexHtml, warning] = await Promise.all([
     readDemo("public/live/learn/release/sizes.json"),
     readDemo("public/live/learn/release/counter/counter.js"),
+    readDemo("public/live/learn/build/tracker.txt"),
+    readDemo("public/live/learn/build/index.html.txt"),
+    readDemo("public/live/learn/build/warning.txt"),
   ]);
   const sizes = JSON.parse(sizesJson) as Sizes;
   const lines = bundle.trimEnd().split("\n");
@@ -45,6 +48,7 @@ export default async function Page() {
         "see the three steps that make a release bundle: tree-shaking, scoping and minifying",
         "build a counter and the multi-file tracker for release, and put a bundle on a page",
         "measure how much smaller each app gets, and understand why some gain more",
+        "ship a whole site with spidder build: the page, the bundle and only the CSS you use",
       ]}
     >
       <Part id="two-builds" kind="concept" title="Two kinds of build">
@@ -55,12 +59,13 @@ export default async function Page() {
         </P>
         <P>
           That is the right build while you work, and the wrong one to ship. A visitor doesn&apos;t read your code. They
-          download it, and every byte they don&apos;t need is waiting time. So <C>spidderc</C> has a second build:
+          download it, and every byte they don&apos;t need is waiting time. So spidder has a second build:
         </P>
         <Table
-          head={["", <C key="a">spidderc app.py</C>, <C key="a">spidderc app.py --release</C>]}
+          head={["", "Development build", "Release build"]}
           rows={[
             ["For", "working on it", "shipping it"],
+            ["Made by", <><C key="a">spidder dev</C>, <C key="b">spidder app.py</C></>, <><C key="a">spidder build</C>, <C key="b">spidder app.py --release</C></>],
             ["Output", <>one <C key="a">.js</C> per <C key="b">.py</C>, plus <C key="c">runtime.js</C></>, <Strong key="a">one file</Strong>],
             ["Runtime", "all of it, with comments", "only what the app uses"],
             ["Readable in developer tools", "yes", "not really"],
@@ -125,13 +130,13 @@ export default async function Page() {
       <Part id="build" kind="build" title="Build for release">
         <Step n={1} title="Build the counter">
           <P>
-            Add <C>--release</C>, and give the bundle a folder of its own so it doesn&apos;t mix with your development
-            build:
+            To see the bundle on its own, add <C>--release</C> to the one-file command, and give it a folder of its
+            own so it doesn&apos;t mix with your development build:
           </P>
           <CodeBlock
             lang="bash"
             title="Terminal"
-            code={`$ spidderc counter.py --release --out-dir dist/release
+            code={`$ spidder counter.py --release --out-dir dist/release
 compiled counter.py -> dist/release/counter.js (release, ${sizes.counter.releaseRaw} bytes)`}
           />
           <Callout kind="warning" title="Use a separate folder">
@@ -177,10 +182,66 @@ compiled counter.py -> dist/release/counter.js (release, ${sizes.counter.release
           <CodeBlock
             lang="bash"
             title="Terminal"
-            code={`$ spidderc app.py --release --out-dir dist/release
+            code={`$ spidder app.py --release --out-dir dist/release
 compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} bytes) (with 2 imported files)`}
           />
           <LiveExample src="/live/learn/release/tracker/app.js" exportName="Habits" bundle title="app.js: three files in one bundle" />
+        </Step>
+      </Part>
+
+      <Part id="ship" kind="build" title="Ship a whole site with spidder build">
+        <P>
+          A bundle is not yet a website. It needs a page that loads it, and the examples need their Tailwind CSS.{" "}
+          <C>spidder build</C> makes all of it in one step, into a <C>dist/</C> folder you can upload as it is.
+        </P>
+        <Step n={1} title="Build the tracker">
+          <P>From the tracker&apos;s folder:</P>
+          <CodeBlock lang="bash" title="Terminal" code={`$ spidder build app.py\n${buildOutput.trimEnd()}`} />
+          <P>
+            Inside a project made with <C>spidder new</C>, plain <C>spidder build</C> is enough: it reads the entry file
+            from <C>pyproject.toml</C>.
+          </P>
+        </Step>
+        <Step n={2} title="Read what it wrote">
+          <Table
+            head={["File", "What it is"]}
+            rows={[
+              [<C key="a">app.js</C>, "The release bundle, exactly as in the steps above"],
+              [<C key="a">styles.css</C>, "The CSS for the Tailwind classes your files use, and no others"],
+              [<C key="a">index.html</C>, "A page that loads both and mounts your app"],
+              [<>anything in <C key="a">public/</C></>, "Images and other files, copied as they are"],
+            ]}
+          />
+          <P>The page is short enough to read whole. It mounts the entry file&apos;s last component:</P>
+          <CodeBlock lang="tsx" title="dist/index.html" code={indexHtml.trimEnd()} />
+        </Step>
+        <Step n={3} title="Where the CSS comes from">
+          <P>
+            Until now Tailwind came from a CDN: the dev server adds it to the page, and it styles whatever classes it
+            sees in the browser. A shipped site shouldn&apos;t depend on that, so <C>spidder build</C> runs the real
+            Tailwind compiler on your files and keeps only the classes they use.
+          </P>
+          <P>
+            The first build downloads Tailwind for your machine, about 100 MB, checks its SHA-256 checksum, and keeps it
+            in <C>~/.cache/spidder</C>. Later builds reuse it, offline, in a fraction of a second.
+          </P>
+          <P>
+            This is where <Ch slug="attributes">the attributes chapter</Ch>&apos;s rule pays off. Tailwind looks for whole
+            class names in your files, so a name put together from pieces gets no CSS. The CDN in development still styles
+            it, so it looks fine until you ship. <C>spidder build</C> catches it:
+          </P>
+          <CodeBlock lang="bash" title="Terminal" code={`$ spidder build status.py\n${warning.trimEnd()}`} />
+        </Step>
+        <Step n={4} title="Upload it">
+          <P>
+            <C>dist/</C> is static files and nothing else, so any static host serves it. To try it first:
+          </P>
+          <CodeBlock lang="bash" title="Terminal" code={`python3 -m http.server -d dist     # http://localhost:8000/`} />
+          <Callout kind="warning" title="Start from an empty dist/">
+            <C>spidder build</C> writes over its own files but deletes nothing. A file you removed from <C>public/</C>, or
+            one left by an older build, stays in <C>dist/</C>. Delete the folder before a build you&apos;re going to
+            upload.
+          </Callout>
         </Step>
       </Part>
 
@@ -215,14 +276,18 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
       <Part id="when" kind="concept" title="Which build, when">
         <List>
           <li>
-            <Strong>While you work:</Strong> <C>spidderc dev app.py</C>. It serves a development build and reloads on
-            every save, so you can read and debug what runs.
+            <Strong>While you work:</Strong> <C>spidder dev</C>. It serves a development build and reloads on every
+            save, so you can read and debug what runs.
           </li>
           <li>
-            <Strong>To see the files:</Strong> <C>spidderc app.py</C>, a development build into <C>dist/</C>.
+            <Strong>To read the compiled files:</Strong> <C>spidder app.py --out-dir out</C>, a development build.
           </li>
           <li>
-            <Strong>To ship:</Strong> <C>spidderc app.py --release --out-dir dist/release</C>, then upload that folder.
+            <Strong>To ship:</Strong> <C>spidder build</C>, then upload <C>dist/</C>.
+          </li>
+          <li>
+            <Strong>To put the app in a page you already have:</Strong>{" "}
+            <C>spidder app.py --release --out-dir dist/release</C>, and mount it yourself as in step 3 above.
           </li>
         </List>
         <P>
@@ -253,7 +318,7 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
               explanation: "Removing only comments and indentation, and keeping every line break, means the minified code splits into statements exactly as the original did.",
             },
             {
-              question: "You run `spidderc app.py --release` with no `--out-dir`. What happens to your development build in `dist/`?",
+              question: "You run `spidder app.py --release` with no `--out-dir`. What happens to your development build in `dist/`?",
               options: [
                 { text: "Nothing: release builds go to their own folder" },
                 { text: "The bundle replaces `dist/app.js`, and the other development files are left beside it", correct: true },
@@ -270,6 +335,15 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
               ],
               explanation: "An app pays for what it uses. The fewer features, the more of the runtime tree-shaking can leave out.",
             },
+            {
+              question: "A class is styled while you work with `spidder dev`, but not on the site you built. What is the likely cause?",
+              options: [
+                { text: "The release bundle removed the className attribute" },
+                { text: "The class name is put together from pieces, so the real Tailwind build never saw it whole", correct: true },
+                { text: "styles.css is loaded after the bundle" },
+              ],
+              explanation: "The dev server's CDN Tailwind styles any class it sees on the page; spidder build's Tailwind only finds whole names in your files. spidder build warns about it, with the line.",
+            },
           ]}
         />
       </Part>
@@ -278,8 +352,8 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
         <Recap
           points={[
             <>
-              Work with the development build; ship the <Strong>release build</Strong>:{" "}
-              <C>spidderc app.py --release --out-dir dist/release</C>.
+              Work with the development build; ship with <C>spidder build</C>, which writes a page, the{" "}
+              <Strong>release build</Strong> and the CSS into <C>dist/</C>.
             </>,
             <>A release build is one file: your entry file, everything it imports, and only the runtime it uses.</>,
             <>
@@ -287,6 +361,10 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
               and never renames or rewrites.
             </>,
             <>Both builds behave identically, down to the number of DOM writes. Apps that use less shrink more.</>,
+            <>
+              <C>styles.css</C> holds only the Tailwind classes your files name whole. Heed the build&apos;s warning about
+              class names made from pieces.
+            </>,
           ]}
         />
       </Part>

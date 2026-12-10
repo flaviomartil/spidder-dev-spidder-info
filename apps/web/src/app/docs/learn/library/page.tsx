@@ -67,7 +67,7 @@ export default async function Page() {
         <P>
           There is nothing special about these components. <C>spidder.ui</C> is one Python file of ordinary components,
           written in exactly the Python you have learned in this course. It ships inside the compiler, so the import works
-          wherever <C>spidderc</C> is installed, and it is compiled together with your app, like your own files in{" "}
+          wherever <C>spidder</C> is installed, and it is compiled together with your app, like your own files in{" "}
           <Ch slug="files" />.
         </P>
         <P>That has three consequences you already know how to use:</P>
@@ -172,9 +172,9 @@ export default async function Page() {
       <Part id="styling" kind="concept" title="Styling: what you need to know">
         <List>
           <li>
-            <Strong>The library uses Tailwind classes.</Strong> <C>spidderc dev</C> loads Tailwind for you, so the
-            components look right while you work. A production page needs Tailwind in its own build, which spidder
-            doesn&apos;t set up for you yet.
+            <Strong>The library uses Tailwind classes.</Strong> <C>spidder dev</C> loads Tailwind for you, so the
+            components look right while you work, and <C>spidder build</C> writes the CSS they need into{" "}
+            <C>dist/styles.css</C>, with nothing for the components you don&apos;t use.
           </li>
           <li>
             <Strong>You can&apos;t restyle a component.</Strong> There are no theme settings. If a component doesn&apos;t
