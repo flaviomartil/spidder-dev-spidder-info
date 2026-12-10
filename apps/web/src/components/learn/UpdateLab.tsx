@@ -225,7 +225,7 @@ export function UpdateLab() {
               type="button"
               onClick={click}
               disabled={busy}
-              className="rounded-lg bg-venom px-4 py-2 text-[13.5px] font-medium text-white hover:bg-[#f0182a] disabled:opacity-40"
+              className="rounded-lg bg-venom px-4 py-2 text-[13.5px] font-medium text-on-venom hover:bg-[#f0182a] disabled:opacity-40"
             >
               Click: count {count} → {count + 1}
             </button>

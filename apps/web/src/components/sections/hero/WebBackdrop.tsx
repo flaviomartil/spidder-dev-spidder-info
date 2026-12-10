@@ -95,12 +95,21 @@ export function WebBackdrop({ className }: { className?: string }) {
     const x = (n: Node) => n.bx + n.dx;
     const y = (n: Node) => n.by + n.dy;
 
+    // The silk's colour follows the theme: white threads on dark, dark threads on light.
+    let silk = "255,255,255";
+    let light = false;
+    const readTheme = () => {
+      light = document.documentElement.dataset.theme === "light";
+      silk = light ? "11,11,14" : "255,255,255";
+    };
+    readTheme();
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
       ctx.lineWidth = 1;
 
       // Spokes, one path.
-      ctx.strokeStyle = "rgba(255,255,255,0.075)";
+      ctx.strokeStyle = `rgba(${silk},${light ? 0.09 : 0.075})`;
       ctx.beginPath();
       for (let i = 0; i < SPOKES; i++) {
         ctx.moveTo(cx, cy);
@@ -109,7 +118,7 @@ export function WebBackdrop({ className }: { className?: string }) {
       ctx.stroke();
 
       // Capture spiral: each thread sags a little toward the hub.
-      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.strokeStyle = `rgba(${silk},${light ? 0.065 : 0.05})`;
       ctx.beginPath();
       for (let j = 1; j < RINGS; j++) {
         for (let i = 0; i < SPOKES; i++) {
@@ -184,6 +193,12 @@ export function WebBackdrop({ className }: { className?: string }) {
     });
     resize.observe(canvas);
 
+    const themeWatch = new MutationObserver(() => {
+      readTheme();
+      draw();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
@@ -197,6 +212,7 @@ export function WebBackdrop({ className }: { className?: string }) {
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      themeWatch.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);

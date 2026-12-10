@@ -80,7 +80,7 @@ export function WireMap({ explain, title }: { explain: string; title?: string })
   const report = parseExplain(explain);
 
   return (
-    <figure className="my-6 overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900">
+    <figure className="keep-dark my-6 overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900">
       <figcaption className="flex h-10 items-center justify-between gap-3 border-b border-white/[0.07] px-4">
         <span className="truncate font-mono text-[12px] text-silk-2">
           <span className="text-venom-bright">$</span> spidder explain {report?.file ?? ""}

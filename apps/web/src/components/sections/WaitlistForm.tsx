@@ -57,7 +57,7 @@ export function WaitlistForm() {
           role="status"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-venom">
-            <Check className="size-4 text-white" />
+            <Check className="size-4 text-on-venom" />
           </span>
           You&apos;re subscribed. We&apos;ll write when a phase ships.
         </motion.div>
@@ -80,7 +80,7 @@ export function WaitlistForm() {
             <button
               type="submit"
               disabled={state.kind === "sending"}
-              className="group flex h-11 items-center justify-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#f0182a] disabled:opacity-70"
+              className="group flex h-11 items-center justify-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom transition-colors hover:bg-[#f0182a] disabled:opacity-70"
             >
               {state.kind === "sending" ? (
                 <Loader2 className="size-4 animate-spin" />

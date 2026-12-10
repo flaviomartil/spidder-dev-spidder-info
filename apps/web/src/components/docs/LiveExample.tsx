@@ -23,7 +23,7 @@ export function LiveExample({
   const onWrite = useCallback(() => setWrites((w) => w + 1), []);
 
   return (
-    <div className="my-6 overflow-hidden rounded-xl border border-venom/25 bg-ink-900 shadow-[0_30px_80px_-40px_rgba(228,12,28,0.45)]">
+    <div className="keep-dark my-6 overflow-hidden rounded-xl border border-venom/25 bg-ink-900 shadow-[0_30px_80px_-40px_rgba(228,12,28,0.45)]">
       <div className="flex h-10 items-center justify-between gap-3 border-b border-white/[0.07] px-4">
         <span className="flex min-w-0 items-center gap-2 text-[12.5px] text-silk-2">
           <span className="relative flex size-2 shrink-0">
