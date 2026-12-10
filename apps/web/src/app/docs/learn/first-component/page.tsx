@@ -43,7 +43,7 @@ export default async function Page() {
           code={`python3 -m venv .venv && source .venv/bin/activate   # optional, but tidy
 pip install spidder
 spidder --version
-# spidder 0.1.0 (Tailwind 4.3.5)`}
+# spidder 0.2.0 (Tailwind 4.3.5)`}
         />
         <P>
           That one package gives you the compiler, the dev server, and the Python declarations your editor uses for

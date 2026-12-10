@@ -29,6 +29,9 @@ const components: [string, string, ReactNode][] = [
   ["Select", "value, options, on_change, label", <>One of a list of strings. <C key="a">on_change</C> receives the one picked.</>],
   ["Tabs", "tabs, selected, on_select", "A row of tabs. You show the matching content yourself."],
   ["Alert", "title, children, tone", "A message: info, success, warning or error."],
+  ["Spinner", "label", "A spinning indicator for while something loads. Screen readers announce the label."],
+  ["Toast", "message, on_close, seconds, tone", <>A message in the corner that closes itself after <C key="a">seconds</C>, or with its close button.</>],
+  ["AsyncView", "loading, error, children, label", <>A Spinner while loading, an Alert on error, the children once loaded: made for <C key="a">fetch</C>.</>],
 ];
 
 export default async function Page() {
@@ -48,7 +51,7 @@ export default async function Page() {
       slug="library"
       learn={[
         "import ready-made components from spidder.ui instead of styling your own",
-        "know the ten components and the props each one takes",
+        "know the thirteen components and the props each one takes",
         "build a settings page with tabs, fields, a switch and an alert, without a single class of your own",
         "see that a release build ships only the library components you use",
       ]}
@@ -87,7 +90,7 @@ export default async function Page() {
         </List>
       </Part>
 
-      <Part id="components" kind="concept" title="The ten components">
+      <Part id="components" kind="concept" title="The thirteen components">
         <Table
           head={["Component", "Props", "For"]}
           rows={components.map(([name, props, body]) => [<C key="n">{name}</C>, <span key="p" className="font-mono text-[12.5px]">{props}</span>, body])}
@@ -95,6 +98,11 @@ export default async function Page() {
         <P>
           Each component&apos;s first parameters can be passed by position, like <C>Button(&quot;Save&quot;)</C> or{" "}
           <C>TextField(name, on_input=...)</C>. Everything else has a default, so you pass only what you want to change.
+        </P>
+        <P>
+          The last three are about time and data. <C>Toast</C> closes itself with a timer, and <C>AsyncView</C> shows the
+          values <C>fetch</C> gives. They come alive in <Ch slug="lifetime" /> and <Ch slug="fetching" />, where you meet
+          timers and fetching.
         </P>
         <H3>One look, by default</H3>
         <P>
@@ -160,12 +168,12 @@ export default async function Page() {
           rows={[
             ["The counter, with a plain button", bytes(sizes.counter.release)],
             [<>The same counter, with <C key="a">Button</C> from the library</>, bytes(sizes.one_button.release)],
-            ["The settings page, using all ten components", bytes(sizes.settings.release)],
+            ["The settings page, using ten of the components", bytes(sizes.settings.release)],
           ]}
         />
         <P>
           Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
-          classes, and none of the other nine components.
+          classes, and none of the other twelve components.
         </P>
       </Part>
 
@@ -198,7 +206,7 @@ export default async function Page() {
           />
         </div>
         <P>
-          The messages list what the library does have: its ten components, or a component&apos;s parameters. The third
+          The messages list what the library does have: its components, or a component&apos;s parameters. The third
           one is the easiest to make: <C>TextField</C>&apos;s <C>on_input</C> is typed <C>Callable[[str], None]</C>, so
           its lambda must take the text.
         </P>
@@ -219,7 +227,7 @@ export default async function Page() {
             {
               question: "Your app uses only `Button` from the library. What does the release bundle contain?",
               options: [
-                { text: "All ten library components" },
+                { text: "Every library component" },
                 { text: "`Button`, and none of the others", correct: true },
                 { text: "Nothing from the library: it loads at run time" },
               ],
@@ -242,7 +250,7 @@ export default async function Page() {
         <Recap
           points={[
             <>
-              <C>from spidder.ui import Button, Card, TextField</C> gives you ten styled, accessible components.
+              <C>from spidder.ui import Button, Card, TextField</C> gives you thirteen styled, accessible components.
             </>,
             <>They are ordinary spidder components: calls are checked, props carry wires, callbacks work as in your own.</>,
             <>A release build ships only the library components your app reaches.</>,

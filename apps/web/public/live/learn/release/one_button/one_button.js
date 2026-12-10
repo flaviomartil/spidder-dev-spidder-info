@@ -157,7 +157,7 @@ const size=__props.size??(()=>"md");
 const disabled=__props.disabled??(()=>false);
 const type=__props.type??(()=>"button");
 const __el1=document.createElement("button");
-__rt.effect(()=>__rt.attr(__el1,"class",("inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 "+__rt.str(((size()==="sm")?"px-2.5 py-1 text-sm ":((size()==="lg")?"px-5 py-2.5 text-base ":"px-4 py-2 text-sm ")))+__rt.str(((variant()==="secondary")?"border border-slate-300 bg-white text-slate-900 hover:bg-slate-50":((variant()==="danger")?"bg-red-600 text-white hover:bg-red-700":((variant()==="ghost")?"text-slate-700 hover:bg-slate-100":"bg-slate-900 text-white hover:bg-slate-700")))))));
+__rt.effect(()=>__rt.attr(__el1,"class",("inline-flex w-fit items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 "+__rt.str(((size()==="sm")?"px-2.5 py-1 text-sm ":((size()==="lg")?"px-5 py-2.5 text-base ":"px-4 py-2 text-sm ")))+__rt.str(((variant()==="secondary")?"border border-slate-300 bg-white text-slate-900 hover:bg-slate-50":((variant()==="danger")?"bg-red-600 text-white hover:bg-red-700":((variant()==="ghost")?"text-slate-700 hover:bg-slate-100":"bg-slate-900 text-white hover:bg-slate-700")))))));
 __rt.effect(()=>__rt.attr(__el1,"type",type()));
 __rt.effect(()=>__rt.attr(__el1,"disabled",disabled()));
 __el1.addEventListener("click",()=>{if(on_click)on_click();});

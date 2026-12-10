@@ -45,8 +45,9 @@ what runs.
 ## Keep the claims true
 
 Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md` to
-`docs/PHASE-5.md`): 147 compiler tests, 307 browser checks, 5,200 random list operations, 49 of 49
-injected bugs (11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4, 7 in Phase 5),
+`docs/PHASE-6.md`, and its README for 0.2.0): 155 compiler tests, 413 browser checks, 5,200 random
+list operations, 59 of 59 injected bugs (11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4,
+7 in Phase 5, 10 in Phase 6),
 and the 1,000-row DOM operation counts. Bundle sizes are measured by `pnpm demos` into
 `apps/web/public/live/learn/release/sizes.json`, and the pages read them from there. Update `apps/web/src/components/sections/Lists.tsx`
 when those change. The facts used across the site live in `apps/web/src/lib/site.ts`.

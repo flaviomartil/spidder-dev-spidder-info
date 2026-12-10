@@ -44,7 +44,9 @@ const features = [
   ["Components across files", "`from ui import Button` is a plain Python import. Calls are checked against the other file's real signatures."],
   ["Small release builds", "`--release` ships one minified file with only the runtime your app uses."],
   ["Forms", "A handler receives what was typed, ticked, picked or pressed. Submitting never reloads the page."],
-  ["A component library", "`spidder.ui`: ten accessible components, written in spidder, checked like your own."],
+  ["A component library", "`spidder.ui`: thirteen accessible components, written in spidder, checked like your own."],
+  ["Timers that clean up", "`every` and `after` belong to their component and stop when it leaves. There is no cleanup to forget."],
+  ["Loading data", "`fetch(url)` gives data, loading and error, and fetches again when state its URL reads changes. No dependency list."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -106,8 +108,8 @@ export default async function DocsPage() {
             </Link>
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 5</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.2.0</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 6</span>
             </div>
           </header>
 
@@ -244,7 +246,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 147 compiler tests, 307 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 155 compiler tests, 413 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), and a seeded stress test
                   of 5,200 random list operations.
                 </P>
@@ -258,7 +260,7 @@ def Counter():
                   ]}
                 />
                 <Callout kind="note" title="Installing">
-                  <C>pip install spidder</C> installs version 0.1.0 from PyPI, with ready-built wheels for Linux (x86-64
+                  <C>pip install spidder</C> installs version 0.2.0 from PyPI, with ready-built wheels for Linux (x86-64
                   and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
                   <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
                 </Callout>
@@ -581,11 +583,12 @@ set_todos(list(reversed(todos)))                                      # reorder`
                 <H3>Children</H3>
                 <P>
                   A child can be a string, an f-string or other text expression, an element, a conditional, or a list
-                  comprehension. These two lines are the same:
+                  comprehension. These three lines are the same:
                 </P>
                 <CodeBlock
                   lang="python"
                   code={`div(h1("Title"), p("Body"))
+div([h1("Title"), p("Body")])           # a list passed by position is several children
 div(children=[h1("Title"), p("Body")])`}
                 />
                 <H3>Elements</H3>
@@ -973,6 +976,108 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
 
               {/* ---------------- Apps ---------------- */}
 
+              <DocSection id="lifetime" eyebrow="Time and data" title="Lifetime">
+                <P>
+                  A component&apos;s <Strong>lifetime</Strong> runs from when it appears on the page to when it leaves: hidden
+                  by a conditional, its list row removed, or the app unmounted. Four functions run code over that span. Each
+                  is a statement in the component&apos;s body, and takes a lambda with no parameters:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Clock():
+    seconds, set_seconds = state(0)
+    ready, set_ready = state(False)
+    every(1, lambda: set_seconds(seconds + 1))   # stops by itself when the clock leaves
+    on_mount(lambda: set_ready(True))           # once, after it is on the page
+    return p(f"{seconds}s" if ready else "Starting...")`}
+                />
+                <Table
+                  head={["Function", "Runs"]}
+                  rows={[
+                    [<C key="a">on_mount(lambda: ...)</C>, "once, after the component is built and inserted in the page"],
+                    [<C key="a">on_cleanup(lambda: ...)</C>, "once, when it leaves; also for a component removed before it was mounted"],
+                    [<C key="a">every(seconds, lambda: ...)</C>, "repeatedly, while it is on the page"],
+                    [<C key="a">after(seconds, lambda: ...)</C>, "once, seconds after it appears, unless it left first"],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>Nothing to clean up.</Strong> Timers belong to their component, through the same ownership that
+                    disposes its wires, and stop when it leaves. A component removed before it finishes mounting runs
+                    neither <C>on_mount</C> nor its timers.
+                  </li>
+                  <li>
+                    <Strong>No dependency list.</Strong> The body runs once, and each lambda reads live values when it runs,
+                    so it always sees the current ones.
+                  </li>
+                  <li>
+                    The lambda&apos;s body is like a handler&apos;s: a call, a tuple of calls, or a call in a conditional.
+                  </li>
+                </List>
+                <Callout kind="note" title="Timing">
+                  Timers use the browser&apos;s. <C>every(1, ...)</C> asks for once a second; a background tab may run it
+                  less often.
+                </Callout>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/lifetime">Lifetime</A> chapter builds a stopwatch and a
+                  self-closing notice.
+                </P>
+              </DocSection>
+
+              <DocSection id="fetching" title="Fetching data">
+                <P>
+                  <C>fetch(url)</C> loads data from a server and gives three live values, or four with <C>reload</C>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`users, loading, error = fetch("/api/users")
+user, loading, error, reload = fetch(f"/api/users/{user_id}")`}
+                />
+                <Table
+                  head={["Value", "Holds"]}
+                  rows={[
+                    ["data (first name)", <>The parsed JSON, or the text for a text response. <C key="a">None</C> until it arrives.</>],
+                    [<C key="a">loading</C>, <><C key="b">True</C> while a request is out</>],
+                    [<C key="a">error</C>, <>A message when it fails, such as <C key="b">&quot;404 Not Found&quot;</C>; otherwise <C key="c">None</C></>],
+                    [<C key="a">reload</C>, <>Optional. Fetches again: <C key="b">lambda: reload()</C>, or <C key="c">on_click=reload</C></>],
+                  ]}
+                />
+                <H3>Fetching again</H3>
+                <P>
+                  The URL is a live value. When it reads state, as <C>f&quot;/api/users/{"{user_id}"}&quot;</C> reads{" "}
+                  <C>user_id</C>, changing that state fetches again. There is no dependency list: the dependency is read
+                  from the code, and <C>spidder explain</C> shows it as a wire to &quot;the URL <C>user</C> fetches&quot;.
+                  Two changes in one handler make one request, for the final URL.
+                </P>
+                <H3>What spidder handles</H3>
+                <Table
+                  head={["Problem", "What happens"]}
+                  rows={[
+                    ["Answers out of order", "A superseded request is cancelled, and any answer to it is ignored. Only the newest request can write."],
+                    ["Leaving mid-request", "The request is cancelled when its component leaves, and nothing is written afterwards."],
+                    ["Nothing to fetch yet", <>A URL of <C key="a">None</C> fetches nothing: <C key="b">fetch(f&quot;/u/{"{id}"}&quot; if id else None)</C></>],
+                  ]}
+                />
+                <P>
+                  Show the three states with a conditional, or with <C>AsyncView</C> from the{" "}
+                  <A href="#library">component library</A>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`AsyncView(loading, error, children=ul([li(u["name"], key=u["id"]) for u in users]))`}
+                />
+                <Callout kind="warning" title="Reads only, for now">
+                  <C>fetch</C> makes GET requests. There is no POST, PUT or DELETE yet, no headers or credentials, and no
+                  caching or retries. Browsers refuse <C>fetch</C> from a page opened as a <C>file://</C> path: use{" "}
+                  <C>spidder dev</C> or serve <C>dist/</C>.
+                </Callout>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/fetching">Loading data</A> chapter builds a team list with
+                  details, running live.
+                </P>
+              </DocSection>
+
               <DocSection id="imports" eyebrow="Apps" title="Multiple files">
                 <P>
                   Components can live in other files. Import them with ordinary Python, and give <C>spidder</C> only the{" "}
@@ -1103,7 +1208,7 @@ from widgets.stat import Stat           # widgets/stat.py`}
 
               <DocSection id="library" title="Component library">
                 <P>
-                  <C>spidder.ui</C> is a library of ten components that look good with no styling of your own. It is one
+                  <C>spidder.ui</C> is a library of thirteen components that look good with no styling of your own. It is one
                   file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
                   call is checked like your own components&apos; and a release build keeps only the ones you use.
                 </P>
@@ -1129,6 +1234,9 @@ Card("Profile", children=[
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
                     [<C key="a">Tabs</C>, "tabs, selected, on_select", "Shows the tabs; you show the content"],
                     [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
+                    [<C key="a">Spinner</C>, "label", "Shows that something is loading; screen readers announce the label"],
+                    [<C key="a">Toast</C>, "message, on_close, seconds, tone", <>Closes itself after <C key="b">seconds</C> (default 3). <C key="c">tone</C>: info, success, error</>],
+                    [<C key="a">AsyncView</C>, "loading, error, children, label", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values</>],
                   ]}
                 />
                 <List>
@@ -1304,8 +1412,8 @@ spidder --version`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Lifecycle hooks, without dependency lists: timers, fetching, subscriptions</li>
-                  <li>Fetching data from a server</li>
+                  <li>Sending data: <C>post</C>, <C>put</C> and <C>delete</C></li>
+                  <li>Headers and credentials for requests, for APIs that need sign-in</li>
                   <li>More of the library: dialog, menu, tooltip, table</li>
                   <li>Importing constants and helper functions, not just components</li>
                   <li>
@@ -1401,6 +1509,10 @@ spidder --version`}
                     ["Tree-shaking", "Leaving out code nothing uses."],
                     ["Minifying", "Removing what only people need, such as comments and indentation, to make code smaller."],
                     ["Event value", "What an event means for its element: the text typed, the box ticked, the option picked, the key pressed."],
+                    ["Lifetime", "From when a component appears on the page to when it leaves."],
+                    ["Fetch", "Asking a server for data over HTTP. fetch(url) gives data, loading and error as live values."],
+                    ["Stale response", "An answer to a request that has since been replaced by a newer one. spidder never shows one."],
+                    ["Abort", "Cancelling a request that is still out, as spidder does when its component leaves."],
                     ["Form control", "An element someone types into or picks from: input, textarea or select."],
                     ["Component library", "Ready-made components you import instead of styling your own: spidder.ui."],
                     ["ARIA", "Attributes that tell screen readers what an element is and its state."],

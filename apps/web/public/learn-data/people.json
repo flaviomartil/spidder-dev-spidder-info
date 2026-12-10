@@ -1,0 +1,6 @@
+[
+  { "id": 1, "name": "Ada", "role": "Compiler" },
+  { "id": 2, "name": "Grace", "role": "Runtime" },
+  { "id": 3, "name": "Linus", "role": "Docs" },
+  { "id": 4, "name": "Margaret", "role": "Design" }
+]

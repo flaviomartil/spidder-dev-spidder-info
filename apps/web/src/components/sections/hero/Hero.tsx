@@ -34,8 +34,8 @@ export async function Hero() {
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">Now on PyPI</span>
-              <span className="hidden sm:inline">Phase 5 shipped: pip install spidder</span>
+              <span className="sm:hidden">0.2.0: timers and fetch</span>
+              <span className="hidden sm:inline">0.2.0 shipped: timers and loading data</span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>

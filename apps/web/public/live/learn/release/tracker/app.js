@@ -175,6 +175,23 @@ return;
 const next=value===true?"":str(value);
 if(el.getAttribute(name)!==next)el.setAttribute(name,next);
 }
+function every(seconds,fn){
+let id=null;
+const alive=lifetime(()=>clearInterval(id));
+queueMicrotask(()=>{
+if(alive())id=setInterval(()=>untrack(fn),untrack(seconds)*1000);
+});
+}
+function lifetime(stop){
+let alive=true;
+if(OWNER){
+OWNER.push(()=>{
+alive=false;
+if(stop)stop();
+});
+}
+return()=>alive;
+}
 function value(event){
 if(event.type==="keydown"||event.type==="keyup")return event.key;
 const el=event.target;

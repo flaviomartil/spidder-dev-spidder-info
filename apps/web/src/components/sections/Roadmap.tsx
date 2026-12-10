@@ -42,9 +42,15 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "Phase 6",
+    title: "Lifetime and data",
+    body: "on_mount, on_cleanup and timers that stop with their component, and fetch, which loads data and fetches again when the state its URL reads changes. No dependency lists. Released as 0.2.0, with Spinner, Toast and AsyncView.",
+    status: "done",
+  },
+  {
     phase: "Next",
-    title: "Lifecycle and fetching data",
-    body: "Mount and cleanup hooks without dependency lists, for timers and subscriptions. Then loading data from a server.",
+    title: "Sending data",
+    body: "post, put and delete for forms that save, and headers and credentials for APIs that need sign-in.",
     status: "next",
   },
   {
