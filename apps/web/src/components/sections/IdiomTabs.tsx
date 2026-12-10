@@ -63,7 +63,7 @@ export function IdiomTabs({ idioms }: { idioms: Idiom[] }) {
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="mt-6 grid items-start gap-4 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0"
         >
-          <div className="overflow-hidden rounded-2xl border border-venom/25 bg-ink-900 shadow-[0_30px_80px_-40px_rgba(228,12,28,0.45)]">
+          <div className="keep-dark overflow-hidden rounded-2xl border border-venom/25 bg-ink-900 shadow-[0_30px_80px_-40px_rgba(228,12,28,0.45)]">
             <div className="flex h-10 items-center justify-between border-b border-white/[0.07] px-4">
               <span className="font-mono text-[12px] text-silk">spidder · Python</span>
               <span className="size-1.5 rounded-full bg-venom-bright" />
@@ -72,7 +72,7 @@ export function IdiomTabs({ idioms }: { idioms: Idiom[] }) {
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-900/60 opacity-80">
+            <div className="keep-dark overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-900/60 opacity-80 light-page:bg-ink-900 light-page:opacity-90">
               <div className="flex h-10 items-center border-b border-white/[0.07] px-4">
                 <span className="font-mono text-[12px] text-silk-3">the same in React · JSX</span>
               </div>

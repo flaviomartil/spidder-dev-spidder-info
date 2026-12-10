@@ -20,7 +20,7 @@ export function InProgress({ eyebrow, title, children }: { eyebrow: string; titl
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/#waitlist"
-              className="flex h-11 items-center rounded-xl bg-venom px-5 text-[14px] font-medium text-white hover:bg-[#f0182a]"
+              className="flex h-11 items-center rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom hover:bg-[#f0182a]"
             >
               Get updates when it&apos;s ready
             </Link>

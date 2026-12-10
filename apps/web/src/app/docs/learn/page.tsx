@@ -38,7 +38,7 @@ export default function LearnPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href={chapterHref(chapters[0].slug)}
-                className="flex h-11 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-white hover:bg-[#f0182a]"
+                className="flex h-11 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom hover:bg-[#f0182a]"
               >
                 Start with chapter 1
                 <ArrowRight className="size-4" />

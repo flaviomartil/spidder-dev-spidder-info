@@ -45,7 +45,7 @@ export function HeroDemo({ python, compiled }: Props) {
         aria-hidden
         className="absolute -inset-x-10 -bottom-16 top-24 -z-10 rounded-[48px] bg-venom/20 blur-[90px]"
       />
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur">
+      <div className="keep-dark overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur">
         <div className="grid md:grid-cols-[1.1fr_1fr]">
           {/* Source */}
           <div className="min-w-0 border-b border-white/[0.07] md:border-r md:border-b-0">

@@ -1418,7 +1418,7 @@ spidder --version`}
                   </div>
                   <Link
                     href="/#waitlist"
-                    className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-white hover:bg-[#f0182a]"
+                    className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom hover:bg-[#f0182a]"
                   >
                     Get updates
                     <ArrowRight className="size-4" />
