@@ -1,0 +1,5 @@
+error: `.upper()` is not supported. Supported builtins: len, list, reversed, sorted
+  --> string_method.py:7:58
+  |
+7 |     return input(value=text, on_input=lambda t: set_text(t.upper()))
+  |                                                          ^

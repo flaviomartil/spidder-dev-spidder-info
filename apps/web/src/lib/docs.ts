@@ -24,6 +24,7 @@ export const docsToc = [
       { id: "state", label: "State" },
       { id: "elements", label: "Elements and attributes" },
       { id: "events", label: "Events" },
+      { id: "forms", label: "Forms and input" },
       { id: "conditionals", label: "Conditional rendering" },
       { id: "lists", label: "Lists and keys" },
     ],
@@ -41,6 +42,7 @@ export const docsToc = [
     items: [
       { id: "imports", label: "Multiple files" },
       { id: "release", label: "Release builds" },
+      { id: "library", label: "Component library" },
     ],
   },
   {

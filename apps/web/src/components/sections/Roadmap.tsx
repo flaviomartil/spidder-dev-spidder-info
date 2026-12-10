@@ -30,15 +30,21 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
-    phase: "Next",
+    phase: "Phase 4",
     title: "Forms, and a first component library",
-    body: "Event values and form input, so an app can have a text box. Then a library of components, shipped in the same bundle.",
+    body: "Handlers receive what was typed, ticked, picked or pressed, and forms never reload the page. spidder.ui: ten accessible components, written in spidder itself.",
+    status: "done",
+  },
+  {
+    phase: "Next",
+    title: "Lifecycle and fetching data",
+    body: "Mount and cleanup hooks without dependency lists, for timers and subscriptions. Then loading data from a server.",
     status: "next",
   },
   {
     phase: "Then",
-    title: "Lifecycle and a wider subset of Python",
-    body: "Mount and cleanup hooks without dependency lists, importing constants and helpers, arithmetic beyond +, and enumerate.",
+    title: "More of the library, and a wider subset of Python",
+    body: "Dialogs, menus and tables. Importing constants and helpers, arithmetic beyond +, and enumerate.",
     status: "later",
   },
   {

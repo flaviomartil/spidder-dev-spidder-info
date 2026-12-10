@@ -1,5 +1,5 @@
 error: unsupported expression in a view: unknown attribute
   --> unknown_attr.py:6:22
   |
-6 |     return div("Hi", title="Greeting")
+6 |     return div("Hi", tooltip="Greeting")
   |                      ^

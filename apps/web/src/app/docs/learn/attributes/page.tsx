@@ -7,14 +7,10 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { attributes } from "@/lib/compiler";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Attributes and classes · Learn" };
-
-const attributes = [
-  "id", "type", "value", "name", "placeholder", "href", "src", "alt", "target", "rel", "disabled", "checked", "rows",
-  "cols", "for_", "aria_label",
-];
 
 export default async function Page() {
   const [attrs, unknownAttr] = await Promise.all([readLearnDemo("attrs"), readError("unknown_attr")]);
@@ -94,9 +90,9 @@ button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
           code={`input(type="checkbox", checked=agreed)
 input(type="text", value=name)`}
         />
-        <Callout kind="note" title="Reading what was typed comes later">
-          These show state in a form control. Reading back what someone types needs the browser&apos;s event, which
-          handlers can&apos;t take yet (see <A href={chapterHref("events")}>chapter 5</A>).
+        <Callout kind="note" title="Reading what was typed">
+          These show state in a form control. Reading back what someone types, the other direction, is the subject of the
+          next chapter: <A href={chapterHref("forms")}>chapter {chapterIndex("forms") + 1}</A>.
         </Callout>
       </Part>
 
@@ -113,7 +109,8 @@ input(type="text", value=name)`}
           </li>
           <li>
             <C>aria_label</C> becomes <C>aria-label</C>, because Python names can&apos;t contain a dash. Screen readers read
-            it aloud.
+            it aloud. Any name starting with <C>aria_</C> or <C>data_</C> works the same way: <C>aria_checked</C>{" "}
+            becomes <C>aria-checked</C>, and <C>data_id</C> becomes <C>data-id</C>.
           </li>
           <li>
             Any other name is a compile error, so a typo can&apos;t silently do nothing:

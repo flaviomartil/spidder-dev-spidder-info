@@ -175,6 +175,13 @@ return;
 const next=value===true?"":str(value);
 if(el.getAttribute(name)!==next)el.setAttribute(name,next);
 }
+function value(event){
+if(event.type==="keydown"||event.type==="keyup")return event.key;
+const el=event.target;
+if(el.type==="checkbox"||el.type==="radio")return el.checked;
+if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.value);
+return el.value;
+}
 function longestIncreasing(values){
 const tails=[];
 const previous=new Int32Array(values.length).fill(-1);

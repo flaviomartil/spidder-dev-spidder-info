@@ -7,7 +7,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Lists and keys · Learn" };
 
@@ -52,7 +52,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
         <H3>The row item is a live value</H3>
         <P>
           Inside the comprehension, <C>t</C> is the third source of live values from{" "}
-          <A href={chapterHref("live-values")}>chapter 3</A>: the <Strong>item of a list row</Strong>. Each row has its own{" "}
+          <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A>: the <Strong>item of a list row</Strong>. Each row has its own{" "}
           <C>t</C>, and anything computed from it is live. When an item changes but keeps its key, its row is kept and
           only that row&apos;s wires are written. Rows whose items didn&apos;t change are not touched. In <C>spidderc explain</C> these wires are marked{" "}
           <Strong>&quot;(in each row)&quot;</Strong>.

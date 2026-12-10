@@ -1,0 +1,19 @@
+order.py
+
+Order (line 5)
+  size  state, line 6
+    → `value` of <select>                      line 18
+    → text in <p>                              line 55
+  qty  state, line 7
+    → `value` of <input>                       line 30
+    → text in <p>                              line 55
+  gift  state, line 8
+    → `checked` of <input>                     line 43
+    → text in <p>                              line 59
+  note  state, line 9
+    → `value` of <textarea>                    line 47
+    → text in <p>                              line 54
+
+1 component · 4 live values · 8 wires
+13 elements and 6 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

@@ -7,7 +7,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Your first component · Learn" };
 
@@ -119,7 +119,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
         <P>
           When the page opens, spidder runs your component&apos;s body one time to build these elements, then puts them
           on the page. That &quot;one time&quot; matters more than it looks: the whole of{" "}
-          <A href={chapterHref("built-once")}>chapter 2</A> is about it.
+          <A href={chapterHref("built-once")}>chapter {chapterIndex("built-once") + 1}</A> is about it.
         </P>
         <Callout kind="note" title="Your editor understands this code">
           The <C>spidder</C> Python package declares <C>component</C>, <C>state</C> and every element, so your editor
@@ -179,7 +179,7 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
           <WireMap explain={card.explain} />
           <P>
             Every element and piece of text is built once and never written again. In{" "}
-            <A href={chapterHref("live-values")}>chapter 3</A> you will add something that can change, and this report will
+            <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A> you will add something that can change, and this report will
             start to fill up.
           </P>
         </Step>

@@ -20,7 +20,7 @@ const paths = [
   {
     icon: GraduationCap,
     title: "Tutorials",
-    body: "Fourteen chapters, from your first component to an app split into files and shipped. Each concept explained, then built, live.",
+    body: "Sixteen chapters, from your first component to forms, a component library and a shipped app. Each concept explained, then built, live.",
     href: "/docs/learn",
     ready: true,
   },

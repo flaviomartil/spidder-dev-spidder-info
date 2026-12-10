@@ -7,16 +7,16 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Children and callbacks · Learn" };
 
 export default async function Page() {
-  const [slots, elementProp, callbackArity, handlerParam] = await Promise.all([
+  const [slots, elementProp, callbackArity, libArity] = await Promise.all([
     readLearnDemo("slots"),
     readError("element_prop"),
     readError("callback_arity"),
-    readError("handler_param"),
+    readError("lib_arity"),
   ]);
 
   return (
@@ -66,7 +66,7 @@ Card("Counter", children=[
           <li>
             <Strong>Hidden children cost nothing.</Strong> If a component shows <C>children</C> only under a condition,
             they are never built while hidden. When hidden again, they are disposed: their wires stop, exactly like a
-            branch in <A href={chapterHref("conditionals")}>chapter 6</A>.
+            branch in <A href={chapterHref("conditionals")}>chapter {chapterIndex("conditionals") + 1}</A>.
           </li>
           <li>
             <Strong>They still belong to the caller.</Strong> In the example above, <C>p(f&quot;Clicked {"{count}"} times&quot;)</C>{" "}
@@ -218,7 +218,7 @@ Dialog("Saved", on_close=lambda: set_open(False))`}
             errors={[
               { id: "element_prop", label: "Elements in a value prop", file: "element_prop.py", output: elementProp },
               { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py", output: callbackArity },
-              { id: "handler_param", label: "Reading the event", file: "handler_param.py", output: handlerParam },
+              { id: "lib_arity", label: "A callback that ignores its value", file: "lib_arity.py", output: libArity },
             ]}
           />
         </div>
@@ -232,8 +232,9 @@ Dialog("Saved", on_close=lambda: set_open(False))`}
             match.
           </li>
           <li>
-            <Strong>Reading the browser event.</Strong> An element&apos;s handler takes no parameters yet, so an input
-            can&apos;t report what was typed. Forms come later.
+            <Strong>A callback that ignores its value.</Strong> <C>TextField</C> from the component library declares{" "}
+            <C>on_input: Callable[[str], None]</C>, so its handler must take the text: <C>lambda text: ...</C>. The same
+            check applies to components you write.
           </li>
         </List>
       </Part>

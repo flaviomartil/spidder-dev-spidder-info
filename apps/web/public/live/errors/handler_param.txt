@@ -1,5 +1,0 @@
-error: an element's event handler takes no parameters yet; use `lambda: ...`
-  --> handler_param.py:7:27
-  |
-7 |     return input(on_input=lambda event: set_name(event))
-  |                           ^

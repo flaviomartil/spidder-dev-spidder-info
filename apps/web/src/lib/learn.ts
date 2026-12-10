@@ -57,6 +57,13 @@ export const chapters = [
     minutes: 10,
   },
   {
+    slug: "forms",
+    title: "Forms and input",
+    summary: "Read what someone types, ticks, picks or presses, and build a form that submits without reloading.",
+    concepts: ["event value", "form control", "on_submit"],
+    minutes: 15,
+  },
+  {
     slug: "props",
     title: "Components and props",
     summary: "Split a page into components, pass them props, and see wires cross component boundaries.",
@@ -89,6 +96,13 @@ export const chapters = [
     title: "Shipping a release build",
     summary: "Turn an app into one small file: only the runtime it uses, minified, and behaving exactly the same.",
     concepts: ["release build", "bundle", "tree-shaking", "minifying"],
+    minutes: 12,
+  },
+  {
+    slug: "library",
+    title: "The component library",
+    summary: "Build a settings page from spidder.ui's ready-made components, with no styling of your own.",
+    concepts: ["spidder.ui", "variants", "ARIA"],
     minutes: 12,
   },
   {

@@ -7,6 +7,7 @@ import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ErrorTerminal, type CapturedError } from "@/components/sections/ErrorTerminal";
 import { Footer } from "@/components/site/Footer";
+import { attributes, elements } from "@/lib/compiler";
 import { readDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
 import { site } from "@/lib/site";
@@ -23,19 +24,11 @@ const errorCases = [
   { id: "unknown_prop", label: "An unknown prop", file: "unknown_prop.py" },
   { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
   { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
+  { id: "click_value", label: "A click with a value", file: "click_value.py" },
   { id: "imports/typo", label: "A misspelled import", file: "app.py" },
   { id: "imports/circular", label: "A circular import", file: "app.py" },
 ];
 
-/** The compiler's own lists, from crates/spidder-compiler/src/analyse.rs. */
-const elements = [
-  "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "button", "input", "textarea", "label", "a", "ul",
-  "ol", "li", "section", "header", "footer", "nav", "main", "form", "img", "table", "thead", "tbody", "tr", "td", "th",
-];
-const attributes = [
-  "id", "type", "value", "name", "placeholder", "href", "src", "alt", "target", "rel", "disabled", "checked", "rows",
-  "cols", "for_", "aria_label",
-];
 
 const features = [
   ["Just Python", "Conditionals are `x if cond else y`, lists are comprehensions. No new syntax and no JSX."],
@@ -50,6 +43,8 @@ const features = [
   ["Checked calls", "A prop the component doesn't have, or a value of the wrong type, is a compile error at the call."],
   ["Components across files", "`from ui import Button` is a plain Python import. Calls are checked against the other file's real signatures."],
   ["Small release builds", "`--release` ships one minified file with only the runtime your app uses."],
+  ["Forms", "A handler receives what was typed, ticked, picked or pressed. Submitting never reloads the page."],
+  ["A component library", "`spidder.ui`: ten accessible components, written in spidder, checked like your own."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -112,7 +107,7 @@ export default async function DocsPage() {
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 3</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 4</span>
             </div>
           </header>
 
@@ -243,7 +238,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 117 compiler tests, 233 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 131 compiler tests, 307 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), and a seeded stress test
                   of 5,200 random list operations.
                 </P>
@@ -482,8 +477,9 @@ div(children=[h1("Title"), p("Body")])`}
                   ))}
                 </div>
                 <P>
-                  <C>for_</C> has a trailing underscore because <C>for</C> is a Python keyword. Any other attribute name is
-                  a compile error.
+                  <C>for_</C> has a trailing underscore because <C>for</C> is a Python keyword. Any name starting with{" "}
+                  <C>aria_</C> or <C>data_</C> is accepted too, with the underscore turned into a dash:{" "}
+                  <C>aria_checked</C> becomes <C>aria-checked</C>. Any other attribute name is a compile error.
                 </P>
                 <H3>Dynamic attributes</H3>
                 <P>
@@ -523,20 +519,81 @@ button("Reset", on_click=lambda: set_count(0))
 button("Toggle", on_click=lambda: set_open(not is_open))`}
                 />
                 <P>
-                  A handler is a <C>lambda</C> with no parameters whose body is one call: to a setter, with one argument,
-                  or to a <A href="#callbacks">callback prop</A>. A callback prop can also be passed straight through:{" "}
-                  <C>button(&quot;Delete&quot;, on_click=on_delete)</C>.
+                  A handler is a <C>lambda</C> whose body is one expression: a call to a setter or a{" "}
+                  <A href="#callbacks">callback prop</A>, a tuple of calls, or a conditional. A callback prop can also be
+                  passed straight through: <C>button(&quot;Delete&quot;, on_click=on_delete)</C>. Handlers on form
+                  controls may take one parameter; see <A href="#forms">Forms and input</A>.
                 </P>
                 <Table
                   head={["Handler", "Result"]}
                   rows={[
                     [<C key="1">lambda: set_count(count + 1)</C>, "OK"],
                     [<C key="1b">lambda: on_delete(task[&quot;id&quot;])</C>, "OK, calls a callback prop"],
-                    [<C key="2">lambda: (set_a(1), set_b(2))</C>, "Rejected: one setter call per handler"],
+                    [<C key="2">lambda: (set_a(1), set_b(2))</C>, "OK: both calls in order, applied together"],
+                    [<C key="2b">lambda: add() if text else None</C>, <>OK: the call only when <C key="t">text</C> is truthy</>],
                     [<C key="3">lambda: todos.append(x)</C>, "Rejected: changes state in place (the error shows the fix)"],
-                    [<C key="4">lambda e: set_name(e.target.value)</C>, "Rejected: element handlers take no parameters yet, so the event can't be read"],
+                    [<C key="4">lambda e: set_count(1)</C>, <>Rejected on <C key="c">on_click</C>: a click gives no value</>],
                   ]}
                 />
+              </DocSection>
+
+              <DocSection id="forms" title="Forms and input">
+                <P>
+                  A handler on a form control may take <Strong>one parameter</Strong>. It receives the event&apos;s value,
+                  never a browser event object:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`input(value=name, on_input=lambda text: set_name(text))
+input(type="checkbox", checked=done, on_change=lambda ticked: set_done(ticked))
+select(value=size, on_change=lambda s: set_size(s), children=[option("Small", value="S"), option("Large", value="L")])
+input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
+                />
+                <Table
+                  head={["Event", "The parameter is"]}
+                  rows={[
+                    [<><C key="a">on_input</C>, <C key="b">on_change</C> on a text input or textarea</>, <>the text, a <C key="c">str</C></>],
+                    [<>the same on a <C key="a">select</C></>, <>the picked option&apos;s <C key="b">value</C>, a <C key="c">str</C></>],
+                    ["the same on a checkbox or radio", <>whether it is ticked, a <C key="a">bool</C></>],
+                    [<>the same on a <C key="a">type=&quot;number&quot;</C> or range input</>, <>a number, or <C key="b">None</C> when empty</>],
+                    [<><C key="a">on_keydown</C>, <C key="b">on_keyup</C></>, <>the key&apos;s name, such as <C key="c">&quot;Enter&quot;</C></>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>Only these events give a value.</Strong> A parameter on <C>on_click</C> or any other event is a
+                    compile error, and so is <C>on_input</C> or <C>on_change</C> on an element that isn&apos;t an{" "}
+                    <C>input</C>, <C>textarea</C> or <C>select</C>.
+                  </li>
+                  <li>
+                    <Strong>At most one parameter.</Strong> Its name is yours to choose.
+                  </li>
+                  <li>
+                    <Strong>Fields follow state.</Strong> <C>value</C> and <C>checked</C> are written as live properties,
+                    so <C>set_text(&quot;&quot;)</C> empties a field even after someone typed in it.
+                  </li>
+                  <li>
+                    <Strong>Submitting never reloads.</Strong> <C>form(on_submit=...)</C> runs the handler and stops the
+                    browser&apos;s default reload. Enter in a field submits its form, and a <C>button</C> with{" "}
+                    <C>type=&quot;submit&quot;</C> does too.
+                  </li>
+                </List>
+                <CodeBlock
+                  lang="python"
+                  title="A form that adds a task and clears itself"
+                  code={`form(
+    on_submit=lambda: (set_todos(todos + [text]), set_text("")) if text else None,
+    children=[
+        input(value=text, on_input=lambda t: set_text(t)),
+        button("Add", type="submit"),
+    ],
+)`}
+                />
+                <P>
+                  Not covered yet: mouse position, drag and drop, files from a file input, and stopping an event from
+                  bubbling. The tutorial&apos;s <A href="/docs/learn/forms">Forms and input</A> chapter builds forms step
+                  by step.
+                </P>
               </DocSection>
 
               <DocSection id="conditionals" title="Conditional rendering">
@@ -780,8 +837,9 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
                     State read inside a callback is read when it is called, so it always sees the current value.
                   </li>
                   <li>
-                    An element&apos;s handler, like <C>button(on_click=on_delete)</C>, does not pass the browser&apos;s
-                    event on. Event objects aren&apos;t supported yet.
+                    A callback passed straight to an element&apos;s handler receives what that event gives: nothing for{" "}
+                    <C>button(on_click=on_delete)</C>, the text for <C>input(on_input=on_text)</C>. That is how{" "}
+                    <C>spidder.ui</C>&apos;s <C>TextField</C> passes typing up to you.
                   </li>
                 </List>
               </DocSection>
@@ -914,6 +972,56 @@ from widgets.stat import Stat           # widgets/stat.py`}
                   Every browser test in the compiler&apos;s suite runs against both builds and must count the same DOM
                   operations. Each bundle carries its own runtime, which suits one app per page. The tutorial&apos;s{" "}
                   <A href="/docs/learn/release">Shipping a release build</A> chapter covers it step by step.
+                </P>
+              </DocSection>
+
+              <DocSection id="library" title="Component library">
+                <P>
+                  <C>spidder.ui</C> is a library of ten components that look good with no styling of your own. It is one
+                  file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
+                  call is checked like your own components&apos; and a release build keeps only the ones you use.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder.ui import Button, Card, TextField
+
+Card("Profile", children=[
+    TextField(name, on_input=lambda v: set_name(v), label="Name"),
+    Button("Save", on_click=lambda: set_saved(True)),
+])`}
+                />
+                <Table
+                  head={["Component", "Props", "Notes"]}
+                  rows={[
+                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type", <><C key="b">variant</C>: primary, secondary, danger, ghost. <C key="c">size</C>: sm, md, lg</>],
+                    [<C key="a">Badge</C>, "label, tone", <><C key="b">tone</C>: slate, green, amber, red, blue</>],
+                    [<C key="a">Card</C>, "title, children, description", "Title and description are optional"],
+                    [<C key="a">Stack</C>, "children, gap, horizontal", <><C key="b">gap</C>: sm, md, lg</>],
+                    [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint", <><C key="b">on_input</C> receives the text</>],
+                    [<C key="a">Checkbox</C>, "checked, on_change, label", "The label toggles it too"],
+                    [<C key="a">Switch</C>, "checked, on_change, label", <>Announced as a switch, with <C key="b">aria-checked</C></>],
+                    [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
+                    [<C key="a">Tabs</C>, "tabs, selected, on_select", "Shows the tabs; you show the content"],
+                    [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>Styled with Tailwind.</Strong> <C>spidderc dev</C> loads it for you; a production page needs
+                    Tailwind in its own build.
+                  </li>
+                  <li>
+                    <Strong>One light theme.</Strong> No dark mode, and no way to restyle a component except by writing your
+                    own.
+                  </li>
+                  <li>
+                    <Strong>Accessible by default.</Strong> Visible focus rings, and ARIA roles and states on{" "}
+                    <C>Switch</C>, <C>Tabs</C> and <C>Alert</C>.
+                  </li>
+                </List>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/library">component library</A> chapter builds a settings page
+                  from it.
                 </P>
               </DocSection>
 
@@ -1054,9 +1162,9 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Event objects and form input: an input can&apos;t report what was typed yet</li>
-                  <li>A component library</li>
-                  <li>Lifecycle hooks, without dependency lists</li>
+                  <li>Lifecycle hooks, without dependency lists: timers, fetching, subscriptions</li>
+                  <li>Fetching data from a server</li>
+                  <li>More of the library: dialog, menu, tooltip, table</li>
                   <li>Importing constants and helper functions, not just components</li>
                   <li>
                     Arithmetic beyond <C>+</C>, and <C>enumerate</C>
@@ -1137,6 +1245,10 @@ spidderc runtime [--out-dir DIR] [--release]              # write the runtime al
                     ["Bundle", "Several files of code combined into one."],
                     ["Tree-shaking", "Leaving out code nothing uses."],
                     ["Minifying", "Removing what only people need, such as comments and indentation, to make code smaller."],
+                    ["Event value", "What an event means for its element: the text typed, the box ticked, the option picked, the key pressed."],
+                    ["Form control", "An element someone types into or picks from: input, textarea or select."],
+                    ["Component library", "Ready-made components you import instead of styling your own: spidder.ui."],
+                    ["ARIA", "Attributes that tell screen readers what an element is and its state."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

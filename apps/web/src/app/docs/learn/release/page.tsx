@@ -6,7 +6,7 @@ import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/do
 import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
 import { readDemo } from "@/lib/demos";
-import { chapterHref, type ChapterSlug } from "@/lib/learn";
+import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Shipping a release build · Learn" };
 
@@ -89,7 +89,7 @@ export default async function Page() {
           Leaving out code nothing uses. The name comes from shaking a tree so the dead leaves fall off.
         </Definition>
         <P>
-          The counter from <Ch slug="live-values">chapter 3</Ch> has no conditional, no list and no dynamic attribute, so
+          The counter from <Ch slug="live-values">chapter {chapterIndex("live-values") + 1}</Ch> has no conditional, no list and no dynamic attribute, so
           its bundle has none of the code for them. An app pays only for the features it uses.
         </P>
         <H3>2. Scoping: names can&apos;t collide</H3>

@@ -8,7 +8,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo } from "@/lib/demos";
-import { chapterHref, type ChapterSlug } from "@/lib/learn";
+import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Splitting an app into files · Learn" };
 
@@ -176,7 +176,7 @@ dist/widgets/habit_row.js`}
         <P>
           Look at <C>habits</C>: its first wire is <C>prop &apos;subtitle&apos; of Panel</C>. <C>Panel</C> is in another
           file, and the wire goes there anyway. A prop wire carries a change into the child component, where it
-          continues as that component&apos;s own wires (<Ch slug="wires">chapter 4</Ch>). Which file the child lives in
+          continues as that component&apos;s own wires (<Ch slug="wires">chapter {chapterIndex("wires") + 1}</Ch>). Which file the child lives in
           makes no difference.
         </P>
         <P>
@@ -197,7 +197,7 @@ dist/widgets/habit_row.js`}
 
       <Part id="checked" kind="concept" title="Every call is still checked">
         <P>
-          In <Ch slug="props">chapter 9</Ch> the compiler checked each component call against its signature: unknown
+          In <Ch slug="props">chapter {chapterIndex("props") + 1}</Ch> the compiler checked each component call against its signature: unknown
           props, missing props, wrong types, callbacks that take the wrong number of arguments. That only works if the
           compiler knows the signature, and now the signature can be in another file.
         </P>

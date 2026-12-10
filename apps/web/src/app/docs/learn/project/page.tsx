@@ -8,7 +8,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { readLearnDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
-import { chapterHref, type ChapterSlug } from "@/lib/learn";
+import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Project: a habit tracker · Learn" };
 
@@ -73,7 +73,7 @@ export default async function Page() {
         <P>
           Everything else is <Strong>computed</Strong> from these two: the &quot;2 of 3 done&quot; summary, which rows
           show, the &quot;everything is done&quot; message. Computed values don&apos;t need state of their own; they are
-          live because what they read is live (<Ch slug="live-values">chapter 3</Ch>).
+          live because what they read is live (<Ch slug="live-values">chapter {chapterIndex("live-values") + 1}</Ch>).
         </P>
         <H3>2. What repeats, or wraps? Those are your components.</H3>
         <Table
@@ -87,7 +87,7 @@ export default async function Page() {
         />
         <P>
           The state lives in <C>Habits</C>, the top. Data flows down as props; the Done click flows up through{" "}
-          <C>on_check</C> (<Ch slug="children-callbacks">chapter 10</Ch>).
+          <C>on_check</C> (<Ch slug="children-callbacks">chapter {chapterIndex("children-callbacks") + 1}</Ch>).
         </P>
       </Part>
 
@@ -100,7 +100,7 @@ export default async function Page() {
         <Step n={1} title="Panel: a box with children">
           <CodeBlock lang="python" title="habits.py (Panel)" code={panel} />
           <P>
-            Two value props and a <C>children</C> slot (<Ch slug="children-callbacks">chapter 10</Ch>). The caller will
+            Two value props and a <C>children</C> slot (<Ch slug="children-callbacks">chapter {chapterIndex("children-callbacks") + 1}</Ch>). The caller will
             put the whole app inside it.
           </P>
         </Step>
@@ -109,7 +109,7 @@ export default async function Page() {
           <CodeBlock lang="python" title="habits.py (Streak)" code={streak} />
           <P>
             The text reads <C>days</C> and the class reads <C>done</C>, so each gets its own wire. The class chooses
-            between two <Strong>whole</Strong> class names, so Tailwind can find them (<Ch slug="attributes">chapter 8</Ch>).
+            between two <Strong>whole</Strong> class names, so Tailwind can find them (<Ch slug="attributes">chapter {chapterIndex("attributes") + 1}</Ch>).
           </P>
         </Step>
 
@@ -119,7 +119,7 @@ export default async function Page() {
             <li>The name is struck through when done: a class wire.</li>
             <li>
               <C>disabled=habit[&quot;done&quot;]</C> turns the button off once the habit is done. <C>True</C> sets the
-              attribute; <C>False</C> leaves it off (<Ch slug="attributes">chapter 8</Ch>).
+              attribute; <C>False</C> leaves it off (<Ch slug="attributes">chapter {chapterIndex("attributes") + 1}</Ch>).
             </li>
             <li>
               The button doesn&apos;t change anything itself. It calls <C>on_check(habit[&quot;id&quot;])</C> to tell the
@@ -163,7 +163,7 @@ export default async function Page() {
           />
           <P>
             The last child is a conditional: the &quot;everything is done&quot; message shows only when no habit is still
-            open, and is not built otherwise (<Ch slug="conditionals">chapter 6</Ch>).
+            open, and is not built otherwise (<Ch slug="conditionals">chapter {chapterIndex("conditionals") + 1}</Ch>).
           </P>
         </Step>
 

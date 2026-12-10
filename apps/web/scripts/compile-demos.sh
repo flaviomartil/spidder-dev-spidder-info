@@ -58,7 +58,7 @@ gz() { cat "$@" | gzip -c | wc -c | tr -d ' '; }
 sizes="$release/sizes.json"
 echo "{" >"$sizes"
 first=1
-for entry in counter list tasks tracker/app; do
+for entry in counter list tasks tracker/app one_button settings; do
   name="${entry%%/*}"
   dev_dir="$out/learn"
   [[ "$entry" == tracker/app ]] && dev_dir="$out/learn/tracker"
@@ -66,6 +66,9 @@ for entry in counter list tasks tracker/app; do
   bundle="$release/$name/$(basename "$entry").js"
   if [[ "$entry" == tracker/app ]]; then
     dev_files=("$dev_dir"/*.js "$dev_dir"/widgets/*.js)
+  elif [[ "$entry" == one_button || "$entry" == settings ]]; then
+    # These import spidder.ui, which a development build writes beside them.
+    dev_files=("$dev_dir/$name.js" "$dev_dir/runtime.js" "$dev_dir/spidder/ui.js")
   else
     dev_files=("$dev_dir/$name.js" "$dev_dir/runtime.js")
   fi

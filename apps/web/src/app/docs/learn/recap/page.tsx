@@ -4,7 +4,8 @@ import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, H3, List, P, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
-import { chapterHref, type ChapterSlug } from "@/lib/learn";
+import { readError } from "@/lib/demos";
+import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "What spidder leaves out · Learn" };
 
@@ -12,7 +13,8 @@ function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
   return <A href={chapterHref(slug)}>{children}</A>;
 }
 
-export default function Page() {
+export default async function Page() {
+  const stringMethod = await readError("string_method");
   return (
     <ChapterLayout
       slug="recap"
@@ -26,7 +28,7 @@ export default function Page() {
       <Part id="left-out" kind="concept" title="Left out on purpose">
         <P>
           If you read React tutorials, you will meet tools this course never mentioned. That is not a gap. Each one exists
-          to work around component functions running again, and in spidder they don&apos;t (<Ch slug="built-once">chapter 2</Ch>).
+          to work around component functions running again, and in spidder they don&apos;t (<Ch slug="built-once">chapter {chapterIndex("built-once") + 1}</Ch>).
         </P>
 
         <H3>Dependency arrays (<C>useEffect</C>)</H3>
@@ -36,7 +38,7 @@ export default function Page() {
         </P>
         <P>
           spidder reads your code and finds the dependencies itself. That is exactly what a wire is: a link from a value to
-          the one place that reads it (<Ch slug="wires">chapter 4</Ch>). There is nothing to list and nothing to forget.
+          the one place that reads it (<Ch slug="wires">chapter {chapterIndex("wires") + 1}</Ch>). There is nothing to list and nothing to forget.
         </P>
 
         <H3>Memoising (<C>useMemo</C>, <C>useCallback</C>, <C>React.memo</C>)</H3>
@@ -103,22 +105,20 @@ export default function Page() {
           head={["Missing", "What happens today"]}
           rows={[
             ["Importing constants, helpers or packages", <>Only components cross files. <C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood.</>],
-            ["A component library", "You build buttons, inputs and dialogs yourself."],
+            ["Dialogs, menus, tooltips and tables", <>The <C key="a">spidder.ui</C> library has ten components; these harder ones come next.</>],
+            ["Lifecycle hooks", "No code on mount or unmount yet, so no timers, fetching or subscriptions."],
             [<>Arithmetic beyond <C key="a">+</C></>, <>Other operators are rejected. A negative literal works: <C key="b">n + -1</C>.</>],
             [<C key="a">enumerate()</C>, <>Rejected. Supported builtins: <C key="b">len</C>, <C key="c">list</C>, <C key="d">reversed</C>, <C key="e">sorted</C>.</>],
-            ["Event objects and form input", <>Handlers take no parameters, so you can&apos;t read what was typed.</>],
-            ["Lifecycle hooks", "No code on mount or unmount yet (see above)."],
+            ["Mouse position, drag and drop, files", "Event values cover forms: text, ticks, picks, numbers and keys."],
+            [<>String methods such as <C key="a">.upper()</C></>, "Rejected. Store text as it was typed."],
             ["A router", "One page, one app."],
             ["WebAssembly output", "spidder compiles to JavaScript only."],
           ]}
         />
-        <P>For example, this handler is rejected, because it takes an event parameter:</P>
+        <P>For example, this handler is rejected, because it calls a string method:</P>
         <CodeBlock
           lang="bash"
-          code={`error: an element's event handler takes no parameters yet; use \`lambda: ...\`
-  --> form.py:5:27
-  |
-5 |     return input(on_input=lambda e: set_v(e))`}
+          code={stringMethod}
         />
       </Part>
 
@@ -161,13 +161,13 @@ export default function Page() {
               explanation: "Live values are state, props and list row items: things that can change after the build. Literals never change.",
             },
             {
-              question: "You write `lambda e: set_name(e)` on an input. What happens?",
+              question: "You write `on_input=lambda t: set_name(t.upper())`. What happens?",
               options: [
-                { text: "It compiles, and `e` is the typed text" },
-                { text: "It compiles, but `e` is always empty" },
-                { text: "It is a compile error: handlers take no parameters yet", correct: true },
+                { text: "It compiles, and the name is stored in capitals" },
+                { text: "It compiles, but `.upper()` is ignored" },
+                { text: "It is a compile error: string methods aren't supported yet", correct: true },
               ],
-              explanation: "Event objects and form input aren't supported yet. spidder rejects what it can't compile correctly, rather than guessing.",
+              explanation: "spidder rejects what it can't compile correctly, rather than guessing. Store the text as typed.",
             },
           ]}
         />

@@ -1,0 +1,5 @@
+error: `spidder.ui` has no component `Buton` (it defines: Button, Badge, Card, Stack, TextField, Checkbox, Switch, Select, Tabs, Alert)
+  --> lib_typo.py:2:24
+  |
+2 | from spidder.ui import Buton
+  |                        ^

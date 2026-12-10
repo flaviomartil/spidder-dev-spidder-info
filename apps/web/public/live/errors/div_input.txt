@@ -1,0 +1,5 @@
+error: `on_input` gives what was typed or picked, so it belongs on an `input`, `textarea` or `select`, not on `div`
+  --> div_input.py:7:31
+  |
+7 |     return div(text, on_input=lambda t: set_text(t))
+  |                               ^

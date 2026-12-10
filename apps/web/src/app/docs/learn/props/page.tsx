@@ -102,7 +102,7 @@ Badge(f"Count {count}")                        # a live value: more on this belo
 
       <Part id="live-props" kind="concept" title="A prop can be live">
         <P>
-          In <A href={chapterHref("live-values")}>chapter 3</A> you met the three sources of live values. A prop is the
+          In <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A> you met the three sources of live values. A prop is the
           second one. When the caller passes something that changes, like <C>Badge(f&quot;Count {"{count}"}&quot;)</C>, the
           badge has to follow it.
         </P>
@@ -138,7 +138,7 @@ Badge(f"Count {count}")                        # a live value: more on this belo
           rows={[
             [<><C key="a">str</C>, <C key="b">int</C>, <C key="c">float</C>, <C key="d">bool</C>, <C key="e">Optional[str]</C></>, "Nothing extra: JavaScript already agrees with Python for these."],
             [<><C key="a">list</C>, <C key="b">list[dict]</C>, <C key="c">dict</C></>, <>Python&apos;s rules: an empty list or dict is false, and <C key="d">==</C> compares by value.</>],
-            [<C key="a">Callable[[int], None]</C>, <>A callback that takes exactly one argument. See <A key="b" href={chapterHref("children-callbacks")}>chapter 10</A>.</>],
+            [<C key="a">Callable[[int], None]</C>, <>A callback that takes exactly one argument. See <A key="b" href={chapterHref("children-callbacks")}>chapter {chapterIndex("children-callbacks") + 1}</A>.</>],
             ["No hint", "Python's rules are applied at run time, to be safe."],
           ]}
         />
@@ -163,7 +163,7 @@ Badge(f"Count {count}")                        # a live value: more on this belo
             </li>
             <li>
               <C>Tasks</C> renders one <C>TaskRow</C> per task, keyed by id, and passes <C>on_toggle</C>, a callback.
-              Callbacks are the subject of <A href={chapterHref("children-callbacks")}>chapter 10</A>; for now, read it
+              Callbacks are the subject of <A href={chapterHref("children-callbacks")}>chapter {chapterIndex("children-callbacks") + 1}</A>; for now, read it
               as &quot;the row asks the list to flip this task&quot;.
             </li>
           </List>

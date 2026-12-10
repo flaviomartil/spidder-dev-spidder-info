@@ -1,0 +1,255 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { CodeBlock } from "@/components/docs/CodeBlock";
+import { LiveExample } from "@/components/docs/LiveExample";
+import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
+import { Quiz } from "@/components/learn/Quiz";
+import { WireMap } from "@/components/learn/WireMap";
+import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
+import { readDemo, readError, readLearnDemo } from "@/lib/demos";
+import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+
+export const metadata: Metadata = { title: "The component library · Learn" };
+
+type Size = { development: number; release: number };
+
+function Ch({ slug }: { slug: ChapterSlug }) {
+  return <A href={chapterHref(slug)}>chapter {chapterIndex(slug) + 1}</A>;
+}
+
+const components: [string, string, ReactNode][] = [
+  ["Button", "label, on_click, variant, size, disabled, type", <>An action. <C key="a">variant</C> is primary, secondary, danger or ghost; <C key="b">size</C> is sm, md or lg.</>],
+  ["Badge", "label, tone", <>A small status label. <C key="a">tone</C> is slate, green, amber, red or blue.</>],
+  ["Card", "title, children, description", "A panel, with an optional title and description."],
+  ["Stack", "children, gap, horizontal", <>Spaces its children in a column, or a row with <C key="a">horizontal=True</C>.</>],
+  ["TextField", "value, on_input, label, placeholder, type, hint", <>A text box. <C key="a">on_input</C> receives the text.</>],
+  ["Checkbox", "checked, on_change, label", <>Yes or no. Clicking the label toggles it too. <C key="a">on_change</C> receives a bool.</>],
+  ["Switch", "checked, on_change, label", "On or off, announced to screen readers as a switch."],
+  ["Select", "value, options, on_change, label", <>One of a list of strings. <C key="a">on_change</C> receives the one picked.</>],
+  ["Tabs", "tabs, selected, on_select", "A row of tabs. You show the matching content yourself."],
+  ["Alert", "title, children, tone", "A message: info, success, warning or error."],
+];
+
+export default async function Page() {
+  const [settings, oneButton, sizesJson, libTypo, libProp, libArity] = await Promise.all([
+    readLearnDemo("settings"),
+    readLearnDemo("one_button"),
+    readDemo("public/live/learn/release/sizes.json"),
+    readError("lib_typo"),
+    readError("lib_prop"),
+    readError("lib_arity"),
+  ]);
+  const sizes = JSON.parse(sizesJson) as Record<"counter" | "one_button" | "settings", Size>;
+  const bytes = (n: number) => `${n.toLocaleString("en-US")} B`;
+
+  return (
+    <ChapterLayout
+      slug="library"
+      learn={[
+        "import ready-made components from spidder.ui instead of styling your own",
+        "know the ten components and the props each one takes",
+        "build a settings page with tabs, fields, a switch and an alert, without a single class of your own",
+        "see that a release build ships only the library components you use",
+      ]}
+    >
+      <Part id="what" kind="concept" title="Components you don't have to style">
+        <P>
+          Every demo so far has carried long <C>className</C> strings: colours, padding, borders, rounded corners. That is
+          fine for learning, and tiring for building. Most apps need the same few things: buttons, text boxes, panels,
+          tabs. So spidder comes with them.
+        </P>
+        <Definition term="Component library">
+          Ready-made components you import instead of writing and styling your own. spidder&apos;s is{" "}
+          <C>spidder.ui</C>.
+        </Definition>
+        <CodeBlock lang="python" code={`from spidder.ui import Button, Card, TextField`} />
+        <P>
+          There is nothing special about these components. <C>spidder.ui</C> is one Python file of ordinary components,
+          written in exactly the Python you have learned in this course. It ships inside the compiler, so the import works
+          wherever <C>spidderc</C> is installed, and it is compiled together with your app, like your own files in{" "}
+          <Ch slug="files" />.
+        </P>
+        <P>That has three consequences you already know how to use:</P>
+        <List>
+          <li>
+            <Strong>Every call is checked.</Strong> A prop <C>Button</C> doesn&apos;t have is a compile error at your
+            line, as in <Ch slug="props" />.
+          </li>
+          <li>
+            <Strong>Values and callbacks work as before.</Strong> <C>TextField</C> takes a <C>value</C> and an{" "}
+            <C>on_input</C>, exactly like the <C>input</C> in <Ch slug="forms" />.
+          </li>
+          <li>
+            <Strong>Wires go into them.</Strong> A changing prop passed to a library component carries on as that
+            component&apos;s own wires.
+          </li>
+        </List>
+      </Part>
+
+      <Part id="components" kind="concept" title="The ten components">
+        <Table
+          head={["Component", "Props", "For"]}
+          rows={components.map(([name, props, body]) => [<C key="n">{name}</C>, <span key="p" className="font-mono text-[12.5px]">{props}</span>, body])}
+        />
+        <P>
+          Each component&apos;s first parameters can be passed by position, like <C>Button(&quot;Save&quot;)</C> or{" "}
+          <C>TextField(name, on_input=...)</C>. Everything else has a default, so you pass only what you want to change.
+        </P>
+        <H3>One look, by default</H3>
+        <P>
+          The components share one palette (slate, with green, amber, red and blue for meaning) and one corner radius, so
+          a page built from them looks consistent without any work. Keyboard users get visible focus rings, and screen
+          readers are told what each control is.
+        </P>
+        <Definition term="ARIA">
+          Attributes that tell screen readers what an element is and what state it is in. <C>Switch</C> is a button to the
+          browser; <C>role=&quot;switch&quot;</C> and <C>aria-checked</C> tell a screen reader it is a switch and whether
+          it is on.
+        </Definition>
+      </Part>
+
+      <Part id="build" kind="build" title="Build a settings page">
+        <Step n={1} title="Write it">
+          <P>
+            Two tabs, a name field and a theme select on one, a checkbox and a switch on the other, and Save and Reset
+            buttons. The only <C>className</C> is the outer width:
+          </P>
+          <CodeBlock lang="python" title="settings.py" code={settings.python} />
+          <List>
+            <li>
+              <C>Tabs</C> only shows the tabs. Which <C>Card</C> appears is your own conditional, on <C>tab</C>.
+            </li>
+            <li>
+              Every change also calls <C>set_saved(False)</C>, in a tuple, so the badge turns back to
+              &quot;unsaved&quot;.
+            </li>
+            <li>
+              <C>Alert</C> appears only after Save, with the name in it: a conditional with <C>None</C> on the other side.
+            </li>
+          </List>
+        </Step>
+        <Step n={2} title="Try it">
+          <P>Change the name, switch tabs, flip the switch, then Save.</P>
+          <LiveExample src="/live/learn/settings.js" exportName="Settings" light title="settings.py, compiled and running" />
+          <Callout kind="note" title="Light pages only, for now">
+            The library has one theme, made for a light page. That is why this demo sits on a light background. There is
+            no dark mode yet.
+          </Callout>
+        </Step>
+        <Step n={3} title="See the wires">
+          <WireMap explain={settings.explain} />
+          <P>
+            Almost every wire is a <Strong>prop wire</Strong> into a library component, and the report says where each
+            sits: <C>name</C>&apos;s wire into <C>TextField</C> exists only while the Profile card shows, inside{" "}
+            <C>Card</C>&apos;s children, inside <C>Stack</C>&apos;s. Typing a name writes the field, and turns the badge
+            back to &quot;unsaved&quot;. Nothing else.
+          </P>
+        </Step>
+      </Part>
+
+      <Part id="release" kind="concept" title="Only what you use is shipped">
+        <P>
+          A library is only worth importing if it doesn&apos;t make every app carry all of it. A release build (
+          <Ch slug="release" />) follows your component calls from the entry file, across files and into{" "}
+          <C>children</C>, and keeps only the components it reaches.
+        </P>
+        <CodeBlock lang="python" title="one_button.py" code={oneButton.python} />
+        <Table
+          head={["App", "Release bundle, gzipped"]}
+          rows={[
+            ["The counter, with a plain button", bytes(sizes.counter.release)],
+            [<>The same counter, with <C key="a">Button</C> from the library</>, bytes(sizes.one_button.release)],
+            ["The settings page, using all ten components", bytes(sizes.settings.release)],
+          ]}
+        />
+        <P>
+          Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
+          classes, and none of the other nine components.
+        </P>
+      </Part>
+
+      <Part id="styling" kind="concept" title="Styling: what you need to know">
+        <List>
+          <li>
+            <Strong>The library uses Tailwind classes.</Strong> <C>spidderc dev</C> loads Tailwind for you, so the
+            components look right while you work. A production page needs Tailwind in its own build, which spidder
+            doesn&apos;t set up for you yet.
+          </li>
+          <li>
+            <Strong>You can&apos;t restyle a component.</Strong> There are no theme settings. If a component doesn&apos;t
+            look the way you want, write your own: it is the same Python.
+          </li>
+          <li>
+            <Strong>It is a start.</Strong> Dialogs, menus, tooltips and tables, which need focus handling and
+            positioning, aren&apos;t in it yet.
+          </li>
+        </List>
+      </Part>
+
+      <Part id="mistakes" kind="build" title="Mistakes you will make">
+        <div className="my-6">
+          <ErrorTerminal
+            errors={[
+              { id: "lib_typo", label: "A misspelled component", file: "lib_typo.py", output: libTypo },
+              { id: "lib_prop", label: "A prop it doesn't have", file: "lib_prop.py", output: libProp },
+              { id: "lib_arity", label: "A handler without its value", file: "lib_arity.py", output: libArity },
+            ]}
+          />
+        </div>
+        <P>
+          The messages list what the library does have: its ten components, or a component&apos;s parameters. The third
+          one is the easiest to make: <C>TextField</C>&apos;s <C>on_input</C> is typed <C>Callable[[str], None]</C>, so
+          its lambda must take the text.
+        </P>
+      </Part>
+
+      <Part id="check" kind="concept" title="Check yourself">
+        <Quiz
+          questions={[
+            {
+              question: "What is `spidder.ui`, underneath?",
+              options: [
+                { text: "A JavaScript library bundled with the runtime" },
+                { text: "A Python file of ordinary spidder components, compiled with your app", correct: true },
+                { text: "A set of CSS classes" },
+              ],
+              explanation: "It is written in the same Python you write, so its calls are checked and its props carry wires like any component's.",
+            },
+            {
+              question: "Your app uses only `Button` from the library. What does the release bundle contain?",
+              options: [
+                { text: "All ten library components" },
+                { text: "`Button`, and none of the others", correct: true },
+                { text: "Nothing from the library: it loads at run time" },
+              ],
+              explanation: "A release build keeps only the components your calls reach.",
+            },
+            {
+              question: "`Tabs([\"A\", \"B\"], tab, on_select=...)`. How does the content change when a tab is clicked?",
+              options: [
+                { text: "Tabs shows the matching content itself" },
+                { text: "You write a conditional on `tab`, which `on_select` sets", correct: true },
+                { text: "The page reloads with the new tab" },
+              ],
+              explanation: "Tabs only shows the tabs and reports the one clicked. Showing content is an ordinary conditional.",
+            },
+          ]}
+        />
+      </Part>
+
+      <Part id="recap" kind="concept" title="Recap">
+        <Recap
+          points={[
+            <>
+              <C>from spidder.ui import Button, Card, TextField</C> gives you ten styled, accessible components.
+            </>,
+            <>They are ordinary spidder components: calls are checked, props carry wires, callbacks work as in your own.</>,
+            <>A release build ships only the library components your app reaches.</>,
+            <>One light theme, styled with Tailwind; no restyling or dark mode yet.</>,
+          ]}
+        />
+      </Part>
+    </ChapterLayout>
+  );
+}

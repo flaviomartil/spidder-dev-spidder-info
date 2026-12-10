@@ -6,7 +6,7 @@ import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/Chapt
 import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Wires · Learn" };
 
@@ -40,7 +40,7 @@ export default async function Page() {
     >
       <Part id="wire" kind="concept" title="The link from a value to the page">
         <P>
-          In <A href={chapterHref("live-values")}>chapter 3</A> the counter had one live value, <C>count</C>, and the
+          In <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A> the counter had one live value, <C>count</C>, and the
           compiler reported two links from it, one to each piece of text that shows it. Those links have a name.
         </P>
         <Definition term="Wire">
@@ -49,7 +49,7 @@ export default async function Page() {
           touched.
         </Definition>
         <P>
-          Wires are how &quot;nothing re-runs&quot; from <A href={chapterHref("built-once")}>chapter 2</A> actually works.
+          Wires are how &quot;nothing re-runs&quot; from <A href={chapterHref("built-once")}>chapter {chapterIndex("built-once") + 1}</A> actually works.
           Nothing needs to re-run to find out what changed, because each value already knows exactly what it writes.
         </P>
       </Part>
@@ -59,11 +59,11 @@ export default async function Page() {
         <Table
           head={["A wire can write", "explain shows it as", "You'll meet it in"]}
           rows={[
-            ["A piece of text", <C key="a">text in &lt;p&gt;</C>, <A key="l" href={chapterHref("live-values")}>chapter 3</A>],
-            ["A class or other attribute", <><C key="b">class of &lt;span&gt;</C>, <C key="b2">`disabled` of &lt;button&gt;</C></>, <A key="l" href={chapterHref("attributes")}>chapter 8</A>],
-            ["Which part of a conditional shows", <C key="c">whether &lt;div&gt; or &lt;p&gt; shows</C>, <A key="l" href={chapterHref("conditionals")}>chapter 6</A>],
-            ["Which rows a list has", <C key="d">which rows the list in &lt;ul&gt; has</C>, <A key="l" href={chapterHref("lists")}>chapter 7</A>],
-            ["A child component's prop", <C key="e">prop `label` of Badge</C>, <A key="l" href={chapterHref("props")}>chapter 9</A>],
+            ["A piece of text", <C key="a">text in &lt;p&gt;</C>, <A key="l" href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A>],
+            ["A class or other attribute", <><C key="b">class of &lt;span&gt;</C>, <C key="b2">`disabled` of &lt;button&gt;</C></>, <A key="l" href={chapterHref("attributes")}>chapter {chapterIndex("attributes") + 1}</A>],
+            ["Which part of a conditional shows", <C key="c">whether &lt;div&gt; or &lt;p&gt; shows</C>, <A key="l" href={chapterHref("conditionals")}>chapter {chapterIndex("conditionals") + 1}</A>],
+            ["Which rows a list has", <C key="d">which rows the list in &lt;ul&gt; has</C>, <A key="l" href={chapterHref("lists")}>chapter {chapterIndex("lists") + 1}</A>],
+            ["A child component's prop", <C key="e">prop `label` of Badge</C>, <A key="l" href={chapterHref("props")}>chapter {chapterIndex("props") + 1}</A>],
           ]}
         />
         <P>
@@ -77,7 +77,7 @@ export default async function Page() {
         <P>
           <C>spidderc explain file.py</C> prints every live value in a file and its wires. It is read off the same
           compiled form the JavaScript is generated from, so it shows what will actually run. Here is the report for a
-          small FAQ panel you will build in <A href={chapterHref("conditionals")}>chapter 6</A>:
+          small FAQ panel you will build in <A href={chapterHref("conditionals")}>chapter {chapterIndex("conditionals") + 1}</A>:
         </P>
         <WireMap explain={toggle.explain} />
         <H3>Line by line</H3>
@@ -109,7 +109,7 @@ export default async function Page() {
         <H3>Wires across components</H3>
         <P>
           When a file has several components, each gets its own section, and prop wires show how they connect. This is
-          the three-component example from <A href={chapterHref("props")}>chapter 9</A>:
+          the three-component example from <A href={chapterHref("props")}>chapter {chapterIndex("props") + 1}</A>:
         </P>
         <WireMap explain={tasks.explain} />
         <P>
@@ -122,7 +122,7 @@ export default async function Page() {
       <Part id="notes" kind="concept" title="When a value writes nothing">
         <P>
           Sometimes a value has no wires at all. The report says so, because it might be a mistake. Here is the shopping
-          list from <A href={chapterHref("lists")}>chapter 7</A>:
+          list from <A href={chapterHref("lists")}>chapter {chapterIndex("lists") + 1}</A>:
         </P>
         <WireMap explain={list.explain} />
         <P>

@@ -1,0 +1,23 @@
+settings.py
+
+Settings (line 6)
+  tab  state, line 7
+    → prop `selected` of Tabs                  line 20  (inside Stack's children)
+    → whether Card or Card shows               line 24
+  name  state, line 8
+    → prop `value` of TextField                line 29  (while Card shows, inside Card's children, inside Stack's children)
+    → text in <p>                              line 50  (while Alert shows, inside Alert's children)
+  theme  state, line 9
+    → prop `value` of Select                   line 30  (while Card shows, inside Card's children, inside Stack's children)
+  newsletter  state, line 10
+    → prop `checked` of Checkbox               line 39  (while Card shows, inside Card's children, inside Stack's children)
+  alerts  state, line 11
+    → prop `checked` of Switch                 line 43  (while Card shows, inside Card's children, inside Stack's children, inside Stack's children)
+  saved  state, line 12
+    → prop `label` of Badge                    line 21  (inside Stack's children)
+    → prop `tone` of Badge                     line 21  (inside Stack's children)
+    → whether Alert or nothing shows           line 50
+
+1 component · 6 live values · 10 wires
+3 elements and 1 text node are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

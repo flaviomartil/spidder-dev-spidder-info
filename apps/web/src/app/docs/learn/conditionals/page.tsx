@@ -7,7 +7,7 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Showing and hiding · Learn" };
 
@@ -61,7 +61,7 @@ export default async function Page() {
           <ErrorTerminal errors={[{ id: "statement_if", label: "An if statement", file: "statement_if.py", output: statementIf }]} />
         </div>
         <P>
-          The reason is the idea from <A href={chapterHref("built-once")}>chapter 2</A>: the component body runs once. An{" "}
+          The reason is the idea from <A href={chapterHref("built-once")}>chapter {chapterIndex("built-once") + 1}</A>: the component body runs once. An{" "}
           <C>if</C> statement would be decided that one time, with whatever <C>is_open</C> was at the start, and never
           looked at again. A conditional <em>expression</em> is part of the view, so the compiler can turn it into
           something that keeps watching the condition.

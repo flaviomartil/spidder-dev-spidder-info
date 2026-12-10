@@ -1,0 +1,11 @@
+keys.py
+
+Keys (line 5)
+  text  state, line 6
+    → `value` of <input>                       line 12
+  last  state, line 7
+    → text in <p>                              line 19
+
+1 component · 2 live values · 2 wires
+2 elements and 0 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

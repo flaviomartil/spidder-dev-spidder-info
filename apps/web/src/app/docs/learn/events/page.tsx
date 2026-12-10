@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
-import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { A, C, Callout, H3, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Events · Learn" };
 
@@ -23,10 +23,9 @@ function linesWith(code: string, needle: string): number[] {
 }
 
 export default async function Page() {
-  const [events, handlerParam, twoSetters, mutation, subtract] = await Promise.all([
+  const [events, clickValue, mutation, subtract] = await Promise.all([
     readLearnDemo("events"),
-    readError("handler_param"),
-    readError("two_setters"),
+    readError("click_value"),
     readError("mutation"),
     readError("subtract"),
   ]);
@@ -36,7 +35,7 @@ export default async function Page() {
       slug="events"
       learn={[
         "attach a handler to any browser event with on_<event>=lambda: ...",
-        "know the two rules a handler follows, and why",
+        "know what a handler's body can be: one call, several in order, or a choice",
         "update lists and dicts by building new values instead of changing them",
         "build a scoreboard with four buttons and two live values",
       ]}
@@ -70,8 +69,7 @@ export default async function Page() {
 
       <Part id="any-event" kind="concept" title="Any event, the same way">
         <P>
-          The name after <C>on_</C> is the browser&apos;s own event name. The compiler doesn&apos;t keep a list, so any
-          event an element can fire works:
+          The name after <C>on_</C> is the browser&apos;s own event name, so any event an element can fire works:
         </P>
         <Table
           head={["You write", "Runs when"]}
@@ -87,28 +85,35 @@ export default async function Page() {
           ...)</C>. <C>addEventListener</C> is the browser&apos;s way of saying &quot;call this function when this event
           happens&quot;, and <C>() =&gt; ...</C> is JavaScript&apos;s version of <C>lambda: ...</C>.
         </P>
-        <Callout kind="warning" title="Forms">
-          <C>on_submit</C> compiles, but spidder can&apos;t stop the browser&apos;s default action yet, so submitting a{" "}
-          <C>form</C> still reloads the page. Use a button with <C>on_click</C> for now.
+        <Callout kind="note" title="Typing, ticking and forms">
+          A few events carry a value: the text typed into an input, whether a box is ticked, the key pressed. Those
+          handlers take one parameter, and they belong on form controls. They have a chapter of their own:{" "}
+          <A href={chapterHref("forms")}>chapter {chapterIndex("forms") + 1}</A>. Until then, every handler here takes
+          no parameters.
         </Callout>
       </Part>
 
-      <Part id="rules" kind="concept" title="The two rules of a handler">
-        <P>A handler is deliberately small. Today it must follow two rules:</P>
-        <List ordered>
-          <li>
-            <Strong>It takes no parameters.</Strong> Write <C>lambda: ...</C>, never <C>lambda event: ...</C>. The event
-            object isn&apos;t passed in yet.
-          </li>
-          <li>
-            <Strong>It calls exactly one state setter</Strong> (or one callback prop, which you&apos;ll meet in{" "}
-            <A href={chapterHref("children-callbacks")}>chapter 10</A>).
-          </li>
-        </List>
+      <Part id="rules" kind="concept" title="What a handler can do">
         <P>
-          The rules keep every change easy to follow: one handler, one value changed, and the compiler knows exactly which
-          wires will be written. If you need two values to change together, keep them in one state value, for example a
-          dict, and set that.
+          A <C>lambda</C> holds one Python expression, so a handler is one expression too. Three shapes cover what
+          handlers need:
+        </P>
+        <Table
+          head={["You write", "It means"]}
+          rows={[
+            [<C key="a">lambda: set_score(score + 1)</C>, "one call: to a setter, or to a callback prop"],
+            [<C key="b">lambda: (set_score(0), set_muted(False))</C>, "several calls, in order"],
+            [<C key="c">lambda: set_score(0) if score &gt; 9 else None</C>, <>a call only when the condition holds; <C key="d">else</C> can make a different call</>],
+          ]}
+        />
+        <P>
+          The tuple form is how you change two values at once. Its calls are applied together: the wires of both values
+          write once, after the handler, not once per call. Callback props, which let a child component report back,
+          come in <A href={chapterHref("children-callbacks")}>chapter {chapterIndex("children-callbacks") + 1}</A>.
+        </P>
+        <P>
+          A click carries no value, so a click handler takes no parameters: write <C>lambda: ...</C>. Writing{" "}
+          <C>lambda event: ...</C> on a click is a compile error, shown below.
         </P>
       </Part>
 
@@ -193,8 +198,7 @@ export default async function Page() {
         <ErrorTerminal
           errors={[
             { id: "mutation", label: "Changing a list in place", file: "mutation.py", output: mutation },
-            { id: "handler_param", label: "A handler with a parameter", file: "handler_param.py", output: handlerParam },
-            { id: "two_setters", label: "Two setters in one handler", file: "two_setters.py", output: twoSetters },
+            { id: "click_value", label: "A click handler with a parameter", file: "click_value.py", output: clickValue },
             { id: "subtract", label: "Subtracting", file: "subtract.py", output: subtract },
           ]}
         />
@@ -238,7 +242,7 @@ export default async function Page() {
         <Recap
           points={[
             <>A handler is <C>on_&lt;event&gt;=lambda: setter(...)</C>, for any browser event.</>,
-            <>It takes no parameters and calls one setter. It reads state as it is at the moment it runs.</>,
+            <>Its body is one call, a tuple of calls, or a conditional. It reads state as it is at the moment it runs.</>,
             <>Never change a value in place: build a new list or dict and pass it to the setter.</>,
             <>Handlers aren&apos;t wires. A click changes a value; the value&apos;s wires write the page.</>,
           ]}

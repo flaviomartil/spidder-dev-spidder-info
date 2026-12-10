@@ -9,12 +9,15 @@ export function LiveExample({
   exportName,
   title,
   bundle = false,
+  light = false,
 }: {
   src: string;
   exportName: string;
   title: string;
   /** `src` is a release bundle, with its own runtime inside. */
   bundle?: boolean;
+  /** Show the demo on a light page, for components styled for one (spidder.ui). */
+  light?: boolean;
 }) {
   const [writes, setWrites] = useState(0);
   const onWrite = useCallback(() => setWrites((w) => w + 1), []);
@@ -33,7 +36,13 @@ export function LiveExample({
           {writes} DOM {writes === 1 ? "write" : "writes"}
         </span>
       </div>
-      <div className="flex min-h-[220px] items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-12">
+      <div
+        className={
+          light
+            ? "flex min-h-[220px] items-center justify-center bg-slate-50 px-6 py-12 text-slate-900"
+            : "flex min-h-[220px] items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-12"
+        }
+      >
         <LiveSpidder src={src} bundle={bundle} exportName={exportName} onWrite={onWrite} />
       </div>
     </div>

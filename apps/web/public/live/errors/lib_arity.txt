@@ -1,0 +1,5 @@
+error: callback `on_input` takes 1 argument(s), found 0
+  --> lib_arity.py:8:41
+  |
+8 |     return div(TextField(name, on_input=lambda: set_name("Ada")))
+  |                                         ^

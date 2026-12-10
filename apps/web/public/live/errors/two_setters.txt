@@ -1,5 +1,0 @@
-error: `on_click` must be a lambda calling a state setter or a callback prop, e.g. `on_click=lambda: set_count(count + 1)`
-  --> two_setters.py:8:37
-  |
-8 |     return button("Reset", on_click=lambda: (set_a(0), set_b(0)))
-  |                                     ^

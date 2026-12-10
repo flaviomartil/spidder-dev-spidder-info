@@ -5,7 +5,7 @@ import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/l
 import { Quiz } from "@/components/learn/Quiz";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
-import { chapterHref } from "@/lib/learn";
+import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Built once, never re-rendered · Learn" };
 
@@ -39,7 +39,7 @@ export default async function Page() {
     >
       <Part id="idea" kind="concept" title="The idea everything follows from">
         <P>
-          In <A href={chapterHref("first-component")}>chapter 1</A> you wrote a function, <C>ProfileCard</C>, and it
+          In <A href={chapterHref("first-component")}>chapter {chapterIndex("first-component") + 1}</A> you wrote a function, <C>ProfileCard</C>, and it
           turned into a card on the page. A natural guess is that the function is called whenever the page needs to show
           the card. It isn&apos;t. It is called <Strong>once</Strong>.
         </P>
@@ -75,7 +75,7 @@ export default async function Page() {
         />
         <H3>When you click a button</H3>
         <P>
-          Take a counter like the one in <A href={chapterHref("live-values")}>chapter 3</A>: a button that adds one to a
+          Take a counter like the one in <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A>: a button that adds one to a
           count shown on the page.
         </P>
         <Timeline
@@ -111,7 +111,7 @@ export default async function Page() {
         />
         <Definition term="No reruns">
           A change writes to the spots on the page that depend on it, and nothing re-runs. spidder calls those
-          connections <Strong>wires</Strong>; <A href={chapterHref("wires")}>chapter 4</A> shows how to see them.
+          connections <Strong>wires</Strong>; <A href={chapterHref("wires")}>chapter {chapterIndex("wires") + 1}</A> shows how to see them.
         </Definition>
         <P>
           Re-running works, but it costs time on every change, and the cost grows with the page. React adds tools to
@@ -166,7 +166,7 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
 
       <Part id="read-counter" kind="build" title="Now read one that changes">
         <P>
-          The card has nothing that changes. The counter from <A href={chapterHref("live-values")}>chapter 3</A> does.
+          The card has nothing that changes. The counter from <A href={chapterHref("live-values")}>chapter {chapterIndex("live-values") + 1}</A> does.
           Here is its compiled output; the marked lines are the only code that runs again when you click:
         </P>
         <CodeBlock lang="javascript" title="dist/counter.js" code={counter.compiled} mark={linesWith(counter.compiled, "__rt.effect(")} />
@@ -187,7 +187,7 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
           </li>
         </List>
         <P>
-          You&apos;ll meet these marked lines again in <A href={chapterHref("wires")}>chapter 4</A>, under their proper
+          You&apos;ll meet these marked lines again in <A href={chapterHref("wires")}>chapter {chapterIndex("wires") + 1}</A>, under their proper
           name.
         </P>
       </Part>

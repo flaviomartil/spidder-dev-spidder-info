@@ -31,7 +31,7 @@ export default async function Page() {
     >
       <Part id="change" kind="concept" title="A page that can change">
         <P>
-          The profile card you built in <A href={chapterHref("first-component")}>chapter 1</A> never changes. Once it is
+          The profile card you built in <A href={chapterHref("first-component")}>chapter {chapterIndex("first-component") + 1}</A> never changes. Once it is
           built, nothing on it is ever written again. Ask the compiler and it says so:
         </P>
         <WireMap explain={card.explain} />
@@ -47,7 +47,7 @@ export default async function Page() {
         </Definition>
         <P>
           This chapter covers the first source, state. Props come in{" "}
-          <A href={chapterHref("props")}>chapter 9</A> and list items in <A href={chapterHref("lists")}>chapter 7</A>.
+          <A href={chapterHref("props")}>chapter {chapterIndex("props") + 1}</A> and list items in <A href={chapterHref("lists")}>chapter {chapterIndex("lists") + 1}</A>.
           They all behave the same way, so what you learn here carries over.
         </P>
       </Part>
@@ -66,7 +66,7 @@ export default async function Page() {
         <H3>Why a pair, and not a plain variable?</H3>
         <P>
           In ordinary Python you would write <C>count = 0</C> and later <C>count = count + 1</C>. That can&apos;t work
-          here, and the reason is the idea from <A href={chapterHref("built-once")}>chapter 2</A>: the component body runs
+          here, and the reason is the idea from <A href={chapterHref("built-once")}>chapter {chapterIndex("built-once") + 1}</A>: the component body runs
           only once. A reassignment would have nothing to tell. No code would run again to notice that{" "}
           <C>count</C> changed, so the page would go on showing 0.
         </P>
@@ -124,7 +124,7 @@ count + 1                                   # live: reads count
             </li>
             <li>
               The button&apos;s <C>on_click</C> calls the setter. You will learn about handlers properly in{" "}
-              <A href={chapterHref("events")}>chapter 5</A>.
+              <A href={chapterHref("events")}>chapter {chapterIndex("events") + 1}</A>.
             </li>
           </List>
         </Step>
