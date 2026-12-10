@@ -1,6 +1,13 @@
 /** The tutorial's chapters, in reading order. The sidebar, the course page and prev/next links all read this. */
 export const chapters = [
   {
+    slug: "how-pages-update",
+    title: "How a page updates",
+    summary: "What the DOM is, and the three ways a framework can change it: rebuild it, diff a virtual DOM, or write surgically.",
+    concepts: ["DOM", "virtual DOM", "diffing", "surgical update"],
+    minutes: 15,
+  },
+  {
     slug: "first-component",
     title: "Your first component",
     summary: "Set up, write a component that shows a card, and see it in the browser with live reload.",
@@ -27,6 +34,13 @@ export const chapters = [
     summary: "See exactly what each value writes, with spidderc explain, and read the compiled code.",
     concepts: ["wire", "spidderc explain"],
     minutes: 12,
+  },
+  {
+    slug: "under-the-hood",
+    title: "Under the hood: signals and effects",
+    summary: "Read the real runtime: how a signal remembers its readers, how an effect re-runs, batching, and cleanup.",
+    concepts: ["signal", "effect", "batching", "ownership"],
+    minutes: 18,
   },
   {
     slug: "events",

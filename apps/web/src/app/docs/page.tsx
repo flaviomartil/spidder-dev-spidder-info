@@ -205,6 +205,12 @@ def Counter():
                   value is shown becomes an <Strong>effect</Strong>: a tiny function that writes one node. Setting a
                   signal re-runs only the effects that read it. Static text gets no effect at all.
                 </P>
+                <P>
+                  To see why this matters, and how signals and effects work line by line, the tutorial has two chapters
+                  on it: <A href="/docs/learn/how-pages-update">How a page updates</A> compares rebuilding, the virtual
+                  DOM and surgical updates side by side, and{" "}
+                  <A href="/docs/learn/under-the-hood">Under the hood</A> walks through the real runtime.
+                </P>
                 <Callout kind="note" title="Your Python never runs">
                   The <C>spidder</C> package you import from holds declarations only, so editors can autocomplete and
                   type-check your components. Running the file with Python raises an error telling you to compile it with{" "}

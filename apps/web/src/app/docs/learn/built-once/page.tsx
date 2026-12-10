@@ -252,7 +252,7 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
                 { text: "The body runs once, so the `if` would be decided once and never again", correct: true },
                 { text: "It makes the bundle bigger" },
               ],
-              explanation: "Conditions are supported, as expressions in the view, where they keep updating. Chapter 6 covers them.",
+              explanation: `Conditions are supported, as expressions in the view, where they keep updating. Chapter ${chapterIndex("conditionals") + 1} covers them.`,
             },
           ]}
         />

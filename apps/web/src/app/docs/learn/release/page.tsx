@@ -162,7 +162,7 @@ compiled counter.py -> dist/release/counter.js (release, ${sizes.counter.release
   mount(Counter, document.getElementById("app"));
 </script>`}
           />
-          <P>This is that bundle, running. It behaves like the development build in chapter 3, write for write:</P>
+          <P>This is that bundle, running. It behaves like the development build in <Ch slug="live-values">the live values chapter</Ch>, write for write:</P>
           <LiveExample src="/live/learn/release/counter/counter.js" exportName="Counter" bundle title="counter.js, release bundle" />
           <P>
             Two writes per click, as before. spidder&apos;s own test suite checks this for every feature: each browser
