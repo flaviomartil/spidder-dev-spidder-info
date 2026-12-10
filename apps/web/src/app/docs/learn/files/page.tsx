@@ -60,7 +60,7 @@ export default async function Page() {
           does with it.
         </P>
         <Definition term="Entry file">
-          The file you give to <C>spidderc</C>. The compiler reads it, follows its imports to the other files of your
+          The file you give to <C>spidder</C>. The compiler reads it, follows its imports to the other files of your
           app, and compiles them all together. You never list the other files yourself.
         </Definition>
       </Part>
@@ -131,7 +131,7 @@ widgets/
           </P>
         </Step>
         <Step n={4} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev app.py\n# open http://127.0.0.1:8000/`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev app.py\n# open http://127.0.0.1:8000/`} />
           <P>
             Give the dev server the entry file only. It serves every file of the app and reloads when you save{" "}
             <Strong>any</Strong> of them: change a colour in <C>ui.py</C> and the page updates.
@@ -146,7 +146,7 @@ widgets/
           <CodeBlock
             lang="bash"
             title="Terminal"
-            code={`$ spidderc app.py
+            code={`$ spidder app.py
 compiled app.py -> dist/app.js (with 2 imported files)
 
 $ find dist -type f
@@ -189,7 +189,7 @@ dist/widgets/habit_row.js`}
           either file runs again.
         </P>
         <Callout kind="warning" title="Explain and compile through the entry file">
-          <C>spidderc explain widgets/habit_row.py</C> fails. Imports are found from the folder of the file you give
+          <C>spidder explain widgets/habit_row.py</C> fails. Imports are found from the folder of the file you give
             the compiler, so from <C>widgets/</C> the line <C>from ui import Streak</C> finds nothing. Run commands on{" "}
           <C>app.py</C>; files that import nothing, like <C>ui.py</C>, also work on their own.
         </Callout>
@@ -252,7 +252,7 @@ dist/widgets/habit_row.js`}
         <Quiz
           questions={[
             {
-              question: "You run `spidderc app.py`. `app.py` imports `ui.py`, which imports nothing. What do you pass to the compiler?",
+              question: "You run `spidder app.py`. `app.py` imports `ui.py`, which imports nothing. What do you pass to the compiler?",
               options: [
                 { text: "`app.py` and `ui.py`, in that order" },
                 { text: "Only `app.py`: the compiler follows its imports", correct: true },
@@ -295,7 +295,7 @@ dist/widgets/habit_row.js`}
         <Recap
           points={[
             <>
-              Split an app with ordinary Python imports. Give <C>spidderc</C> the <Strong>entry file</Strong>; it follows the
+              Split an app with ordinary Python imports. Give <C>spidder</C> the <Strong>entry file</Strong>; it follows the
               imports itself.
             </>,
             <>Files are found from the entry file&apos;s folder, as Python finds modules. Relative imports start from the importing file.</>,

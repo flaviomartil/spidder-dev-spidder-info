@@ -18,7 +18,7 @@ export async function readDemo(relative: string): Promise<string> {
 
 export type LearnDemo = { name: string; file: string; python: string; compiled: string; explain: string };
 
-/** A tutorial demo from spidder/learn/: its Python source, its compiled module and its `spidderc explain` report. */
+/** A tutorial demo from spidder/learn/: its Python source, its compiled module and its `spidder explain` report. */
 export async function readLearnDemo(name: string): Promise<LearnDemo> {
   const [python, compiled, explain] = await Promise.all([
     readDemo(`spidder/learn/${name}.py`),

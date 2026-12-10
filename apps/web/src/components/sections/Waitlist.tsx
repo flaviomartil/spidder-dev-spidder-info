@@ -15,11 +15,11 @@ export function Waitlist() {
           <div className="relative mx-auto max-w-xl">
             <SpiderMark className="mx-auto h-20 w-auto drop-shadow-[0_0_28px_rgba(228,12,28,0.55)]" />
             <h2 className="mt-8 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.04] font-semibold tracking-[-0.035em] text-balance">
-              Get caught in the web early.
+              Hear when the next strand lands.
             </h2>
             <p className="mt-5 text-[16.5px] leading-relaxed text-silk-2">
-              spidder isn&apos;t installable yet. Leave your email and we&apos;ll write when it is, along with the first
-              docs and examples.
+              spidder is on PyPI now: <code className="font-mono text-[15px] text-silk">pip install spidder</code>. Leave
+              your email and we&apos;ll write when a new phase ships, with what changed and how to upgrade.
             </p>
             <WaitlistForm />
           </div>

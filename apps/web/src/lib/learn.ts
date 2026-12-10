@@ -31,8 +31,8 @@ export const chapters = [
   {
     slug: "wires",
     title: "Wires",
-    summary: "See exactly what each value writes, with spidderc explain, and read the compiled code.",
-    concepts: ["wire", "spidderc explain"],
+    summary: "See exactly what each value writes, with spidder explain, and read the compiled code.",
+    concepts: ["wire", "spidder explain"],
     minutes: 12,
   },
   {

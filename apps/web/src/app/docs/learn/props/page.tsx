@@ -124,7 +124,7 @@ Badge(f"Count {count}")                        # a live value: more on this belo
         <P>
           The result: when the caller&apos;s state changes, the badge&apos;s text is written directly. Neither the caller
           nor the badge runs again. The wire simply continues across the component boundary, and{" "}
-          <C>spidderc explain</C> shows it as <C>→ prop `label` of Badge</C>.
+          <C>spidder explain</C> shows it as <C>→ prop `label` of Badge</C>.
         </P>
       </Part>
 

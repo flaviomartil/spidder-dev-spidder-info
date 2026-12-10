@@ -59,7 +59,7 @@ export function WaitlistForm() {
           <span className="flex size-7 items-center justify-center rounded-full bg-venom">
             <Check className="size-4 text-white" />
           </span>
-          You&apos;re on the list. We&apos;ll be in touch.
+          You&apos;re subscribed. We&apos;ll write when a phase ships.
         </motion.div>
       ) : (
         <motion.form key="form" exit={{ opacity: 0, y: -6 }} onSubmit={submit} className="mt-10" noValidate>
@@ -86,7 +86,7 @@ export function WaitlistForm() {
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <>
-                  Join the waitlist
+                  Get updates
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </>
               )}

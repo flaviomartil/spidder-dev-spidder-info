@@ -5,6 +5,12 @@ export const site = {
   description:
     "Write web interfaces in plain Python. spidder compiles them ahead of time to JavaScript that updates exactly the DOM node that changed. No virtual DOM, no Python interpreter in the browser.",
   status: "Pre-alpha",
+  /** The version on PyPI. */
+  version: "0.1.0",
+  install: "pip install spidder",
+  pypi: "https://pypi.org/project/spidder/",
+  /** The organization's public page. The compiler's repo inside it is still private. */
+  githubOrg: "https://github.com/spidder-dev",
   /** The repo is private until launch: leave this null so no dead link ships. */
   github: null as string | null,
 };

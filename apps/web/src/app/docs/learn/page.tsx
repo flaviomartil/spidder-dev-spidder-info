@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const rhythm = [
   { title: "Concept", body: "Each idea is explained first, in plain words, with what it means and why it is that way." },
   { title: "Build it", body: "Then you build it: real code, compiled by the real compiler and running on the page." },
-  { title: "See the wires", body: "spidderc explain shows what every value writes, so you can check your understanding." },
+  { title: "See the wires", body: "spidder explain shows what every value writes, so you can check your understanding." },
   { title: "Check yourself", body: "A few questions and a recap close each chapter. Mark it done and move on." },
 ];
 

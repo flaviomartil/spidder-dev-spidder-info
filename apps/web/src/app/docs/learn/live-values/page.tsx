@@ -129,7 +129,7 @@ count + 1                                   # live: reads count
           </List>
         </Step>
         <Step n={2} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev counter.py\n# open http://127.0.0.1:8000/`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev counter.py\n# open http://127.0.0.1:8000/`} />
           <P>Leave it running. Every time you save the file, the page reloads with your change.</P>
         </Step>
         <Step n={3} title="Try it">
@@ -218,7 +218,7 @@ count + 1                                   # live: reads count
             </>,
             <>Anything computed from a live value is live. You never mark it or list its dependencies.</>,
             <>
-              <C>spidderc explain</C> shows the live values in a file, and what each one writes.
+              <C>spidder explain</C> shows the live values in a file, and what each one writes.
             </>,
           ]}
         />

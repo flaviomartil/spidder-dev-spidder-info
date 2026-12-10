@@ -118,7 +118,7 @@ export function HeroDemo({ python, compiled }: Props) {
         </div>
       </div>
       <p className="mt-4 text-center text-[12.5px] text-silk-3">
-        This is real <span className="font-mono text-silk-2">spidderc</span> output running on this page. A{" "}
+        This is real <span className="font-mono text-silk-2">spidder</span> output running on this page. A{" "}
         <span className="font-mono text-silk-2">MutationObserver</span> counts every DOM change it makes.
       </p>
     </div>

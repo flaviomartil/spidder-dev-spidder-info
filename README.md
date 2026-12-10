@@ -45,13 +45,18 @@ what runs.
 ## Keep the claims true
 
 Every number on the page comes from the spidder repo (`README.md`, `docs/PHASE-1.md` to
-`docs/PHASE-4.md`): 131 compiler tests, 307 browser checks, 5,200 random list operations, 42 of 42
-injected bugs (11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4),
+`docs/PHASE-5.md`): 147 compiler tests, 307 browser checks, 5,200 random list operations, 49 of 49
+injected bugs (11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4, 7 in Phase 5),
 and the 1,000-row DOM operation counts. Bundle sizes are measured by `pnpm demos` into
 `apps/web/public/live/learn/release/sizes.json`, and the pages read them from there. Update `apps/web/src/components/sections/Lists.tsx`
 when those change. The facts used across the site live in `apps/web/src/lib/site.ts`.
 
-`site.github` is `null` while the repo is private, so no dead link ships. Set it at launch.
+`site.github` is `null` while the compiler's repo is private, so no dead link ships. Set it at launch.
+`site.githubOrg` is the organization's public page, linked from the navbar and footer.
+
+`pnpm demos` also captures what `spidder build` prints (`public/live/learn/build/`). Its first run
+downloads Tailwind once, about 100 MB, into `~/.cache/spidder`. Build the demos with a committed
+compiler: point `SPIDDER_REPO` at a clean checkout if the compiler repo has work in progress.
 
 ## Brand
 

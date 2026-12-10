@@ -5,9 +5,10 @@ import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { GithubIcon } from "@/components/brand/GithubIcon";
 import { SpiderMark } from "@/components/brand/SpiderMark";
 import { Wordmark } from "@/components/brand/Wordmark";
-import { nav } from "@/lib/site";
+import { nav, site } from "@/lib/site";
 
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -48,11 +49,21 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <a
+            href={site.githubOrg}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="spidder on GitHub"
+            title="spidder on GitHub"
+            className="flex size-9 items-center justify-center rounded-lg text-silk-2 transition-colors hover:bg-white/5 hover:text-silk"
+          >
+            <GithubIcon className="size-[19px]" />
+          </a>
           <Link
-            href="/#waitlist"
+            href="/docs#quick-start"
             className="hidden h-9 items-center rounded-lg bg-silk px-3.5 text-[13px] font-medium text-ink-950 transition-colors hover:bg-white sm:flex"
           >
-            Join the waitlist
+            Get started
           </Link>
           <button
             type="button"
@@ -78,7 +89,7 @@ export function Nav() {
             transition={{ duration: 0.2 }}
             className="mx-auto mt-2 flex max-w-6xl flex-col rounded-2xl border border-white/[0.08] bg-ink-900/95 p-2 backdrop-blur-xl md:hidden"
           >
-            {[...nav, { href: "/#waitlist", label: "Join the waitlist" }].map((item) => (
+            {[...nav, { href: "/docs#quick-start", label: "Get started" }, { href: "/#waitlist", label: "Get updates" }].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

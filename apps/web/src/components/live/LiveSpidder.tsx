@@ -18,7 +18,7 @@ export type DomStats = {
 export const NO_CHANGES: DomStats = { text: 0, attributes: 0, created: 0, moved: 0, removed: 0 };
 
 type Props = {
-  /** A module compiled by spidderc, served from /public, next to its runtime.js. */
+  /** A module compiled by spidder, served from /public, next to its runtime.js. */
   src: string;
   /** The module is a release bundle: it carries its own runtime and exports `mount` itself. */
   bundle?: boolean;
@@ -97,7 +97,7 @@ export function LiveSpidder({ src, bundle = false, exportName, className, onChan
     root.addEventListener("pointerdown", startInteraction, true);
     root.addEventListener("keydown", startInteraction, true);
 
-    // The runtime sits beside the module, as spidderc writes them.
+    // The runtime sits beside the module, as spidder writes them.
     const runtimeSrc = src.replace(/[^/]*$/, "runtime.js");
 
     (async () => {

@@ -6,14 +6,18 @@ import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/Chapt
 import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
-import { readError, readLearnDemo } from "@/lib/demos";
+import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { attributes } from "@/lib/compiler";
 import { chapterHref, chapterIndex } from "@/lib/learn";
 
 export const metadata: Metadata = { title: "Attributes and classes · Learn" };
 
 export default async function Page() {
-  const [attrs, unknownAttr] = await Promise.all([readLearnDemo("attrs"), readError("unknown_attr")]);
+  const [attrs, unknownAttr, warning] = await Promise.all([
+    readLearnDemo("attrs"),
+    readError("unknown_attr"),
+    readDemo("public/live/learn/build/warning.txt"),
+  ]);
 
   return (
     <ChapterLayout
@@ -47,7 +51,7 @@ button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
         </Definition>
         <P>
           An attribute whose value is a constant, like <C>className=&quot;rounded-lg border&quot;</C>, gets no wire: it
-          is set once when the element is built. In <C>spidderc explain</C>, attribute wires appear as{" "}
+          is set once when the element is built. In <C>spidder explain</C>, attribute wires appear as{" "}
           <Strong>&quot;class of &lt;span&gt;&quot;</Strong> or <Strong>&quot;`disabled` of &lt;button&gt;&quot;</Strong>.
         </P>
         <Callout kind="note" title="className, not class">
@@ -137,9 +141,15 @@ span(label, className=f"bg-{tone}-100")
 span(label, className="bg-green-100" if ok else "bg-amber-100")`}
         />
         <P>
-          spidder compiles both forms happily. The first one just has no CSS behind it in a real build. Choose between
-          whole names, as in the second line.
+          spidder compiles both forms. The first one just has no CSS behind it in a real build. Choose between whole
+          names, as in the second line.
         </P>
+        <P>
+          It is easy to miss, because the dev server loads Tailwind from a CDN, which styles whatever it sees on the page,
+          pieces or not. The first form looks fine while you work and loses its colour once you ship. When you build the
+          site, <C>spidder build</C> points at the line:
+        </P>
+        <CodeBlock lang="bash" title="Terminal" code={`$ spidder build status.py\n${warning.trimEnd()}`} />
       </Part>
 
       <Part id="build" kind="build" title="Build a checklist">
@@ -160,7 +170,7 @@ span(label, className="bg-green-100" if ok else "bg-amber-100")`}
           </List>
         </Step>
         <Step n={2} title="Run it">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc dev attrs.py`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder dev attrs.py`} />
         </Step>
         <Step n={3} title="Try it">
           <LiveExample src="/live/learn/attrs.js" exportName="Checklist" title="attrs.py, compiled and running" />
@@ -185,12 +195,13 @@ span(label, className="bg-green-100" if ok else "bg-amber-100")`}
             <Strong>Writing <C>class=</C>.</Strong> It is a Python keyword. Use <C>className=</C>.
           </li>
           <li>
-            <Strong>An attribute spidder doesn&apos;t know</Strong>, such as <C>title=</C>, is a compile error. Check the
+            <Strong>An attribute spidder doesn&apos;t know</Strong>, such as <C>tooltip=</C>, is a compile error. Check the
             list above.
           </li>
           <li>
-            <Strong>Building Tailwind classes from pieces.</Strong> It compiles, then shows no style. Write each whole
-            class name.
+            <Strong>Building Tailwind classes from pieces.</Strong> It compiles and even looks right in{" "}
+            <C>spidder dev</C>, then has no style in the built site. Write each whole class name, and read{" "}
+            <C>spidder build</C>&apos;s warnings.
           </li>
           <li>
             <Strong>Writing <C>disabled=&quot;false&quot;</C>.</Strong> That is a non-empty string, so the attribute is

@@ -33,7 +33,7 @@ export default async function Page() {
       slug="wires"
       learn={[
         "learn what a wire is, and the five things a wire can write",
-        "read a spidderc explain report line by line, including its qualifiers and summary",
+        "read a spidder explain report line by line, including its qualifiers and summary",
         "predict a component's wires before the compiler shows them, then check",
         "find each wire in the compiled JavaScript",
       ]}
@@ -73,9 +73,9 @@ export default async function Page() {
         </P>
       </Part>
 
-      <Part id="reading" kind="concept" title="Reading spidderc explain">
+      <Part id="reading" kind="concept" title="Reading spidder explain">
         <P>
-          <C>spidderc explain file.py</C> prints every live value in a file and its wires. It is read off the same
+          <C>spidder explain file.py</C> prints every live value in a file and its wires. It is read off the same
           compiled form the JavaScript is generated from, so it shows what will actually run. Here is the report for a
           small FAQ panel you will build in <A href={chapterHref("conditionals")}>chapter {chapterIndex("conditionals") + 1}</A>:
         </P>
@@ -152,7 +152,7 @@ export default async function Page() {
           </P>
         </Step>
         <Step n={3} title="Check against the compiler">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc explain toggle.py`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder explain toggle.py`} />
           <P>
             Four wires, as predicted, with one detail you might have missed: the f-string&apos;s wire is marked{" "}
             <C>(while &lt;div&gt; shows)</C>, because that paragraph only exists while the answer is open.
@@ -217,7 +217,7 @@ export default async function Page() {
               explanation: "When the `<div>` is hidden, the wire is switched off, so hidden parts never update.",
             },
             {
-              question: "`spidderc explain` says a value is `not on the page: only event handlers read it`. What should you do?",
+              question: "`spidder explain` says a value is `not on the page: only event handlers read it`. What should you do?",
               options: [
                 { text: "Nothing, if you only use it in handlers (like an id counter); check your view if you expected to see it", correct: true },
                 { text: "Delete it: it is a compile error" },
@@ -234,7 +234,7 @@ export default async function Page() {
           points={[
             <>A <Strong>wire</Strong> links one live value to one thing on the page. A change writes its wires and nothing else.</>,
             <>Wires write text, attributes, which part of a conditional shows, which rows a list has, or a child&apos;s prop.</>,
-            <><C>spidderc explain</C> lists every value and its wires; <C>(while … shows)</C> and <C>(in each row)</C> say when and how often.</>,
+            <><C>spidder explain</C> lists every value and its wires; <C>(while … shows)</C> and <C>(in each row)</C> say when and how often.</>,
             <>In the compiled JavaScript, a text or attribute wire is an <C>__rt.effect(...)</C>.</>,
           ]}
         />

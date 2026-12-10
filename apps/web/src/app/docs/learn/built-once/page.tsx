@@ -122,7 +122,7 @@ export default async function Page() {
 
       <Part id="read-card" kind="build" title="Read what your component became">
         <Step n={1} title="Compile the card">
-          <CodeBlock lang="bash" title="Terminal" code={`spidderc card.py --out-dir dist\n# writes dist/card.js and dist/runtime.js`} />
+          <CodeBlock lang="bash" title="Terminal" code={`spidder card.py --out-dir dist\n# writes dist/card.js and dist/runtime.js`} />
           <P>
             You don&apos;t need to write JavaScript to use spidder, but reading the output once makes &quot;built
             once&quot; concrete. Here is all of <C>card.js</C>, unedited:
@@ -159,7 +159,7 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
           <P>
             <C>mount</C> calls <C>ProfileCard()</C> once, adds the element it returns to the page, and gives you back a
             function. Calling <C>unmount()</C> removes the card and switches off everything it connected.{" "}
-            <C>spidderc dev</C> does this for you.
+            <C>spidder dev</C> does this for you.
           </P>
         </Step>
       </Part>
