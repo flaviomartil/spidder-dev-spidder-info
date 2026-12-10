@@ -1,0 +1,5 @@
+error: `Row` cannot be a list row: a row must be exactly one element, but `Row` does not return a single element
+  --> row_fragment.py:12:16
+   |
+12 |     return ul([Row(i, True, key=i) for i in items])
+   |                ^

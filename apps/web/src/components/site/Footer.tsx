@@ -16,7 +16,7 @@ const columns = [
     links: [
       { href: "/docs", label: "Docs" },
       { href: "/examples", label: "Examples" },
-      { href: "/docs#tutorials", label: "Tutorials" },
+      { href: "/docs/learn", label: "Tutorial" },
     ],
   },
   {

@@ -1,0 +1,99 @@
+/** The tutorial's chapters, in reading order. The sidebar, the course page and prev/next links all read this. */
+export const chapters = [
+  {
+    slug: "first-component",
+    title: "Your first component",
+    summary: "Set up, write a component that shows a card, and see it in the browser with live reload.",
+    concepts: ["component", "element", "children", "className"],
+    minutes: 10,
+  },
+  {
+    slug: "built-once",
+    title: "Built once, never re-rendered",
+    summary: "The one idea everything else follows from, and how it differs from React and Streamlit.",
+    concepts: ["build, not render", "no reruns"],
+    minutes: 10,
+  },
+  {
+    slug: "live-values",
+    title: "Live values and state",
+    summary: "Give a component something that can change, and let the page follow it.",
+    concepts: ["live value", "state", "setter"],
+    minutes: 12,
+  },
+  {
+    slug: "wires",
+    title: "Wires",
+    summary: "See exactly what each value writes, with spidderc explain, and read the compiled code.",
+    concepts: ["wire", "spidderc explain"],
+    minutes: 12,
+  },
+  {
+    slug: "events",
+    title: "Events and updates",
+    summary: "React to clicks, update state the right way, and learn why values are never changed in place.",
+    concepts: ["event handler", "immutable update"],
+    minutes: 12,
+  },
+  {
+    slug: "conditionals",
+    title: "Showing and hiding",
+    summary: "Switch between views with Python's conditional expression, and learn what happens to hidden parts.",
+    concepts: ["branch", "truthiness", "disposal"],
+    minutes: 12,
+  },
+  {
+    slug: "lists",
+    title: "Lists and keys",
+    summary: "Render a row per item with a list comprehension, and keep rows stable with keys.",
+    concepts: ["list comprehension", "key", "row item"],
+    minutes: 15,
+  },
+  {
+    slug: "attributes",
+    title: "Attributes and classes",
+    summary: "Make classes and attributes follow state, from strikethroughs to disabled buttons.",
+    concepts: ["attribute wire", "boolean attributes"],
+    minutes: 10,
+  },
+  {
+    slug: "props",
+    title: "Components and props",
+    summary: "Split a page into components, pass them props, and see wires cross component boundaries.",
+    concepts: ["props", "type hints", "checked calls"],
+    minutes: 15,
+  },
+  {
+    slug: "children-callbacks",
+    title: "Children and callbacks",
+    summary: "Wrap content in a component, and let a child tell its parent something happened.",
+    concepts: ["children", "callback"],
+    minutes: 12,
+  },
+  {
+    slug: "project",
+    title: "Project: a habit tracker",
+    summary: "Put every concept together in one small app, then read its wires end to end.",
+    concepts: ["everything so far"],
+    minutes: 20,
+  },
+  {
+    slug: "recap",
+    title: "What spidder leaves out",
+    summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",
+    concepts: ["no dependency lists", "vocabulary"],
+    minutes: 8,
+  },
+] as const;
+
+export type ChapterSlug = (typeof chapters)[number]["slug"];
+
+export function chapterIndex(slug: ChapterSlug) {
+  return chapters.findIndex((c) => c.slug === slug);
+}
+
+export function chapterHref(slug: ChapterSlug) {
+  return `/docs/learn/${slug}`;
+}
+
+export const totalMinutes = chapters.reduce((sum, c) => sum + c.minutes, 0);

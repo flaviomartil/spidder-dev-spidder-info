@@ -1,0 +1,5 @@
+error: `key=` only applies to the element a list comprehension produces, e.g. `[li(t["text"], key=t["id"]) for t in todos]`
+  --> key_outside.py:6:23
+  |
+6 |     return div(p("x", key="a"))
+  |                       ^

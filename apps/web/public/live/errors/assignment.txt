@@ -1,0 +1,5 @@
+error: statement not supported in a component body: an assignment that is not `state(...)`
+  --> assignment.py:7:5
+  |
+7 |     doubled = count + count
+  |     ^

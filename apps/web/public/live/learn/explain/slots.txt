@@ -1,0 +1,18 @@
+slots.py
+
+Card (line 7)
+  title  prop, line 7
+    → text in <h3>                             line 11
+
+Swatch (line 18)
+  name  prop, line 18
+    → text in <button>                         line 19
+
+Studio (line 27)
+  color  state, line 28
+    → class of <span>                          line 44  (inside Card's children)
+    → text in <p>                              line 52  (inside Card's children)
+
+3 components · 3 live values · 4 wires
+7 elements and 1 text node are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

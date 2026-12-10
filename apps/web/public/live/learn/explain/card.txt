@@ -1,0 +1,8 @@
+card.py
+
+ProfileCard (line 5)
+  no live values: built once, never written again
+
+1 component · 0 live values · 0 wires
+4 elements and 3 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

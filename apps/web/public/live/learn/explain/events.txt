@@ -1,0 +1,11 @@
+events.py
+
+Scoreboard (line 5)
+  score  state, line 6
+    → text in <p>                              line 12
+  muted  state, line 7
+    → text in <p>                              line 13
+
+1 component · 2 live values · 2 wires
+8 elements and 4 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

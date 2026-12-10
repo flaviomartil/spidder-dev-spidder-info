@@ -22,7 +22,26 @@ for src in "$here"/spidder/*.py; do
   "$repo/target/debug/spidderc" "$src" --out-dir "$out"
 done
 
-# Real error messages, shown on the landing page. These files are meant to fail.
+# What each demo's values write, as `spidderc explain` prints it.
+explain_dir() {
+  local from="$1" to="$2"
+  mkdir -p "$to"
+  for src in "$from"/*.py; do
+    local name
+    name="$(basename "$src" .py)"
+    # Run from the demo folder so the report names the file as a learner would see it.
+    (cd "$from" && "$repo/target/debug/spidderc" explain "$name.py") >"$to/$name.txt"
+  done
+}
+explain_dir "$here/spidder" "$out/explain"
+
+# The tutorial's demos, under plain names (counter.py, not learn_counter.py), in their own folder.
+for src in "$here"/spidder/learn/*.py; do
+  "$repo/target/debug/spidderc" "$src" --out-dir "$out/learn"
+done
+explain_dir "$here/spidder/learn" "$out/learn/explain"
+
+# Real error messages, shown on the site. These files are meant to fail.
 mkdir -p "$out/errors"
 for src in "$here"/spidder/errors/*.py; do
   name="$(basename "$src" .py)"

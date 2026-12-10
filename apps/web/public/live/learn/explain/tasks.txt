@@ -1,0 +1,24 @@
+tasks.py
+
+Badge (line 7)
+  label  prop, line 7
+    → text in <span>                           line 9
+  done  prop, line 7
+    → class of <span>                          line 9
+
+TaskRow (line 18)
+  task  prop, line 18
+    → class of <span>                          line 22
+    → text in <span>                           line 22
+    → prop `label` of Badge                    line 26
+    → prop `done` of Badge                     line 26
+
+Tasks (line 39)
+  tasks  state, line 40
+    → which rows the list in <ul> has          line 48
+  task  row item of the list in <ul>, line 48
+    → prop `task` of TaskRow                   line 49  (in each row)
+
+3 components · 5 live values · 8 wires
+4 elements and 1 text node are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

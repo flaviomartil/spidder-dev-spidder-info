@@ -20,8 +20,9 @@ const paths = [
   {
     icon: GraduationCap,
     title: "Tutorials",
-    body: "Build something end to end, step by step. Written for students meeting the web for the first time.",
-    href: "/docs#tutorials",
+    body: "Twelve chapters, from your first component to a working app. Each concept explained, then built, live.",
+    href: "/docs/learn",
+    ready: true,
   },
 ];
 
@@ -31,7 +32,7 @@ export function Learn() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <SectionHeading eyebrow="Learn" title="If you know Python, you're most of the way there." align="center">
           spidder is made for students and Python developers who want to build for the web without learning a second
-          language first. The docs cover everything spidder does today; examples and more tutorials are being written.
+          language first. The tutorial and the docs cover everything spidder does today; examples are being written.
         </SectionHeading>
         <div className="mt-14 grid gap-4 md:grid-cols-3">
           {paths.map((p, i) => (

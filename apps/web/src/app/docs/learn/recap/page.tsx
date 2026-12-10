@@ -1,0 +1,189 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { CodeBlock } from "@/components/docs/CodeBlock";
+import { A, C, Callout, H3, List, P, Strong, Table } from "@/components/docs/prose";
+import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
+import { Quiz } from "@/components/learn/Quiz";
+import { chapterHref, type ChapterSlug } from "@/lib/learn";
+
+export const metadata: Metadata = { title: "What spidder leaves out · Learn" };
+
+function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
+  return <A href={chapterHref(slug)}>{children}</A>;
+}
+
+export default function Page() {
+  return (
+    <ChapterLayout
+      slug="recap"
+      learn={[
+        "which React tools spidder leaves out on purpose, and why you don't need them",
+        "the course's vocabulary in one place, each word linked to where it was taught",
+        "what spidder can't do yet, so you don't go looking for it",
+        "where to go next",
+      ]}
+    >
+      <Part id="left-out" kind="concept" title="Left out on purpose">
+        <P>
+          If you read React tutorials, you will meet tools this course never mentioned. That is not a gap. Each one exists
+          to work around component functions running again, and in spidder they don&apos;t (<Ch slug="built-once">chapter 2</Ch>).
+        </P>
+
+        <H3>Dependency arrays (<C>useEffect</C>)</H3>
+        <P>
+          In React, you list by hand which values an effect depends on. Forget one and the effect uses stale data; add one
+          too many and it runs too often.
+        </P>
+        <P>
+          spidder reads your code and finds the dependencies itself. That is exactly what a wire is: a link from a value to
+          the one place that reads it (<Ch slug="wires">chapter 4</Ch>). There is nothing to list and nothing to forget.
+        </P>
+
+        <H3>Memoising (<C>useMemo</C>, <C>useCallback</C>, <C>React.memo</C>)</H3>
+        <P>
+          React re-runs a component on every change, so expensive work and new functions get recreated each time. These
+          tools cache them to skip the repeat.
+        </P>
+        <P>
+          A spidder component body runs once. Your lambdas are made once. A computed value like a filtered list is
+          recomputed only when a value it reads changes, and only for the wire that needs it. There is no repeat to skip.
+        </P>
+
+        <H3>The rules of hooks</H3>
+        <P>
+          React requires hooks to be called in the same order on every render: never inside an <C>if</C> or a loop.
+        </P>
+        <P>
+          There is only one &quot;render&quot; in spidder, so order can&apos;t change between runs. You call{" "}
+          <C>state()</C> at the top of the component, and the compiler checks how you use it.
+        </P>
+
+        <Callout kind="note" title="Lifecycle is coming">
+          Running code when a component appears or goes away (a timer, a fetch) isn&apos;t supported yet. When it arrives
+          it will follow the same idea: the compiler works out what it reads, so there will be no dependency list.
+        </Callout>
+      </Part>
+
+      <Part id="words" kind="concept" title="The vocabulary">
+        <P>
+          spidder keeps four React words where they mean the same thing, and adds four of its own for where it works
+          differently.
+        </P>
+        <H3>Words kept from React</H3>
+        <Table
+          head={["Word", "Meaning", "Taught in"]}
+          rows={[
+            [<Strong key="a">component</Strong>, "A function, marked @component, that builds a piece of the page.", <Ch key="b" slug="first-component">Your first component</Ch>],
+            [<Strong key="a">props</Strong>, "The values a component takes as parameters. Live: if the caller's value changes, the prop does too.", <Ch key="b" slug="props">Components and props</Ch>],
+            [<Strong key="a">children</Strong>, "Elements a caller passes in for the component to place.", <Ch key="b" slug="children-callbacks">Children and callbacks</Ch>],
+            [<Strong key="a">key</Strong>, "A stable id on each list row, so the list can keep, move or remove rows.", <Ch key="b" slug="lists">Lists and keys</Ch>],
+          ]}
+        />
+        <H3>spidder&apos;s words</H3>
+        <Table
+          head={["Word", "Meaning", "Taught in"]}
+          rows={[
+            [<Strong key="a">build, not render</Strong>, "A component builds its elements once. It is never run again.", <Ch key="b" slug="built-once">Built once</Ch>],
+            [<Strong key="a">live value</Strong>, "A value that can change after the build: state, a prop, or a list row's item.", <Ch key="b" slug="live-values">Live values and state</Ch>],
+            [<Strong key="a">wire</Strong>, "A compiled link from a live value to one place on the page that shows it.", <Ch key="b" slug="wires">Wires</Ch>],
+            [<Strong key="a">no reruns</Strong>, "When a value changes, only its wires are written. No component body runs again.", <Ch key="b" slug="built-once">Built once</Ch>],
+          ]}
+        />
+        <Definition term="The whole model in one sentence">
+          Components build the page once; live values are linked to the page by wires; a change writes only its wires.
+        </Definition>
+      </Part>
+
+      <Part id="not-yet" kind="concept" title="Not supported yet">
+        <P>
+          spidder is early. Each of these is a compile error today, never a silent miscompile, so you will find out at once
+          if you reach for one.
+        </P>
+        <Table
+          head={["Missing", "What happens today"]}
+          rows={[
+            ["Importing components from another file", "Keep all components of an app in one file."],
+            ["A minified, tree-shaken runtime", "The full runtime (about 5.3 KB gzipped, unminified) ships with every app."],
+            ["A component library", "You build buttons, inputs and dialogs yourself."],
+            [<>Arithmetic beyond <C key="a">+</C></>, <>Other operators are rejected. A negative literal works: <C key="b">n + -1</C>.</>],
+            [<C key="a">enumerate()</C>, <>Rejected. Supported builtins: <C key="b">len</C>, <C key="c">list</C>, <C key="d">reversed</C>, <C key="e">sorted</C>.</>],
+            ["Event objects and form input", <>Handlers take no parameters, so you can&apos;t read what was typed.</>],
+            ["Lifecycle hooks", "No code on mount or unmount yet (see above)."],
+            ["A router", "One page, one app."],
+            ["WebAssembly output", "spidder compiles to JavaScript only."],
+          ]}
+        />
+        <P>For example, this handler is rejected, because it takes an event parameter:</P>
+        <CodeBlock
+          lang="bash"
+          code={`error: an element's event handler takes no parameters yet; use \`lambda: ...\`
+  --> form.py:5:27
+  |
+5 |     return input(on_input=lambda e: set_v(e))`}
+        />
+      </Part>
+
+      <Part id="next" kind="build" title="Where to go next">
+        <List>
+          <li>
+            <A href="/docs">The reference docs</A>: the exact Python subset, every rule and every compiler error.
+          </li>
+          <li>
+            <A href="/#roadmap">The roadmap</A>: what is coming, in order.
+          </li>
+          <li>
+            <A href="/#waitlist">The waitlist</A>: to hear when the next phase ships.
+          </li>
+        </List>
+        <P>
+          Or go back to the <Ch slug="project">habit tracker</Ch> and try the exercises you skipped.
+        </P>
+      </Part>
+
+      <Part id="check" kind="concept" title="Check yourself">
+        <Quiz
+          questions={[
+            {
+              question: "Why does spidder have no dependency arrays?",
+              options: [
+                { text: "Because effects aren't supported at all" },
+                { text: "Because the compiler finds what each piece of the page reads and makes a wire for it", correct: true },
+                { text: "Because every value is re-read on every change" },
+              ],
+              explanation: "A dependency list is a hand-written guess at what code reads. The compiler reads the code instead, so the guess is never needed.",
+            },
+            {
+              question: "Which of these is a live value?",
+              options: [
+                { text: "A string literal in an element" },
+                { text: "A component's prop", correct: true },
+                { text: "A class name written as plain text" },
+              ],
+              explanation: "Live values are state, props and list row items: things that can change after the build. Literals never change.",
+            },
+            {
+              question: "You write `lambda e: set_name(e)` on an input. What happens?",
+              options: [
+                { text: "It compiles, and `e` is the typed text" },
+                { text: "It compiles, but `e` is always empty" },
+                { text: "It is a compile error: handlers take no parameters yet", correct: true },
+              ],
+              explanation: "Event objects and form input aren't supported yet. spidder rejects what it can't compile correctly, rather than guessing.",
+            },
+          ]}
+        />
+      </Part>
+
+      <Part id="recap" kind="concept" title="Recap">
+        <Recap
+          points={[
+            <>Dependency arrays, memoising and the rules of hooks exist because React re-runs components. spidder doesn&apos;t, so it doesn&apos;t need them.</>,
+            <>Four React words kept (component, props, children, key), four of spidder&apos;s own (build not render, live value, wire, no reruns).</>,
+            <>What isn&apos;t supported is a compile error, never a silent surprise.</>,
+            <>You now know the whole model. The rest is practice.</>,
+          ]}
+        />
+      </Part>
+    </ChapterLayout>
+  );
+}

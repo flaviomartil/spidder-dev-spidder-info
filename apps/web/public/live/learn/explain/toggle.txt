@@ -1,0 +1,13 @@
+toggle.py
+
+Faq (line 5)
+  is_open  state, line 6
+    → text in <button>                         line 12
+    → whether <div> or <p> shows               line 17
+  reads  state, line 7
+    → text in <p>                              line 19  (while <div> shows)
+    → whether <span> or nothing shows          line 25
+
+1 component · 2 live values · 4 wires
+8 elements and 4 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

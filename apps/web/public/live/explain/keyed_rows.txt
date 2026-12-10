@@ -1,0 +1,14 @@
+keyed_rows.py
+
+KeyedRows (line 5)
+  rows  state, line 6
+    → whether <button> or nothing shows        line 14
+    → whether <span> or <ul> shows             line 52
+    → which rows the list in <ul> has          line 54  (while <ul> shows)
+  n  row item of the list in <ul>, line 54
+    → text in <span>                           line 57  (while <ul> shows, in each row)
+    → text in <span>                           line 57  (while <ul> shows, in each row)
+
+1 component · 2 live values · 5 wires
+13 elements and 7 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

@@ -1,0 +1,5 @@
+error: `Badge()` is missing the argument `label`
+  --> missing_prop.py:11:12
+   |
+11 |     return Badge(tone="green")
+   |            ^

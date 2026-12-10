@@ -90,7 +90,17 @@ export default async function DocsPage() {
               Everything spidder does today: what it is, how to compile your first component, a guide to each feature,
               and a reference for every rule the compiler enforces.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-2.5 text-[12.5px]">
+            <Link
+              href="/docs/learn"
+              className="mt-7 flex items-center justify-between gap-4 rounded-xl border border-venom/30 bg-venom/[0.06] px-4 py-3 text-[14px] text-silk-2 transition-colors hover:border-venom/60"
+            >
+              <span>
+                <span className="font-medium text-silk">New to spidder?</span> The tutorial teaches every concept step
+                by step, with live examples.
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-venom-bright" />
+            </Link>
+            <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.1.0</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 2</span>
@@ -248,15 +258,16 @@ def Counter():
                 <CodeBlock
                   lang="bash"
                   title="Terminal"
-                  code={`# Compile a component. Writes dist/counter.js and dist/runtime.js
-cargo run --bin spidderc -- examples/counter.py --out-dir dist
+                  code={`# While you work: serve it, recompile on save, reload the browser
+cargo run --bin spidderc -- dev examples/counter.py     # http://127.0.0.1:8000/
 
-# Serve the folder, then open http://localhost:8000
-python3 -m http.server -d dist`}
+# To ship: compile to dist/counter.js and dist/runtime.js
+cargo run --bin spidderc -- examples/counter.py --out-dir dist`}
                 />
                 <P>
-                  The output is an ES module that exports each component as a function. Put one on the page with the
-                  runtime&apos;s <C>mount</C>:
+                  <C>spidderc dev</C> shows a compile error in the page, with its Python line, until you fix it. A
+                  compiled file is an ES module that exports each component as a function. To use one in your own
+                  page, put it there with the runtime&apos;s <C>mount</C>:
                 </P>
                 <CodeBlock
                   lang="tsx"
@@ -282,7 +293,8 @@ python3 -m http.server -d dist`}
               <DocSection id="tutorials" title="Tutorial: your first component">
                 <P>
                   Build a counter with an increment and a reset button, compile it, and read exactly what spidder
-                  generates. About five minutes.
+                  generates. About five minutes. For the full course, with every concept explained in depth, start{" "}
+                  <A href="/docs/learn">the tutorial</A>.
                 </P>
 
                 <Step n={1} title="Write the component">
@@ -833,7 +845,26 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
               </DocSection>
 
               <DocSection id="cli" title="CLI: spidderc">
-                <CodeBlock lang="bash" title="Usage" code={`spidderc <component.py> [--out-dir DIR]`} />
+                <CodeBlock
+                  lang="bash"
+                  title="Usage"
+                  code={`spidderc <component.py> [--out-dir DIR]                 # compile
+spidderc dev <component.py> [--port N] [--component NAME]  # serve with live reload
+spidderc explain <component.py>                         # show what each value updates`}
+                />
+                <H3>spidderc dev</H3>
+                <P>
+                  Serves one file as a page at <C>http://127.0.0.1:8000/</C> and mounts its last component, or the one
+                  named by <C>--component</C>. Saving the file recompiles it and reloads the tab. A compile error
+                  replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
+                  state is not kept across saves.
+                </P>
+                <H3>spidderc explain</H3>
+                <P>
+                  Prints every live value in the file and the wires it writes, with line numbers. The tutorial&apos;s{" "}
+                  <A href="/docs/learn/wires">Wires chapter</A> shows how to read it.
+                </P>
+                <H3>Compiling</H3>
                 <Table
                   head={["Argument", "Meaning"]}
                   rows={[
