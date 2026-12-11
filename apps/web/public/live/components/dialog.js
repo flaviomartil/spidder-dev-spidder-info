@@ -34,7 +34,7 @@ export function DialogDemo() {
         return __frag10;
       }, gap: () => "sm", horizontal: () => true, justify: () => "end" });
       return __c9;
-    }, description: () => "Its 12 tasks go with it. This cannot be undone.", size: () => "sm" });
+    }, description: () => "Its 12 tasks go with it. This cannot be undone.", size: () => "sm", icon: () => "trash", tone: () => "danger" });
     return __c8;
   }, null);
   __el1.appendChild(__show7);

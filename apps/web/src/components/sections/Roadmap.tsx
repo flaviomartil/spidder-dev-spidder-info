@@ -68,7 +68,7 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   {
     phase: "Phase 10",
     title: "Dialog, Menu and Table",
-    body: "A modal Dialog that keeps focus and gives it back, a Menu you can drive from the keyboard, and a Table that sorts as Python's sorted does. Plus 24 icons and a new look for the whole library. Apps that don't use the library are unchanged, to the byte. Ships in 0.4.0.",
+    body: "A modal Dialog that keeps focus and gives it back, a Menu you can drive from the keyboard, and a Table that sorts as Python's sorted does. Plus Avatar, Progress, Skeleton, 24 icons, and a redesign of the whole library with motion that has a purpose. Apps that don't use the library are unchanged, to the byte. Ships in 0.4.0.",
     status: "done",
   },
   {

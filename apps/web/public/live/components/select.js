@@ -11,7 +11,7 @@ export function SelectDemo() {
   const __c2 = Select({ value: () => size.get(), options: () => ["Small", "Medium", "Large"], on_change: set_size, label: () => "Size" });
   __el1.appendChild(__c2);
   const __el3 = document.createElement("p");
-  __el3.className = "text-sm text-slate-500";
+  __el3.className = "text-sm text-zinc-500";
   const __txt4 = document.createTextNode("");
   __rt.effect(() => { __txt4.data = ("You picked " + __rt.str(size.get()) + "."); });
   __el3.appendChild(__txt4);

@@ -3,7 +3,11 @@ import * as __rt from "../runtime.js";
 
 export const ICONS = ({"check": "M5 12.5l4.5 4.5L19 7.5", "x": "M6 6l12 12M18 6L6 18", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "chevron-down": "M6 9l6 6 6-6", "chevron-up": "M6 15l6-6 6 6", "chevron-right": "M9 6l6 6-6 6", "chevron-left": "M15 6l-6 6 6 6", "chevrons-up-down": "M8 9l4-4 4 4M8 15l4 4 4-4", "arrow-right": "M5 12h14M13 6l6 6-6 6", "info": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01", "success": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5", "warning": "M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01", "error": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5", "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", "mail": "M4 6h16v12H4zM4 7l8 6 8-6", "user": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0", "settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8", "edit": "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4", "copy": "M9 9h11v11H9zM5 15H4V4h11v1", "trash": "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", "download": "M12 4v11M7 10l5 5 5-5M5 20h14", "more": "M5 12h.01M12 12h.01M19 12h.01", "calendar": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
 
-export const ACCENT_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
+export const ACCENT_RING = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-indigo-500/60";
+
+export const SURFACE = "bg-white ring-1 ring-zinc-950/[0.07] shadow-[0_1px_2px_rgb(24_24_27/0.04),0_8px_24px_-8px_rgb(24_24_27/0.08)]";
+
+export const AVATAR_TONES = ["bg-linear-to-br from-indigo-400 to-violet-500", "bg-linear-to-br from-emerald-400 to-teal-500", "bg-linear-to-br from-amber-400 to-orange-500", "bg-linear-to-br from-sky-400 to-blue-500", "bg-linear-to-br from-rose-400 to-pink-500", "bg-linear-to-br from-fuchsia-400 to-purple-500"];
 
 export function Icon(__props = {}) {
   const name = __props.name;
@@ -27,39 +31,111 @@ export function Icon(__props = {}) {
 export function Spinner(__props = {}) {
   const label = __props.label ?? (() => "Loading");
   const size = __props.size ?? (() => "md");
+  const variant = __props.variant ?? (() => "ring");
 
   const __el1 = document.createElement("div");
   __el1.className = "inline-flex items-center gap-2.5 text-sm text-zinc-500";
   __el1.setAttribute("role", "status");
   __rt.effect(() => __rt.attr(__el1, "aria-label", (label() ? label() : "Loading")));
-  const __el2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  __rt.effect(() => __rt.attr(__el2, "class", ("animate-spin text-indigo-600 " + __rt.str(((size() === "sm") ? "size-3.5" : ((size() === "lg") ? "size-6" : "size-4"))))));
-  __el2.setAttribute("viewBox", "0 0 24 24");
-  __el2.setAttribute("fill", "none");
-  __el2.setAttribute("aria-hidden", "true");
-  const __el3 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-  __el3.setAttribute("class", "opacity-20");
-  __el3.setAttribute("cx", "12");
-  __el3.setAttribute("cy", "12");
-  __el3.setAttribute("r", "9");
-  __el3.setAttribute("stroke", "currentColor");
-  __el3.setAttribute("stroke-width", "3");
-  __el2.appendChild(__el3);
-  const __el4 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  __el4.setAttribute("d", "M21 12a9 9 0 0 0-9-9");
-  __el4.setAttribute("stroke", "currentColor");
-  __el4.setAttribute("stroke-width", "3");
-  __el4.setAttribute("stroke-linecap", "round");
-  __el2.appendChild(__el4);
-  __el1.appendChild(__el2);
-  const __show5 = __rt.when(() => label(), () => {
-    const __el6 = document.createElement("span");
-    const __txt7 = document.createTextNode("");
-    __rt.effect(() => { __txt7.data = __rt.str(label()); });
-    __el6.appendChild(__txt7);
+  const __show2 = __rt.when(() => (variant() === "dots"), () => {
+    const __el3 = document.createElement("span");
+    __rt.effect(() => __rt.attr(__el3, "class", ("inline-flex items-center " + __rt.str(((size() === "sm") ? "h-3.5 gap-0.5" : ((size() === "lg") ? "h-6 gap-1.5" : "h-4 gap-1"))))));
+    __el3.setAttribute("aria-hidden", "true");
+    const __list4 = __rt.each(() => ["[animation-delay:-0.32s]", "[animation-delay:-0.16s]", "[animation-delay:0s]"], (delay) => delay, (delay) => {
+      const __el5 = document.createElement("span");
+      __rt.effect(() => __rt.attr(__el5, "class", ("rounded-full bg-linear-to-br from-indigo-500 to-violet-500 animate-spidder-dots motion-reduce:animate-pulse " + __rt.str(delay.get()) + __rt.str(((size() === "sm") ? " size-1" : ((size() === "lg") ? " size-2.5" : " size-1.5"))))));
+      return __el5;
+    });
+    __el3.appendChild(__list4);
+    return __el3;
+  }, () => {
+    const __el6 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    __rt.effect(() => __rt.attr(__el6, "class", ("animate-spin text-indigo-500 motion-reduce:animate-[spin_3s_linear_infinite] " + __rt.str(((size() === "sm") ? "size-3.5" : ((size() === "lg") ? "size-6" : "size-4"))))));
+    __el6.setAttribute("viewBox", "0 0 24 24");
+    __el6.setAttribute("fill", "none");
+    __el6.setAttribute("aria-hidden", "true");
+    const __el7 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    __el7.setAttribute("class", "opacity-15");
+    __el7.setAttribute("cx", "12");
+    __el7.setAttribute("cy", "12");
+    __el7.setAttribute("r", "9");
+    __el7.setAttribute("stroke", "currentColor");
+    __el7.setAttribute("stroke-width", "3");
+    __el6.appendChild(__el7);
+    const __el8 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    __el8.setAttribute("d", "M21 12a9 9 0 0 0-9-9");
+    __el8.setAttribute("stroke", "currentColor");
+    __el8.setAttribute("stroke-width", "3");
+    __el8.setAttribute("stroke-linecap", "round");
+    __el6.appendChild(__el8);
     return __el6;
+  });
+  __el1.appendChild(__show2);
+  const __show9 = __rt.when(() => label(), () => {
+    const __el10 = document.createElement("span");
+    const __txt11 = document.createTextNode("");
+    __rt.effect(() => { __txt11.data = __rt.str(label()); });
+    __el10.appendChild(__txt11);
+    return __el10;
   }, null);
-  __el1.appendChild(__show5);
+  __el1.appendChild(__show9);
+  return __el1;
+}
+
+export function Skeleton(__props = {}) {
+  const width = __props.width ?? (() => "100%");
+  const height = __props.height ?? (() => "1rem");
+  const round = __props.round ?? (() => false);
+
+  const __el1 = document.createElement("span");
+  __rt.effect(() => __rt.attr(__el1, "class", ("block bg-[linear-gradient(90deg,var(--color-zinc-100)_0%,var(--color-zinc-200)_50%,var(--color-zinc-100)_100%)] bg-size-[200%_100%] animate-spidder-shimmer motion-reduce:animate-none " + __rt.str((round() ? "rounded-full" : "rounded-md")))));
+  __el1.setAttribute("aria-hidden", "true");
+  __rt.effect(() => __rt.attr(__el1, "style", ("width: " + __rt.str(width()) + "; height: " + __rt.str(height()))));
+  return __el1;
+}
+
+export function Progress(__props = {}) {
+  const value = __props.value;
+  const label = __props.label ?? (() => "");
+  const tone = __props.tone ?? (() => "accent");
+
+  const shown = __rt.computed(() => __rt.pyMin(__rt.pyMax(value(), 0), 100));
+
+  const __el1 = document.createElement("div");
+  __el1.className = "flex w-full flex-col gap-2";
+  const __show2 = __rt.when(() => label(), () => {
+    const __el3 = document.createElement("div");
+    __el3.className = "flex items-center justify-between text-sm";
+    const __el4 = document.createElement("span");
+    __el4.className = "font-medium text-zinc-800";
+    const __txt5 = document.createTextNode("");
+    __rt.effect(() => { __txt5.data = __rt.str(label()); });
+    __el4.appendChild(__txt5);
+    __el3.appendChild(__el4);
+    const __el6 = document.createElement("span");
+    __el6.className = "text-zinc-500 tabular-nums";
+    const __txt7 = document.createTextNode("");
+    __rt.effect(() => { __txt7.data = (__rt.str(__rt.pyRound(shown.get())) + "%"); });
+    __el6.appendChild(__txt7);
+    __el3.appendChild(__el6);
+    return __el3;
+  }, null);
+  __el1.appendChild(__show2);
+  const __el8 = document.createElement("div");
+  __el8.className = "relative h-2 w-full overflow-hidden rounded-full bg-zinc-950/[0.06] inset-shadow-[0_1px_2px_rgb(24_24_27/0.08)]";
+  __el8.setAttribute("role", "progressbar");
+  __rt.effect(() => __rt.attr(__el8, "aria-label", (label() ? label() : "Progress")));
+  __el8.setAttribute("aria-valuemin", "0");
+  __el8.setAttribute("aria-valuemax", "100");
+  __rt.effect(() => __rt.attr(__el8, "aria-valuenow", __rt.str(__rt.pyRound(shown.get()))));
+  const __el9 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el9, "class", ("relative h-full overflow-hidden rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none " + __rt.str(((tone() === "green") ? "bg-linear-to-r from-emerald-400 to-teal-500" : "bg-linear-to-r from-indigo-500 to-violet-500")))));
+  __rt.effect(() => __rt.attr(__el9, "style", ("width: " + __rt.str(shown.get()) + "%")));
+  const __el10 = document.createElement("span");
+  __el10.className = "absolute inset-0 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.4),transparent)] bg-size-[200%_100%] animate-spidder-shimmer motion-reduce:hidden";
+  __el9.appendChild(__el10);
+  __el8.appendChild(__el9);
+  __el1.appendChild(__el8);
   return __el1;
 }
 
@@ -75,7 +151,7 @@ export function Button(__props = {}) {
   const end_icon = __props.end_icon ?? (() => "");
 
   const __el1 = document.createElement("button");
-  __rt.effect(() => __rt.attr(__el1, "class", ("relative inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition duration-150 ease-out select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 " + __rt.str(ACCENT_RING) + " " + __rt.str(((size() === "sm") ? "h-8 px-3 text-xs " : ((size() === "lg") ? "h-11 px-5 text-base " : "h-9 px-4 text-sm "))) + __rt.str(((variant() === "secondary") ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-950/10 hover:bg-zinc-50 hover:ring-zinc-950/15" : ((variant() === "soft") ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100" : ((variant() === "ghost") ? "text-zinc-700 hover:bg-zinc-950/5 hover:text-zinc-950" : ((variant() === "danger") ? "bg-linear-to-b from-red-500 to-red-600 text-white shadow-sm shadow-red-950/20 inset-ring inset-ring-white/15 hover:from-red-500 hover:to-red-500" : "bg-linear-to-b from-indigo-500 to-indigo-600 text-white shadow-sm shadow-indigo-950/25 inset-ring inset-ring-white/15 hover:from-indigo-500 hover:to-indigo-500"))))))));
+  __rt.effect(() => __rt.attr(__el1, "class", ("group/button relative isolate inline-flex w-fit shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden font-medium whitespace-nowrap transition duration-150 ease-out select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0 " + __rt.str(ACCENT_RING) + " " + __rt.str(((size() === "sm") ? "h-8 rounded-lg px-3 text-xs " : ((size() === "lg") ? "h-11 rounded-xl px-5 text-base " : "h-9 rounded-lg px-3.5 text-sm "))) + __rt.str(((variant() === "secondary") ? "bg-white text-zinc-800 ring-1 ring-zinc-950/10 shadow-[0_1px_2px_rgb(24_24_27/0.06)] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/15" : ((variant() === "soft") ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/10 hover:bg-indigo-100/80" : ((variant() === "ghost") ? "text-zinc-600 hover:bg-zinc-950/5 hover:text-zinc-950" : ((variant() === "beam") ? "border border-transparent font-semibold text-zinc-900 animate-spidder-beam [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_55%,var(--color-indigo-500)_75%,var(--color-fuchsia-500)_88%,var(--color-zinc-200)_100%)_border-box] shadow-[0_1px_2px_rgb(24_24_27/0.06),0_6px_20px_-8px_rgb(139_92_246/0.5)] hover:text-indigo-700 motion-reduce:animate-none" : ((variant() === "danger") ? ("bg-linear-to-b from-red-500 to-red-600 text-white ring-1 ring-red-700/70 inset-shadow-[0_1px_0_rgb(255_255_255/0.22)] shadow-[0_1px_2px_rgb(127_29_29/0.25),0_6px_16px_-6px_rgb(220_38_38/0.55)] hover:from-red-500 hover:to-red-500 " + "before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden") : "bg-linear-to-b from-indigo-500 to-violet-600 text-white ring-1 ring-indigo-700/60 inset-shadow-[0_1px_0_rgb(255_255_255/0.25)] shadow-[0_1px_2px_rgb(49_46_129/0.3),0_6px_16px_-6px_rgb(99_102_241/0.6)] hover:shadow-[0_1px_2px_rgb(49_46_129/0.3),0_8px_22px_-6px_rgb(124_58_237/0.65)] before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden")))))))));
   __rt.effect(() => __rt.attr(__el1, "type", type()));
   __rt.effect(() => __rt.attr(__el1, "disabled", (disabled() || loading())));
   __rt.effect(() => __rt.attr(__el1, "aria-busy", (loading() ? "true" : null)));
@@ -98,7 +174,7 @@ export function Button(__props = {}) {
   __el1.appendChild(__el6);
   const __show8 = __rt.when(() => end_icon(), () => {
     const __el9 = document.createElement("span");
-    __el9.className = "-mr-1 opacity-60";
+    __el9.className = "-mr-1 opacity-60 transition-transform duration-150 group-hover/button:translate-x-0.5";
     const __c10 = Icon({ name: () => end_icon(), size: () => "sm" });
     __el9.appendChild(__c10);
     return __el9;
@@ -113,18 +189,46 @@ export function Badge(__props = {}) {
   const dot = __props.dot ?? (() => false);
 
   const __el1 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el1, "class", ("inline-flex w-fit items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset " + __rt.str(((tone() === "green") ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : ((tone() === "amber") ? "bg-amber-50 text-amber-800 ring-amber-600/25" : ((tone() === "red") ? "bg-red-50 text-red-700 ring-red-600/20" : ((tone() === "blue") ? "bg-sky-50 text-sky-700 ring-sky-600/20" : ((tone() === "indigo") ? "bg-indigo-50 text-indigo-700 ring-indigo-600/20" : "bg-zinc-50 text-zinc-700 ring-zinc-500/20")))))))));
+  __rt.effect(() => __rt.attr(__el1, "class", ("inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset " + __rt.str(((tone() === "green") ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : ((tone() === "amber") ? "bg-amber-50 text-amber-800 ring-amber-600/25" : ((tone() === "red") ? "bg-red-50 text-red-700 ring-red-600/20" : ((tone() === "blue") ? "bg-sky-50 text-sky-700 ring-sky-600/20" : ((tone() === "indigo") ? "bg-indigo-50 text-indigo-700 ring-indigo-600/20" : "bg-zinc-50 text-zinc-700 ring-zinc-500/20")))))))));
   const __show2 = __rt.when(() => dot(), () => {
     const __el3 = document.createElement("span");
-    __rt.effect(() => __rt.attr(__el3, "class", ("size-1.5 rounded-full " + __rt.str(((tone() === "green") ? "bg-emerald-500" : ((tone() === "amber") ? "bg-amber-500" : ((tone() === "red") ? "bg-red-500" : ((tone() === "blue") ? "bg-sky-500" : ((tone() === "indigo") ? "bg-indigo-500" : "bg-zinc-400")))))))));
+    __el3.className = "relative flex size-1.5";
+    const __show4 = __rt.when(() => (tone() === "green"), () => {
+      const __el5 = document.createElement("span");
+      __el5.className = "absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden";
+      return __el5;
+    }, null);
+    __el3.appendChild(__show4);
+    const __el6 = document.createElement("span");
+    __rt.effect(() => __rt.attr(__el6, "class", ("relative inline-flex size-1.5 rounded-full " + __rt.str(((tone() === "green") ? "bg-emerald-500" : ((tone() === "amber") ? "bg-amber-500" : ((tone() === "red") ? "bg-red-500" : ((tone() === "blue") ? "bg-sky-500" : ((tone() === "indigo") ? "bg-indigo-500" : "bg-zinc-400")))))))));
+    __el3.appendChild(__el6);
     return __el3;
   }, null);
   __el1.appendChild(__show2);
-  const __el4 = document.createElement("span");
-  const __txt5 = document.createTextNode("");
-  __rt.effect(() => { __txt5.data = __rt.str(label()); });
-  __el4.appendChild(__txt5);
-  __el1.appendChild(__el4);
+  const __el7 = document.createElement("span");
+  const __txt8 = document.createTextNode("");
+  __rt.effect(() => { __txt8.data = __rt.str(label()); });
+  __el7.appendChild(__txt8);
+  __el1.appendChild(__el7);
+  return __el1;
+}
+
+export function Avatar(__props = {}) {
+  const name = __props.name;
+  const size = __props.size ?? (() => "md");
+
+  const initials = __rt.computed(() => __rt.pyUpper(__rt.pyJoin("", __rt.pySlice(__rt.pySplit(name()).map((part) => part.at(0)), null, 2, null))));
+  const letters = __rt.computed(() => "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  const tone = __rt.computed(() => __rt.pyMod((__rt.pyFind(letters.get(), __rt.pySlice(initials.get(), null, 1, null)) + __rt.pyFind(letters.get(), __rt.pySlice(initials.get(), -1, null, null)) + __rt.len(name())), 6));
+
+  const __el1 = document.createElement("span");
+  __rt.effect(() => __rt.attr(__el1, "class", ("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white shadow-[0_1px_2px_rgb(24_24_27/0.15)] " + __rt.str(((size() === "sm") ? "size-7 text-[11px] " : ((size() === "lg") ? "size-12 text-base " : "size-9 text-sm "))) + __rt.str(__rt.pyAt(AVATAR_TONES, tone.get())))));
+  __el1.setAttribute("role", "img");
+  __rt.effect(() => __rt.attr(__el1, "aria-label", name()));
+  __rt.effect(() => __rt.attr(__el1, "title", name()));
+  const __txt2 = document.createTextNode("");
+  __rt.effect(() => { __txt2.data = __rt.str(initials.get()); });
+  __el1.appendChild(__txt2);
   return __el1;
 }
 
@@ -132,32 +236,45 @@ export function Card(__props = {}) {
   const title = __props.title ?? (() => "");
   const children = __props.children ?? null;
   const description = __props.description ?? (() => "");
+  const icon = __props.icon ?? (() => "");
+  const highlight = __props.highlight ?? (() => false);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm shadow-zinc-950/5 ring-1 ring-zinc-950/5";
+  __rt.effect(() => __rt.attr(__el1, "class", ("flex flex-col gap-6 rounded-2xl p-6 " + __rt.str((highlight() ? "border border-transparent animate-spidder-beam motion-reduce:animate-none [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_50%,var(--color-indigo-500)_72%,var(--color-fuchsia-500)_86%,var(--color-zinc-200)_100%)_border-box] shadow-[0_1px_2px_rgb(24_24_27/0.04),0_16px_40px_-16px_rgb(139_92_246/0.45)]" : SURFACE)))));
   const __show2 = __rt.when(() => title(), () => {
     const __el3 = document.createElement("div");
-    __el3.className = "flex flex-col gap-1";
-    const __el4 = document.createElement("h3");
-    __el4.className = "text-base font-semibold tracking-tight text-zinc-950";
-    const __txt5 = document.createTextNode("");
-    __rt.effect(() => { __txt5.data = __rt.str(title()); });
-    __el4.appendChild(__txt5);
-    __el3.appendChild(__el4);
-    const __show6 = __rt.when(() => description(), () => {
-      const __el7 = document.createElement("p");
-      __el7.className = "text-sm text-zinc-500";
-      const __txt8 = document.createTextNode("");
-      __rt.effect(() => { __txt8.data = __rt.str(description()); });
-      __el7.appendChild(__txt8);
-      return __el7;
+    __el3.className = "flex items-start gap-3.5";
+    const __show4 = __rt.when(() => icon(), () => {
+      const __el5 = document.createElement("span");
+      __el5.className = "flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-b from-indigo-50 to-violet-100/70 text-indigo-600 ring-1 ring-inset ring-indigo-600/10";
+      const __c6 = Icon({ name: () => icon(), size: () => "lg" });
+      __el5.appendChild(__c6);
+      return __el5;
     }, null);
-    __el3.appendChild(__show6);
+    __el3.appendChild(__show4);
+    const __el7 = document.createElement("div");
+    __el7.className = "flex flex-col gap-1";
+    const __el8 = document.createElement("h3");
+    __el8.className = "text-base font-semibold tracking-tight text-zinc-950";
+    const __txt9 = document.createTextNode("");
+    __rt.effect(() => { __txt9.data = __rt.str(title()); });
+    __el8.appendChild(__txt9);
+    __el7.appendChild(__el8);
+    const __show10 = __rt.when(() => description(), () => {
+      const __el11 = document.createElement("p");
+      __el11.className = "text-sm text-zinc-500";
+      const __txt12 = document.createTextNode("");
+      __rt.effect(() => { __txt12.data = __rt.str(description()); });
+      __el11.appendChild(__txt12);
+      return __el11;
+    }, null);
+    __el7.appendChild(__show10);
+    __el3.appendChild(__el7);
     return __el3;
   }, null);
   __el1.appendChild(__show2);
-  const __slot9 = children ? children() : document.createDocumentFragment();
-  __el1.appendChild(__slot9);
+  const __slot13 = children ? children() : document.createDocumentFragment();
+  __el1.appendChild(__slot13);
   return __el1;
 }
 
@@ -185,10 +302,10 @@ export function TextField(__props = {}) {
   const icon = __props.icon ?? (() => "");
 
   const __el1 = document.createElement("label");
-  __el1.className = "flex flex-col gap-1.5";
+  __el1.className = "group/field flex flex-col gap-1.5";
   const __show2 = __rt.when(() => label(), () => {
     const __el3 = document.createElement("span");
-    __el3.className = "text-sm font-medium text-zinc-900";
+    __el3.className = "text-sm font-medium text-zinc-800";
     const __txt4 = document.createTextNode("");
     __rt.effect(() => { __txt4.data = __rt.str(label()); });
     __el3.appendChild(__txt4);
@@ -199,14 +316,14 @@ export function TextField(__props = {}) {
   __el5.className = "relative flex items-center";
   const __show6 = __rt.when(() => icon(), () => {
     const __el7 = document.createElement("span");
-    __el7.className = "pointer-events-none absolute left-3 text-zinc-400";
+    __rt.effect(() => __rt.attr(__el7, "class", ("pointer-events-none absolute left-3 transition-colors duration-150 " + __rt.str((error() ? "text-red-400" : "text-zinc-400 group-focus-within/field:text-indigo-500")))));
     const __c8 = Icon({ name: () => icon() });
     __el7.appendChild(__c8);
     return __el7;
   }, null);
   __el5.appendChild(__show6);
   const __el9 = document.createElement("input");
-  __rt.effect(() => __rt.attr(__el9, "class", ("h-9 w-full rounded-lg bg-white px-3 text-sm text-zinc-950 shadow-xs ring-1 ring-inset transition duration-150 placeholder:text-zinc-400 focus:outline-none focus:ring-2 " + __rt.str((icon() ? "pl-9 " : "")) + __rt.str((error() ? "ring-red-400 focus:ring-red-500" : "ring-zinc-950/10 hover:ring-zinc-950/20 focus:ring-indigo-500")))));
+  __rt.effect(() => __rt.attr(__el9, "class", ("h-10 w-full rounded-lg bg-white px-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset transition duration-150 placeholder:text-zinc-400 focus:outline-4 focus:outline-offset-0 " + __rt.str((icon() ? "pl-9.5 " : "")) + __rt.str((error() ? "ring-red-300 focus:ring-red-500 focus:outline-red-500/15" : "ring-zinc-950/12 hover:ring-zinc-950/20 focus:ring-indigo-500 focus:outline-indigo-500/15")))));
   __rt.effect(() => __rt.attr(__el9, "type", type()));
   __rt.effect(() => __rt.attr(__el9, "value", value()));
   __rt.effect(() => __rt.attr(__el9, "placeholder", placeholder()));
@@ -217,7 +334,7 @@ export function TextField(__props = {}) {
   __el1.appendChild(__el5);
   const __show10 = __rt.when(() => error(), () => {
     const __el11 = document.createElement("span");
-    __el11.className = "flex items-center gap-1.5 text-xs text-red-600";
+    __el11.className = "flex items-center gap-1.5 text-xs font-medium text-red-600";
     const __c12 = Icon({ name: () => "error", size: () => "sm" });
     __el11.appendChild(__c12);
     const __el13 = document.createElement("span");
@@ -257,9 +374,9 @@ export function Checkbox(__props = {}) {
   __el2.addEventListener("change", (__e) => { if (on_change) on_change(__rt.value(__e)); });
   __el1.appendChild(__el2);
   const __el3 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el3, "class", ("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[5px] shadow-xs ring-1 transition duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500 " + __rt.str((checked() ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-transparent ring-zinc-950/20 group-hover:ring-zinc-950/35")))));
+  __rt.effect(() => __rt.attr(__el3, "class", ("mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition duration-150 group-active:scale-90 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500/60 motion-reduce:transition-none " + __rt.str((checked() ? "bg-linear-to-b from-indigo-500 to-violet-600 text-white ring-1 ring-indigo-700/60 inset-shadow-[0_1px_0_rgb(255_255_255/0.25)] shadow-[0_1px_3px_rgb(99_102_241/0.4)]" : "bg-white text-transparent ring-1 ring-zinc-950/15 shadow-[0_1px_2px_rgb(24_24_27/0.05)] group-hover:ring-indigo-500/50")))));
   const __el4 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el4, "class", ("transition duration-150 " + __rt.str((checked() ? "scale-100 opacity-100" : "scale-50 opacity-0")))));
+  __rt.effect(() => __rt.attr(__el4, "class", ("transition duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] " + __rt.str((checked() ? "scale-100 rotate-0 opacity-100" : "scale-0 -rotate-45 opacity-0")))));
   const __c5 = Icon({ name: () => "check", size: () => "sm" });
   __el4.appendChild(__c5);
   __el3.appendChild(__el4);
@@ -294,14 +411,14 @@ export function Switch(__props = {}) {
   const __el1 = document.createElement("div");
   __el1.className = "flex w-fit items-start gap-3";
   const __el2 = document.createElement("button");
-  __rt.effect(() => __rt.attr(__el2, "class", ("relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 inset-ring transition-colors duration-200 ease-out " + __rt.str(ACCENT_RING) + " " + __rt.str((checked() ? "bg-indigo-600 inset-ring-indigo-700/30" : "bg-zinc-200 inset-ring-zinc-950/5 hover:bg-zinc-300")))));
+  __rt.effect(() => __rt.attr(__el2, "class", ("group/switch relative mt-px inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none " + __rt.str(ACCENT_RING) + " " + __rt.str((checked() ? "bg-linear-to-r from-indigo-500 to-violet-600 inset-shadow-[0_1px_2px_rgb(0_0_0/0.2)] justify-end" : "bg-zinc-200 inset-shadow-[0_1px_2px_rgb(0_0_0/0.1)] hover:bg-zinc-300 justify-start")))));
   __el2.setAttribute("type", "button");
   __el2.setAttribute("role", "switch");
   __rt.effect(() => __rt.attr(__el2, "aria-checked", (checked() ? "true" : "false")));
   __rt.effect(() => __rt.attr(__el2, "aria-label", label()));
   __el2.addEventListener("click", () => on_change((!checked())));
   const __el3 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el3, "class", ("size-4 rounded-full bg-white shadow-sm ring-1 ring-zinc-950/5 transition-transform duration-200 ease-out " + __rt.str((checked() ? "translate-x-4" : "translate-x-0")))));
+  __el3.className = "h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25),0_1px_1px_rgb(0_0_0/0.06)] transition-all duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-active/switch:w-6 motion-reduce:transition-none";
   __el2.appendChild(__el3);
   __el1.appendChild(__el2);
   const __show4 = __rt.when(() => label(), () => {
@@ -336,10 +453,10 @@ export function Select(__props = {}) {
   const label = __props.label ?? (() => "");
 
   const __el1 = document.createElement("label");
-  __el1.className = "flex flex-col gap-1.5";
+  __el1.className = "group/field flex flex-col gap-1.5";
   const __show2 = __rt.when(() => label(), () => {
     const __el3 = document.createElement("span");
-    __el3.className = "text-sm font-medium text-zinc-900";
+    __el3.className = "text-sm font-medium text-zinc-800";
     const __txt4 = document.createTextNode("");
     __rt.effect(() => { __txt4.data = __rt.str(label()); });
     __el3.appendChild(__txt4);
@@ -349,7 +466,7 @@ export function Select(__props = {}) {
   const __el5 = document.createElement("div");
   __el5.className = "relative flex items-center";
   const __el6 = document.createElement("select");
-  __el6.className = "h-9 w-full cursor-pointer appearance-none rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-950 shadow-xs ring-1 ring-inset ring-zinc-950/10 transition duration-150 hover:ring-zinc-950/20 focus:outline-none focus:ring-2 focus:ring-indigo-500";
+  __el6.className = "h-10 w-full cursor-pointer appearance-none rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset ring-zinc-950/12 transition duration-150 hover:ring-zinc-950/20 focus:outline-4 focus:outline-offset-0 focus:outline-indigo-500/15 focus:ring-indigo-500";
   __rt.effect(() => __rt.attr(__el6, "aria-label", label()));
   __el6.addEventListener("change", (__e) => { if (on_change) on_change(__rt.value(__e)); });
   const __list7 = __rt.each(() => options(), (choice) => choice, (choice) => {
@@ -364,7 +481,7 @@ export function Select(__props = {}) {
   __rt.effect(() => __rt.attr(__el6, "value", value()));
   __el5.appendChild(__el6);
   const __el10 = document.createElement("span");
-  __el10.className = "pointer-events-none absolute right-2.5 text-zinc-400";
+  __el10.className = "pointer-events-none absolute right-2.5 text-zinc-400 transition-colors group-focus-within/field:text-indigo-500";
   const __c11 = Icon({ name: () => "chevrons-up-down" });
   __el10.appendChild(__c11);
   __el5.appendChild(__el10);
@@ -379,11 +496,11 @@ export function Tabs(__props = {}) {
   const variant = __props.variant ?? (() => "pills");
 
   const __el1 = document.createElement("div");
-  __rt.effect(() => __rt.attr(__el1, "class", ((variant() === "underline") ? "flex gap-6 border-b border-zinc-950/10" : "inline-flex w-fit gap-1 rounded-xl bg-zinc-950/5 p-1")));
+  __rt.effect(() => __rt.attr(__el1, "class", ((variant() === "underline") ? "flex gap-2 border-b border-zinc-950/10" : "inline-flex w-fit gap-1 rounded-xl bg-zinc-950/[0.04] p-1 ring-1 ring-inset ring-zinc-950/[0.04]")));
   __el1.setAttribute("role", "tablist");
   const __list2 = __rt.each(() => tabs(), (tab) => tab, (tab) => {
     const __el3 = document.createElement("button");
-    __rt.effect(() => __rt.attr(__el3, "class", ("text-sm font-medium transition duration-150 " + __rt.str(ACCENT_RING) + " " + __rt.str(((variant() === "underline") ? ("-mb-px border-b-2 px-1 pb-3 " + __rt.str((__rt.eq(tab.get(), selected()) ? "border-indigo-600 text-zinc-950" : "border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-800"))) : ("rounded-lg px-3 py-1.5 " + __rt.str((__rt.eq(tab.get(), selected()) ? "bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-950/5" : "text-zinc-600 hover:text-zinc-950"))))))));
+    __rt.effect(() => __rt.attr(__el3, "class", ("relative cursor-pointer text-sm font-medium transition duration-150 motion-reduce:transition-none " + __rt.str(ACCENT_RING) + " " + __rt.str(((variant() === "underline") ? ("mb-[-1px] rounded-t-md px-3 pt-1.5 pb-3 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition " + __rt.str((__rt.eq(tab.get(), selected()) ? "text-zinc-950 after:bg-linear-to-r after:from-indigo-500 after:to-violet-500" : "text-zinc-500 after:bg-transparent hover:text-zinc-800 hover:after:bg-zinc-300"))) : ("rounded-lg px-3.5 py-1.5 " + __rt.str((__rt.eq(tab.get(), selected()) ? "bg-white text-zinc-950 ring-1 ring-zinc-950/[0.06] shadow-[0_1px_2px_rgb(24_24_27/0.08),0_2px_6px_-2px_rgb(24_24_27/0.06)]" : "text-zinc-500 hover:bg-white/60 hover:text-zinc-900"))))))));
     __el3.setAttribute("type", "button");
     __el3.setAttribute("role", "tab");
     __rt.effect(() => __rt.attr(__el3, "aria-selected", (__rt.eq(tab.get(), selected()) ? "true" : "false")));
@@ -403,27 +520,30 @@ export function Alert(__props = {}) {
   const tone = __props.tone ?? (() => "info");
 
   const __el1 = document.createElement("div");
-  __rt.effect(() => __rt.attr(__el1, "class", ("flex gap-3 rounded-xl p-4 text-sm ring-1 ring-inset " + __rt.str(((tone() === "success") ? "bg-emerald-50 text-emerald-900 ring-emerald-600/15" : ((tone() === "warning") ? "bg-amber-50 text-amber-900 ring-amber-600/20" : ((tone() === "error") ? "bg-red-50 text-red-900 ring-red-600/15" : "bg-sky-50 text-sky-900 ring-sky-600/15")))))));
+  __rt.effect(() => __rt.attr(__el1, "class", ("relative flex gap-3.5 overflow-hidden rounded-xl bg-white p-4 text-sm ring-1 shadow-[0_1px_2px_rgb(24_24_27/0.04)] " + __rt.str(((tone() === "success") ? "bg-linear-to-r from-emerald-50 via-white to-white ring-emerald-600/15" : ((tone() === "warning") ? "bg-linear-to-r from-amber-50 via-white to-white ring-amber-600/20" : ((tone() === "error") ? "bg-linear-to-r from-red-50 via-white to-white ring-red-600/15" : "bg-linear-to-r from-sky-50 via-white to-white ring-sky-600/15")))))));
   __el1.setAttribute("role", "alert");
   const __el2 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el2, "class", ("mt-px " + __rt.str(((tone() === "success") ? "text-emerald-600" : ((tone() === "warning") ? "text-amber-600" : ((tone() === "error") ? "text-red-600" : "text-sky-600")))))));
-  const __c3 = Icon({ name: () => (((tone() === "success") || (tone() === "warning") || (tone() === "error")) ? tone() : "info"), size: () => "lg" });
-  __el2.appendChild(__c3);
+  __rt.effect(() => __rt.attr(__el2, "class", ("absolute inset-y-0 left-0 w-1 " + __rt.str(((tone() === "success") ? "bg-emerald-500" : ((tone() === "warning") ? "bg-amber-500" : ((tone() === "error") ? "bg-red-500" : "bg-sky-500")))))));
   __el1.appendChild(__el2);
-  const __el4 = document.createElement("div");
-  __el4.className = "flex flex-col gap-1 pt-0.5";
-  const __el5 = document.createElement("span");
-  __el5.className = "font-semibold";
-  const __txt6 = document.createTextNode("");
-  __rt.effect(() => { __txt6.data = __rt.str(title()); });
-  __el5.appendChild(__txt6);
-  __el4.appendChild(__el5);
-  const __el7 = document.createElement("div");
-  __el7.className = "opacity-85";
-  const __slot8 = children ? children() : document.createDocumentFragment();
-  __el7.appendChild(__slot8);
-  __el4.appendChild(__el7);
-  __el1.appendChild(__el4);
+  const __el3 = document.createElement("span");
+  __rt.effect(() => __rt.attr(__el3, "class", ("flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset " + __rt.str(((tone() === "success") ? "bg-emerald-100 text-emerald-600 ring-emerald-600/15" : ((tone() === "warning") ? "bg-amber-100 text-amber-600 ring-amber-600/20" : ((tone() === "error") ? "bg-red-100 text-red-600 ring-red-600/15" : "bg-sky-100 text-sky-600 ring-sky-600/15")))))));
+  const __c4 = Icon({ name: () => (((tone() === "success") || (tone() === "warning") || (tone() === "error")) ? tone() : "info") });
+  __el3.appendChild(__c4);
+  __el1.appendChild(__el3);
+  const __el5 = document.createElement("div");
+  __el5.className = "flex flex-col gap-1 pt-1";
+  const __el6 = document.createElement("span");
+  __el6.className = "font-semibold text-zinc-950";
+  const __txt7 = document.createTextNode("");
+  __rt.effect(() => { __txt7.data = __rt.str(title()); });
+  __el6.appendChild(__txt7);
+  __el5.appendChild(__el6);
+  const __el8 = document.createElement("div");
+  __el8.className = "text-zinc-600";
+  const __slot9 = children ? children() : document.createDocumentFragment();
+  __el8.appendChild(__slot9);
+  __el5.appendChild(__el8);
+  __el1.appendChild(__el5);
   return __el1;
 }
 
@@ -437,18 +557,18 @@ export function Toast(__props = {}) {
   __rt.after(() => seconds(), () => on_close());
 
   const __el1 = document.createElement("div");
-  __el1.className = "fixed right-6 bottom-6 z-50 flex w-80 items-start gap-3 overflow-hidden rounded-xl bg-white p-4 text-sm shadow-lg shadow-zinc-950/10 ring-1 ring-zinc-950/10 transition duration-300 ease-out starting:translate-y-3 starting:opacity-0";
+  __el1.className = "fixed right-6 bottom-6 z-50 flex w-84 items-start gap-3 overflow-hidden rounded-2xl bg-zinc-900/95 p-4 text-sm text-white ring-1 ring-white/10 backdrop-blur-md shadow-[0_16px_40px_-12px_rgb(0_0_0/0.45)] transition duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] starting:translate-y-4 starting:scale-95 starting:opacity-0 motion-reduce:transition-none";
   __el1.setAttribute("role", "status");
   const __el2 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el2, "class", ((tone() === "success") ? "text-emerald-600" : ((tone() === "error") ? "text-red-600" : "text-indigo-600"))));
-  const __c3 = Icon({ name: () => ((tone() === "success") ? "success" : ((tone() === "error") ? "error" : "info")), size: () => "lg" });
+  __rt.effect(() => __rt.attr(__el2, "class", ("flex size-7 shrink-0 items-center justify-center rounded-full ring-1 " + __rt.str(((tone() === "success") ? "bg-emerald-400/15 text-emerald-400 ring-emerald-400/30" : ((tone() === "error") ? "bg-red-400/15 text-red-400 ring-red-400/30" : "bg-indigo-400/15 text-indigo-300 ring-indigo-400/30"))))));
+  const __c3 = Icon({ name: () => ((tone() === "success") ? "check" : ((tone() === "error") ? "x" : "info")), size: () => "sm" });
   __el2.appendChild(__c3);
   __el1.appendChild(__el2);
   const __el4 = document.createElement("div");
   __el4.className = "flex flex-1 flex-col gap-0.5 pt-0.5";
   const __show5 = __rt.when(() => title(), () => {
     const __el6 = document.createElement("span");
-    __el6.className = "font-semibold text-zinc-950";
+    __el6.className = "font-semibold text-white";
     const __txt7 = document.createTextNode("");
     __rt.effect(() => { __txt7.data = __rt.str(title()); });
     __el6.appendChild(__txt7);
@@ -456,14 +576,14 @@ export function Toast(__props = {}) {
   }, null);
   __el4.appendChild(__show5);
   const __el8 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el8, "class", (title() ? "text-zinc-600" : "font-medium text-zinc-900")));
+  __rt.effect(() => __rt.attr(__el8, "class", (title() ? "text-zinc-400" : "font-medium text-white")));
   const __txt9 = document.createTextNode("");
   __rt.effect(() => { __txt9.data = __rt.str(message()); });
   __el8.appendChild(__txt9);
   __el4.appendChild(__el8);
   __el1.appendChild(__el4);
   const __el10 = document.createElement("button");
-  __rt.attr(__el10, "class", ("-m-1 rounded-md p-1 text-zinc-400 transition hover:bg-zinc-950/5 hover:text-zinc-700 " + __rt.str(ACCENT_RING)));
+  __rt.attr(__el10, "class", ("-m-1 cursor-pointer rounded-md p-1 text-zinc-500 transition hover:bg-white/10 hover:text-white " + __rt.str(ACCENT_RING)));
   __el10.setAttribute("type", "button");
   __el10.setAttribute("aria-label", "Close");
   __el10.addEventListener("click", () => { if (on_close) on_close(); });
@@ -471,7 +591,7 @@ export function Toast(__props = {}) {
   __el10.appendChild(__c11);
   __el1.appendChild(__el10);
   const __el12 = document.createElement("div");
-  __rt.effect(() => __rt.attr(__el12, "class", ("absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 transition-transform ease-linear starting:scale-x-100 " + __rt.str(((tone() === "success") ? "bg-emerald-500/40" : ((tone() === "error") ? "bg-red-500/40" : "bg-indigo-500/40"))))));
+  __rt.effect(() => __rt.attr(__el12, "class", ("absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 transition-transform ease-linear starting:scale-x-100 " + __rt.str(((tone() === "success") ? "bg-linear-to-r from-emerald-400 to-teal-300" : ((tone() === "error") ? "bg-linear-to-r from-red-400 to-rose-300" : "bg-linear-to-r from-indigo-400 to-violet-300"))))));
   __rt.effect(() => __rt.attr(__el12, "style", ("transition-duration: " + __rt.str(seconds()) + "s")));
   __el1.appendChild(__el12);
   return __el1;
@@ -488,7 +608,7 @@ export function AsyncView(__props = {}) {
   const __show2 = __rt.when(() => loading(), () => {
     const __el3 = document.createElement("div");
     __el3.className = "flex justify-center py-8";
-    const __c4 = Spinner({ label: () => label() });
+    const __c4 = Spinner({ label: () => label(), variant: () => "dots" });
     __el3.appendChild(__c4);
     return __el3;
   }, () => {
@@ -502,7 +622,7 @@ export function AsyncView(__props = {}) {
         __el8.appendChild(__txt9);
         __el7.appendChild(__el8);
         const __show10 = __rt.when(() => __rt.truthy(on_retry), () => {
-          const __c11 = Button({ label: () => "Retry", on_click: on_retry, variant: () => "secondary", size: () => "sm" });
+          const __c11 = Button({ label: () => "Try again", on_click: on_retry, variant: () => "secondary", size: () => "sm", icon: () => "arrow-right" });
           return __c11;
         }, null);
         __el7.appendChild(__show10);
@@ -527,6 +647,8 @@ export function Dialog(__props = {}) {
   const children = __props.children ?? null;
   const description = __props.description ?? (() => "");
   const size = __props.size ?? (() => "md");
+  const icon = __props.icon ?? (() => "");
+  const tone = __props.tone ?? (() => "default");
 
   const __el1 = document.createElement("dialog");
   __el1.className = "fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-transparent p-0 backdrop:bg-transparent";
@@ -534,44 +656,58 @@ export function Dialog(__props = {}) {
   __rt.effect(() => __rt.attr(__el1, "aria-label", title()));
   __el1.addEventListener("close", () => { if (on_close) on_close(); });
   const __el2 = document.createElement("div");
-  __el2.className = "fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px] transition-opacity duration-200 starting:opacity-0";
+  __el2.className = "fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
   __el2.addEventListener("click", () => { if (on_close) on_close(); });
   __el1.appendChild(__el2);
   const __el3 = document.createElement("div");
   __el3.className = "pointer-events-none relative flex min-h-full items-center justify-center p-4";
   const __el4 = document.createElement("div");
-  __rt.effect(() => __rt.attr(__el4, "class", ("pointer-events-auto relative flex w-full flex-col gap-5 rounded-2xl bg-white p-6 shadow-2xl shadow-zinc-950/20 ring-1 ring-zinc-950/10 transition duration-200 ease-out starting:translate-y-2 starting:scale-95 starting:opacity-0 " + __rt.str(((size() === "sm") ? "max-w-sm" : ((size() === "lg") ? "max-w-2xl" : "max-w-md"))))));
+  __rt.effect(() => __rt.attr(__el4, "class", ("pointer-events-auto relative flex w-full flex-col gap-6 rounded-2xl bg-white p-6 focus:outline-none ring-1 ring-zinc-950/10 shadow-[0_24px_64px_-16px_rgb(24_24_27/0.4)] transition duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] starting:translate-y-3 starting:scale-95 starting:opacity-0 motion-reduce:transition-none " + __rt.str(((size() === "sm") ? "max-w-sm" : ((size() === "lg") ? "max-w-2xl" : "max-w-md"))))));
+  __el4.setAttribute("tabindex", "-1");
+  __el4.setAttribute("autofocus", "");
+  __rt.focusSoon(__el4);
   const __el5 = document.createElement("div");
-  __el5.className = "flex flex-col gap-1.5 pr-8";
-  const __el6 = document.createElement("h2");
-  __el6.className = "text-lg font-semibold tracking-tight text-zinc-950";
-  const __txt7 = document.createTextNode("");
-  __rt.effect(() => { __txt7.data = __rt.str(title()); });
-  __el6.appendChild(__txt7);
-  __el5.appendChild(__el6);
-  const __show8 = __rt.when(() => description(), () => {
-    const __el9 = document.createElement("p");
-    __el9.className = "text-sm text-zinc-500";
-    const __txt10 = document.createTextNode("");
-    __rt.effect(() => { __txt10.data = __rt.str(description()); });
-    __el9.appendChild(__txt10);
-    return __el9;
+  __el5.className = "flex items-start gap-4 pr-8";
+  const __show6 = __rt.when(() => icon(), () => {
+    const __el7 = document.createElement("span");
+    __rt.effect(() => __rt.attr(__el7, "class", ("flex size-10 shrink-0 items-center justify-center rounded-full ring-8 " + __rt.str(((tone() === "danger") ? "bg-red-100 text-red-600 ring-red-50" : "bg-indigo-100 text-indigo-600 ring-indigo-50")))));
+    const __c8 = Icon({ name: () => icon(), size: () => "lg" });
+    __el7.appendChild(__c8);
+    return __el7;
   }, null);
-  __el5.appendChild(__show8);
+  __el5.appendChild(__show6);
+  const __el9 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el9, "class", ("flex flex-col gap-1.5 " + __rt.str((icon() ? "pt-1" : "")))));
+  const __el10 = document.createElement("h2");
+  __el10.className = "text-lg font-semibold tracking-tight text-zinc-950";
+  const __txt11 = document.createTextNode("");
+  __rt.effect(() => { __txt11.data = __rt.str(title()); });
+  __el10.appendChild(__txt11);
+  __el9.appendChild(__el10);
+  const __show12 = __rt.when(() => description(), () => {
+    const __el13 = document.createElement("p");
+    __el13.className = "text-sm/6 text-zinc-500";
+    const __txt14 = document.createTextNode("");
+    __rt.effect(() => { __txt14.data = __rt.str(description()); });
+    __el13.appendChild(__txt14);
+    return __el13;
+  }, null);
+  __el9.appendChild(__show12);
+  __el5.appendChild(__el9);
   __el4.appendChild(__el5);
-  const __el11 = document.createElement("button");
-  __rt.attr(__el11, "class", ("absolute top-4 right-4 rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-950/5 hover:text-zinc-700 " + __rt.str(ACCENT_RING)));
-  __el11.setAttribute("type", "button");
-  __el11.setAttribute("aria-label", "Close");
-  __el11.addEventListener("click", () => { if (on_close) on_close(); });
-  const __c12 = Icon({ name: () => "x" });
-  __el11.appendChild(__c12);
-  __el4.appendChild(__el11);
-  const __el13 = document.createElement("div");
-  __el13.className = "text-sm text-zinc-700";
-  const __slot14 = children ? children() : document.createDocumentFragment();
-  __el13.appendChild(__slot14);
-  __el4.appendChild(__el13);
+  const __el15 = document.createElement("button");
+  __rt.attr(__el15, "class", ("absolute top-4 right-4 cursor-pointer rounded-lg p-1.5 text-zinc-400 transition hover:rotate-90 hover:bg-zinc-950/5 hover:text-zinc-700 motion-reduce:hover:rotate-0 " + __rt.str(ACCENT_RING)));
+  __el15.setAttribute("type", "button");
+  __el15.setAttribute("aria-label", "Close");
+  __el15.addEventListener("click", () => { if (on_close) on_close(); });
+  const __c16 = Icon({ name: () => "x" });
+  __el15.appendChild(__c16);
+  __el4.appendChild(__el15);
+  const __el17 = document.createElement("div");
+  __el17.className = "text-sm text-zinc-700";
+  const __slot18 = children ? children() : document.createDocumentFragment();
+  __el17.appendChild(__slot18);
+  __el4.appendChild(__el17);
   __el3.appendChild(__el4);
   __el1.appendChild(__el3);
   return __el1;
@@ -603,7 +739,7 @@ export function Menu(__props = {}) {
   __el1.appendChild(__show3);
   const __show5 = __rt.when(() => open.get(), () => {
     const __el6 = document.createElement("div");
-    __rt.effect(() => __rt.attr(__el6, "class", ("absolute top-full z-50 mt-2 flex min-w-52 flex-col rounded-xl bg-white p-1 shadow-lg shadow-zinc-950/10 ring-1 ring-zinc-950/10 transition duration-150 ease-out focus:outline-none starting:scale-95 starting:opacity-0 " + __rt.str(((align() === "end") ? "right-0 origin-top-right" : "left-0 origin-top-left")))));
+    __rt.effect(() => __rt.attr(__el6, "class", ("absolute top-full z-50 mt-2 flex min-w-56 flex-col gap-px rounded-xl bg-white/95 p-1.5 ring-1 ring-zinc-950/[0.08] backdrop-blur-xl shadow-[0_2px_6px_rgb(24_24_27/0.05),0_16px_40px_-12px_rgb(24_24_27/0.25)] transition duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] focus:outline-none starting:-translate-y-1 starting:scale-95 starting:opacity-0 motion-reduce:transition-none " + __rt.str(((align() === "end") ? "right-0 origin-top-right" : "left-0 origin-top-left")))));
     __el6.setAttribute("role", "menu");
     __el6.setAttribute("tabindex", "-1");
     __el6.setAttribute("autofocus", "");
@@ -612,7 +748,7 @@ export function Menu(__props = {}) {
     __el6.addEventListener("keydown", (__e) => { __rt.widgetKeys(__e); const key = __rt.value(__e); ((key === "ArrowDown") ? set_active(__rt.pyMod((active.get() + 1), __rt.len(items()))) : ((key === "ArrowUp") ? set_active(__rt.pyMod(__rt.pySub(active.get(), 1), __rt.len(items()))) : ((key === "Home") ? set_active(0) : ((key === "End") ? set_active(__rt.pySub(__rt.len(items()), 1)) : (((key === "Enter") || (key === " ")) ? (set_open(false), on_select(__rt.pyAt(items(), active.get())["label"])) : (((key === "Escape") || (key === "Tab")) ? set_open(false) : undefined)))))); });
     const __list7 = __rt.each(() => __rt.pyEnumerate(items()), ([i, item]) => item["label"], (__item0) => {
       const __el8 = document.createElement("button");
-      __rt.effect(() => __rt.attr(__el8, "class", ("flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-75 focus:outline-none " + __rt.str((__rt.truthy(__rt.pyGet(__item0.get().at(1), "danger", false)) ? (__rt.eq(__item0.get().at(0), active.get()) ? "bg-red-50 text-red-700" : "text-red-600") : (__rt.eq(__item0.get().at(0), active.get()) ? "bg-zinc-950/5 text-zinc-950" : "text-zinc-700"))))));
+      __rt.effect(() => __rt.attr(__el8, "class", ("flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors duration-75 focus:outline-none " + __rt.str((__rt.truthy(__rt.pyGet(__item0.get().at(1), "danger", false)) ? (__rt.eq(__item0.get().at(0), active.get()) ? "bg-red-50 text-red-700" : "text-red-600") : (__rt.eq(__item0.get().at(0), active.get()) ? "bg-zinc-100 text-zinc-950" : "text-zinc-700"))))));
       __el8.setAttribute("type", "button");
       __el8.setAttribute("role", "menuitem");
       __el8.setAttribute("tabindex", "-1");
@@ -620,7 +756,7 @@ export function Menu(__props = {}) {
       __el8.addEventListener("mouseenter", () => set_active(__item0.get().at(0)));
       const __show9 = __rt.when(() => __rt.truthy(__rt.pyGet(__item0.get().at(1), "icon", "")), () => {
         const __el10 = document.createElement("span");
-        __el10.className = "opacity-70";
+        __rt.effect(() => __rt.attr(__el10, "class", ("transition-colors " + __rt.str((__rt.truthy(__rt.pyGet(__item0.get().at(1), "danger", false)) ? "opacity-80" : (__rt.eq(__item0.get().at(0), active.get()) ? "text-indigo-500" : "text-zinc-400"))))));
         const __c11 = Icon({ name: () => __rt.pyGet(__item0.get().at(1), "icon", "") });
         __el10.appendChild(__c11);
         return __el10;
@@ -634,7 +770,7 @@ export function Menu(__props = {}) {
       __el8.appendChild(__el12);
       const __show14 = __rt.when(() => __rt.truthy(__rt.pyGet(__item0.get().at(1), "shortcut", "")), () => {
         const __el15 = document.createElement("kbd");
-        __el15.className = "font-sans text-xs text-zinc-400";
+        __el15.className = "min-w-5 rounded-md bg-white px-1.5 py-px text-center font-sans text-[11px] font-medium text-zinc-500 ring-1 ring-zinc-950/10 shadow-[0_1px_0_rgb(24_24_27/0.08)]";
         const __txt16 = document.createTextNode("");
         __rt.effect(() => { __txt16.data = __rt.str(__rt.pyGet(__item0.get().at(1), "shortcut", "")); });
         __el15.appendChild(__txt16);
@@ -663,20 +799,20 @@ export function Table(__props = {}) {
   const shown = __rt.computed(() => (sort_by.get() ? __rt.sorted(rows(), ((row) => __rt.pyAt(row, sort_by.get())), descending.get()) : rows()));
 
   const __el1 = document.createElement("div");
-  __el1.className = "overflow-x-auto rounded-2xl bg-white shadow-sm shadow-zinc-950/5 ring-1 ring-zinc-950/10";
+  __rt.attr(__el1, "class", ("overflow-x-auto rounded-2xl " + __rt.str(SURFACE)));
   const __el2 = document.createElement("table");
   __el2.className = "w-full border-collapse text-left text-sm";
   const __el3 = document.createElement("thead");
-  __el3.className = "border-b border-zinc-950/10 bg-zinc-50/70";
+  __el3.className = "border-b border-zinc-950/[0.06] bg-zinc-50/80";
   const __el4 = document.createElement("tr");
   const __list5 = __rt.each(() => columns(), (column) => column["key"], (column) => {
     const __el6 = document.createElement("th");
-    __rt.effect(() => __rt.attr(__el6, "class", ("px-4 py-2.5 text-xs font-medium text-zinc-500 " + __rt.str(((__rt.pyGet(column.get(), "align", "left") === "right") ? "text-right" : "text-left")))));
+    __rt.effect(() => __rt.attr(__el6, "class", ("px-5 py-3 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase " + __rt.str(((__rt.pyGet(column.get(), "align", "left") === "right") ? "text-right" : "text-left")))));
     __el6.setAttribute("scope", "col");
     __rt.effect(() => __rt.attr(__el6, "aria-sort", (__rt.eq(column.get()["key"], sort_by.get()) ? (descending.get() ? "descending" : "ascending") : null)));
     const __show7 = __rt.when(() => __rt.truthy(__rt.pyGet(column.get(), "sortable", true)), () => {
       const __el8 = document.createElement("button");
-      __rt.effect(() => __rt.attr(__el8, "class", ("group -mx-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:text-zinc-950 " + __rt.str(ACCENT_RING) + " " + __rt.str((__rt.eq(column.get()["key"], sort_by.get()) ? "text-zinc-950" : "")))));
+      __rt.effect(() => __rt.attr(__el8, "class", ("group -mx-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 uppercase transition hover:text-zinc-950 " + __rt.str(ACCENT_RING) + " " + __rt.str((__rt.eq(column.get()["key"], sort_by.get()) ? "text-indigo-600" : "")))));
       __el8.setAttribute("type", "button");
       __el8.addEventListener("click", () => ((!__rt.eq(sort_by.get(), column.get()["key"])) ? (set_sort_by(column.get()["key"]), set_descending(false)) : ((!descending.get()) ? set_descending(true) : (set_sort_by(""), set_descending(false)))));
       const __el9 = document.createElement("span");
@@ -704,16 +840,38 @@ export function Table(__props = {}) {
   __el3.appendChild(__el4);
   __el2.appendChild(__el3);
   const __el15 = document.createElement("tbody");
-  __el15.className = "divide-y divide-zinc-950/5";
+  __el15.className = "divide-y divide-zinc-950/[0.05]";
   const __list16 = __rt.each(() => shown.get(), null, (row) => {
     const __el17 = document.createElement("tr");
-    __rt.effect(() => __rt.attr(__el17, "class", ("transition-colors hover:bg-zinc-50/80 " + __rt.str((striped() ? "even:bg-zinc-50/50" : "")))));
+    __rt.effect(() => __rt.attr(__el17, "class", ("transition-colors hover:bg-indigo-50/40 hover:shadow-[inset_3px_0_0_var(--color-indigo-500)] " + __rt.str((striped() ? "even:bg-zinc-50/60" : "")))));
     const __list18 = __rt.each(() => columns(), (column) => column["key"], (column) => {
       const __el19 = document.createElement("td");
-      __rt.effect(() => __rt.attr(__el19, "class", ("px-4 py-3 whitespace-nowrap " + __rt.str(((__rt.pyGet(column.get(), "align", "left") === "right") ? "text-right text-zinc-700 tabular-nums" : "text-zinc-700")))));
-      const __txt20 = document.createTextNode("");
-      __rt.effect(() => { __txt20.data = __rt.str(__rt.pyAt(row.get(), column.get()["key"])); });
-      __el19.appendChild(__txt20);
+      __rt.effect(() => __rt.attr(__el19, "class", ("px-5 py-3.5 whitespace-nowrap " + __rt.str(((__rt.pyGet(column.get(), "align", "left") === "right") ? "text-right text-zinc-700 tabular-nums" : (__rt.eq(column.get()["key"], columns().at(0)["key"]) ? "font-medium text-zinc-950" : "text-zinc-600"))))));
+      const __show20 = __rt.when(() => __rt.truthy(__rt.pyGet(column.get(), "avatar", false)), () => {
+        const __el21 = document.createElement("div");
+        __el21.className = "flex items-center gap-3";
+        const __c22 = Avatar({ name: () => __rt.str(__rt.pyAt(row.get(), column.get()["key"])), size: () => "sm" });
+        __el21.appendChild(__c22);
+        const __el23 = document.createElement("span");
+        const __txt24 = document.createTextNode("");
+        __rt.effect(() => { __txt24.data = __rt.str(__rt.pyAt(row.get(), column.get()["key"])); });
+        __el23.appendChild(__txt24);
+        __el21.appendChild(__el23);
+        return __el21;
+      }, () => {
+        const __show25 = __rt.when(() => __rt.truthy(__rt.pyGet(column.get(), "badge", null)), () => {
+          const __c26 = Badge({ label: () => __rt.str(__rt.pyAt(row.get(), column.get()["key"])), tone: () => __rt.pyGet(column.get()["badge"], __rt.str(__rt.pyAt(row.get(), column.get()["key"])), "slate"), dot: () => true });
+          return __c26;
+        }, () => {
+          const __el27 = document.createElement("span");
+          const __txt28 = document.createTextNode("");
+          __rt.effect(() => { __txt28.data = __rt.str(__rt.pyAt(row.get(), column.get()["key"])); });
+          __el27.appendChild(__txt28);
+          return __el27;
+        });
+        return __show25;
+      });
+      __el19.appendChild(__show20);
       return __el19;
     });
     __el17.appendChild(__list18);
@@ -722,21 +880,22 @@ export function Table(__props = {}) {
   __el15.appendChild(__list16);
   __el2.appendChild(__el15);
   __el1.appendChild(__el2);
-  const __show21 = __rt.when(() => (!__rt.truthy(shown.get())), () => {
-    const __el22 = document.createElement("div");
-    __el22.className = "flex flex-col items-center gap-1 px-4 py-10 text-center text-sm text-zinc-500";
-    const __el23 = document.createElement("span");
-    __el23.className = "text-zinc-300";
-    const __c24 = Icon({ name: () => "search", size: () => "lg" });
-    __el23.appendChild(__c24);
-    __el22.appendChild(__el23);
-    const __el25 = document.createElement("span");
-    const __txt26 = document.createTextNode("");
-    __rt.effect(() => { __txt26.data = __rt.str(empty()); });
-    __el25.appendChild(__txt26);
-    __el22.appendChild(__el25);
-    return __el22;
+  const __show29 = __rt.when(() => (!__rt.truthy(shown.get())), () => {
+    const __el30 = document.createElement("div");
+    __el30.className = "flex flex-col items-center gap-3 px-4 py-14 text-center";
+    const __el31 = document.createElement("span");
+    __el31.className = "flex size-12 items-center justify-center rounded-2xl bg-linear-to-b from-zinc-50 to-zinc-100 text-zinc-400 ring-1 ring-inset ring-zinc-950/5";
+    const __c32 = Icon({ name: () => "search", size: () => "lg" });
+    __el31.appendChild(__c32);
+    __el30.appendChild(__el31);
+    const __el33 = document.createElement("span");
+    __el33.className = "text-sm font-medium text-zinc-500";
+    const __txt34 = document.createTextNode("");
+    __rt.effect(() => { __txt34.data = __rt.str(empty()); });
+    __el33.appendChild(__txt34);
+    __el30.appendChild(__el33);
+    return __el30;
   }, null);
-  __el1.appendChild(__show21);
+  __el1.appendChild(__show29);
   return __el1;
 }

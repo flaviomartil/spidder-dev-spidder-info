@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 import { Button, Stack, Switch, Table } from "./spidder/ui.js";
 
-export const PEOPLE = [({"id": 1, "name": "Ada", "role": "Engineer", "age": 36}), ({"id": 2, "name": "Grace", "role": "Admiral", "age": 45}), ({"id": 3, "name": "Linus", "role": "Engineer", "age": 36}), ({"id": 4, "name": "Margaret", "role": "Director", "age": 33}), ({"id": 5, "name": "Alan", "role": "Researcher", "age": 41})];
+export const PEOPLE = [({"id": 1, "name": "Ada Lovelace", "role": "Engineer", "status": "Active", "age": 36}), ({"id": 2, "name": "Grace Hopper", "role": "Admiral", "status": "Away", "age": 45}), ({"id": 3, "name": "Linus Torvalds", "role": "Engineer", "status": "Active", "age": 36}), ({"id": 4, "name": "Margaret Hamilton", "role": "Director", "status": "Offline", "age": 33}), ({"id": 5, "name": "Alan Turing", "role": "Researcher", "status": "Away", "age": 41})];
 
-export const COLUMNS = [({"key": "name", "label": "Name"}), ({"key": "role", "label": "Role", "sortable": false}), ({"key": "age", "label": "Age", "align": "right"})];
+export const COLUMNS = [({"key": "name", "label": "Name", "avatar": true}), ({"key": "role", "label": "Role", "sortable": false}), ({"key": "status", "label": "Status", "badge": ({"Active": "green", "Away": "amber"})}), ({"key": "age", "label": "Age", "align": "right"})];
 
 export function TableDemo() {
   const people = __rt.signal(PEOPLE);
@@ -13,7 +13,7 @@ export function TableDemo() {
   const set_striped = (v) => striped.set(v);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex w-[30rem] max-w-full flex-col gap-4";
+  __el1.className = "flex w-[38rem] max-w-full flex-col gap-4";
   const __c2 = Table({ columns: () => COLUMNS, rows: () => people.get(), empty: () => "Nobody here", striped: () => striped.get() });
   __el1.appendChild(__c2);
   const __c3 = Stack({ children: () => {

@@ -22,45 +22,47 @@ export function ButtonDemo() {
     __frag3.appendChild(__c7);
     const __c8 = Button({ label: () => "Ghost", on_click: () => set_clicks((clicks.get() + 1)), variant: () => "ghost" });
     __frag3.appendChild(__c8);
+    const __c9 = Button({ label: () => "Beam", on_click: () => set_clicks((clicks.get() + 1)), variant: () => "beam" });
+    __frag3.appendChild(__c9);
     return __frag3;
   }, gap: () => "sm", horizontal: () => true });
   __el1.appendChild(__c2);
-  const __c9 = Stack({ children: () => {
-    const __frag10 = document.createDocumentFragment();
-    const __c11 = Button({ label: () => "New project", on_click: () => set_clicks((clicks.get() + 1)), icon: () => "plus" });
-    __frag10.appendChild(__c11);
-    const __c12 = Button({ label: () => "Export", variant: () => "secondary", icon: () => "download" });
-    __frag10.appendChild(__c12);
-    const __c13 = Button({ label: () => "Next", variant: () => "secondary", end_icon: () => "arrow-right" });
-    __frag10.appendChild(__c13);
-    const __c14 = Button({ label: () => "Save", on_click: () => set_saving(true), icon: () => "check", loading: () => saving.get() });
-    __frag10.appendChild(__c14);
-    const __show15 = __rt.when(() => saving.get(), () => {
-      const __c16 = Button({ label: () => "Reset", on_click: () => set_saving(false), variant: () => "ghost" });
-      return __c16;
+  const __c10 = Stack({ children: () => {
+    const __frag11 = document.createDocumentFragment();
+    const __c12 = Button({ label: () => "New project", on_click: () => set_clicks((clicks.get() + 1)), icon: () => "plus" });
+    __frag11.appendChild(__c12);
+    const __c13 = Button({ label: () => "Export", variant: () => "secondary", icon: () => "download" });
+    __frag11.appendChild(__c13);
+    const __c14 = Button({ label: () => "Next", variant: () => "secondary", end_icon: () => "arrow-right" });
+    __frag11.appendChild(__c14);
+    const __c15 = Button({ label: () => "Save", on_click: () => set_saving(true), icon: () => "check", loading: () => saving.get() });
+    __frag11.appendChild(__c15);
+    const __show16 = __rt.when(() => saving.get(), () => {
+      const __c17 = Button({ label: () => "Reset", on_click: () => set_saving(false), variant: () => "ghost" });
+      return __c17;
     }, null);
-    __frag10.appendChild(__show15);
-    return __frag10;
+    __frag11.appendChild(__show16);
+    return __frag11;
   }, gap: () => "sm", horizontal: () => true });
-  __el1.appendChild(__c9);
-  const __c17 = Stack({ children: () => {
-    const __frag18 = document.createDocumentFragment();
-    const __c19 = Button({ label: () => "Small", size: () => "sm" });
-    __frag18.appendChild(__c19);
-    const __c20 = Button({ label: () => "Medium" });
-    __frag18.appendChild(__c20);
-    const __c21 = Button({ label: () => "Large", size: () => "lg" });
-    __frag18.appendChild(__c21);
-    const __c22 = Button({ label: () => "Disabled", disabled: () => true });
-    __frag18.appendChild(__c22);
-    return __frag18;
+  __el1.appendChild(__c10);
+  const __c18 = Stack({ children: () => {
+    const __frag19 = document.createDocumentFragment();
+    const __c20 = Button({ label: () => "Small", size: () => "sm" });
+    __frag19.appendChild(__c20);
+    const __c21 = Button({ label: () => "Medium" });
+    __frag19.appendChild(__c21);
+    const __c22 = Button({ label: () => "Large", size: () => "lg" });
+    __frag19.appendChild(__c22);
+    const __c23 = Button({ label: () => "Disabled", disabled: () => true });
+    __frag19.appendChild(__c23);
+    return __frag19;
   }, gap: () => "sm", horizontal: () => true });
-  __el1.appendChild(__c17);
-  const __el23 = document.createElement("p");
-  __el23.className = "text-sm text-zinc-500";
-  const __txt24 = document.createTextNode("");
-  __rt.effect(() => { __txt24.data = ("Clicks: " + __rt.str(clicks.get())); });
-  __el23.appendChild(__txt24);
-  __el1.appendChild(__el23);
+  __el1.appendChild(__c18);
+  const __el24 = document.createElement("p");
+  __el24.className = "text-sm text-zinc-500";
+  const __txt25 = document.createTextNode("");
+  __rt.effect(() => { __txt25.data = ("Clicks: " + __rt.str(clicks.get())); });
+  __el24.appendChild(__txt25);
+  __el1.appendChild(__el24);
   return __el1;
 }

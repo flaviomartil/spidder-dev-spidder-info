@@ -11,11 +11,11 @@ export function Team() {
   const reload = __rt.fetchJson(() => "/learn-data/people.json", people, loading, error);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex w-[26rem] max-w-full flex-col gap-4 text-slate-900";
+  __el1.className = "flex w-[26rem] max-w-full flex-col gap-4 text-zinc-900";
   const __c2 = Card({ title: () => "Team", children: () => {
     const __c3 = AsyncView({ loading: () => loading.get(), error: () => error.get(), children: () => {
       const __el4 = document.createElement("ul");
-      __el4.className = "flex flex-col divide-y divide-slate-100";
+      __el4.className = "flex flex-col divide-y divide-zinc-100";
       const __list5 = __rt.each(() => people.get(), (person) => person["id"], (person) => {
         const __el6 = document.createElement("li");
         __el6.className = "flex justify-between py-2";
@@ -26,7 +26,7 @@ export function Team() {
         __el7.appendChild(__txt8);
         __el6.appendChild(__el7);
         const __el9 = document.createElement("span");
-        __el9.className = "text-sm text-slate-500";
+        __el9.className = "text-sm text-zinc-500";
         const __txt10 = document.createTextNode("");
         __rt.effect(() => { __txt10.data = __rt.str(person.get()["role"]); });
         __el9.appendChild(__txt10);
