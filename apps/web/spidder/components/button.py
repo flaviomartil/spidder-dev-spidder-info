@@ -19,6 +19,7 @@ def ButtonDemo():
                     Button("Soft", variant="soft", on_click=lambda: set_clicks(clicks + 1)),
                     Button("Danger", variant="danger", on_click=lambda: set_clicks(clicks + 1)),
                     Button("Ghost", variant="ghost", on_click=lambda: set_clicks(clicks + 1)),
+                    Button("Beam", variant="beam", on_click=lambda: set_clicks(clicks + 1)),
                 ],
             ),
             Stack(

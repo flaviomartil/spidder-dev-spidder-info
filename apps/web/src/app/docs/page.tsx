@@ -251,7 +251,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 186 compiler tests, 823 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 187 compiler tests, 855 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
@@ -1397,9 +1397,10 @@ Card("Profile", children=[
                 <Table
                   head={["Component", "Props", "Notes"]}
                   rows={[
-                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type, icon, loading, end_icon", <><C key="b">variant</C>: primary, secondary, soft, danger, ghost. <C key="c">size</C>: sm, md, lg</>],
+                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type, icon, loading, end_icon", <><C key="b">variant</C>: primary, secondary, soft, danger, ghost, beam. <C key="c">size</C>: sm, md, lg</>],
                     [<C key="a">Badge</C>, "label, tone, dot", <><C key="b">tone</C>: slate, green, amber, red, blue, indigo</>],
-                    [<C key="a">Card</C>, "title, children, description", "Title and description are optional"],
+                    [<C key="a">Avatar</C>, "name, size", "Initials in a circle; the same name always gets the same colour"],
+                    [<C key="a">Card</C>, "title, children, description, icon, highlight", <>All optional. <C key="b">highlight</C> sends light round the border</>],
                     [<C key="a">Stack</C>, "children, gap, horizontal, justify", <><C key="b">gap</C>: sm, md, lg. <C key="c">justify</C>: start, center, end, between</>],
                     [<C key="a">Icon</C>, "name, size", "24 icons, drawn in the current text colour"],
                     [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
@@ -1407,21 +1408,24 @@ Card("Profile", children=[
                     [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
                     [<C key="a">Tabs</C>, "tabs, selected, on_select, variant", <>Shows the tabs; you show the content. <C key="b">variant</C>: pills, underline</>],
-                    [<C key="a">Dialog</C>, "title, on_close, children, description, size", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
+                    [<C key="a">Dialog</C>, "title, on_close, children, description, size, icon, tone", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
                     [<C key="a">Menu</C>, "label, items, on_select, align, variant, icon", "A list of actions, driven by the arrow keys, Home, End, Enter and Escape"],
-                    [<C key="a">Table</C>, "columns, rows, empty, striped", "Click a header to sort, reverse, then restore. Stable, as Python sorts"],
+                    [<C key="a">Table</C>, "columns, rows, empty, striped", "Click a header to sort, reverse, then restore. Stable, as Python sorts. Avatar and badge columns"],
                     [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
-                    [<C key="a">Spinner</C>, "label, size", "Shows that something is loading; screen readers announce the label"],
+                    [<C key="a">Spinner</C>, "label, size, variant", <>A ring, or bouncing dots with <C key="b">variant=&quot;dots&quot;</C>; screen readers announce the label</>],
+                    [<C key="a">Progress</C>, "value, label, tone", "A bar from 0 to 100, with the percentage"],
+                    [<C key="a">Skeleton</C>, "width, height, round", "A shimmering placeholder for content still loading"],
                     [<C key="a">Toast</C>, "message, on_close, seconds, tone, title", <>Closes itself after <C key="b">seconds</C> (default 3). <C key="c">tone</C>: info, success, error</>],
-                    [<C key="a">AsyncView</C>, "loading, error, children, label, on_retry", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values. <C key="c">on_retry</C> adds a Retry button</>],
+                    [<C key="a">AsyncView</C>, "loading, error, children, label, on_retry", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values. <C key="c">on_retry</C> adds a Try again button</>],
                   ]}
                 />
                 <Callout kind="note" title={`What ships in ${site.nextVersion}`}>
-                  <C>Icon</C>, <C>Dialog</C>, <C>Menu</C> and <C>Table</C>, every prop after the ones 0.3.0 has (such as{" "}
-                  <C>icon</C>, <C>loading</C>, <C>error</C>, <C>description</C>, <C>justify</C> and <C>on_retry</C>), and a
-                  new look: zinc with an indigo accent, soft shadows, and icons in <C>Alert</C> and <C>Toast</C>. They are
-                  on spidder&apos;s main line and ship in {site.nextVersion}; <C>pip install spidder</C> gives {site.version}{" "}
-                  today.
+                  <C>Avatar</C>, <C>Icon</C>, <C>Dialog</C>, <C>Menu</C>, <C>Table</C>, <C>Progress</C> and{" "}
+                  <C>Skeleton</C>, every prop after the ones 0.3.0 has (such as <C>icon</C>, <C>loading</C>,{" "}
+                  <C>error</C>, <C>description</C>, <C>highlight</C> and <C>on_retry</C>), and a new look: an
+                  indigo-to-violet accent, soft layered shadows, tinted icon tiles, dark glass toasts, and short motion
+                  that stops when the system asks for reduced motion. They ship in {site.nextVersion};{" "}
+                  <C>pip install spidder</C> gives {site.version} today.
                 </Callout>
                 <List>
                   <li>

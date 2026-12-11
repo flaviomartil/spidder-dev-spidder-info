@@ -4,23 +4,40 @@ import { Badge, Button, Card, Stack } from "./spidder/ui.js";
 
 export function CardDemo() {
   const __el1 = document.createElement("div");
-  __el1.className = "w-[24rem] max-w-full";
-  const __c2 = Card({ title: () => "Starter plan", children: () => {
+  __el1.className = "grid w-[36rem] max-w-full gap-4 sm:grid-cols-2";
+  const __c2 = Card({ title: () => "Starter", children: () => {
     const __c3 = Stack({ children: () => {
       const __frag4 = document.createDocumentFragment();
       const __c5 = Badge({ label: () => "Current plan", tone: () => "green" });
       __frag4.appendChild(__c5);
       const __el6 = document.createElement("p");
-      __el6.className = "text-sm text-slate-700";
+      __el6.className = "text-sm text-zinc-700";
       const __txt7 = document.createTextNode("3 projects · 1 GB storage");
       __el6.appendChild(__txt7);
       __frag4.appendChild(__el6);
-      const __c8 = Button({ label: () => "Upgrade", variant: () => "secondary" });
+      const __c8 = Button({ label: () => "Manage", variant: () => "secondary" });
       __frag4.appendChild(__c8);
       return __frag4;
     }, gap: () => "sm" });
     return __c3;
-  }, description: () => "For side projects and trying things out." });
+  }, description: () => "For side projects.", icon: () => "user" });
   __el1.appendChild(__c2);
+  const __c9 = Card({ title: () => "Team", children: () => {
+    const __c10 = Stack({ children: () => {
+      const __frag11 = document.createDocumentFragment();
+      const __c12 = Badge({ label: () => "Recommended", tone: () => "indigo" });
+      __frag11.appendChild(__c12);
+      const __el13 = document.createElement("p");
+      __el13.className = "text-sm text-zinc-700";
+      const __txt14 = document.createTextNode("Unlimited projects · 100 GB");
+      __el13.appendChild(__txt14);
+      __frag11.appendChild(__el13);
+      const __c15 = Button({ label: () => "Upgrade", end_icon: () => "arrow-right" });
+      __frag11.appendChild(__c15);
+      return __frag11;
+    }, gap: () => "sm" });
+    return __c10;
+  }, description: () => "For people who ship together.", icon: () => "settings", highlight: () => true });
+  __el1.appendChild(__c9);
   return __el1;
 }

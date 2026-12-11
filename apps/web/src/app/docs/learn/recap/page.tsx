@@ -111,7 +111,7 @@ export default async function Page() {
             [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
             [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
-            ["Tooltips, and custom table cells", <>The <C key="a">spidder.ui</C> library has seventeen components. <C key="b">Dialog</C>, <C key="c">Menu</C> and <C key="d">Table</C> ship in 0.4.0; a <C key="e">Table</C> cell shows text only.</>],
+            ["Tooltips, and custom table cells", <>The <C key="a">spidder.ui</C> library has twenty components. <C key="b">Dialog</C>, <C key="c">Menu</C> and <C key="d">Table</C> ship in 0.4.0; a <C key="e">Table</C> cell shows text, an avatar or a badge.</>],
             ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
             ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
             ["A router", "One page, one app."],

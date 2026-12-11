@@ -26,6 +26,8 @@ def DialogDemo():
                 description="Its 12 tasks go with it. This cannot be undone.",
                 on_close=lambda: set_asking(False),
                 size="sm",
+                icon="trash",
+                tone="danger",
                 children=Stack(
                     horizontal=True,
                     justify="end",

@@ -17,7 +17,7 @@ export function Settings() {
   const set_saved = (v) => saved.set(v);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex w-[26rem] max-w-full flex-col gap-4 text-slate-900";
+  __el1.className = "flex w-[26rem] max-w-full flex-col gap-4 text-zinc-900";
   const __c2 = Stack({ children: () => {
     const __frag3 = document.createDocumentFragment();
     const __c4 = Tabs({ tabs: () => ["Profile", "Notifications"], selected: () => tab.get(), on_select: (t) => set_tab(t) });
@@ -46,17 +46,7 @@ export function Settings() {
         const __frag14 = document.createDocumentFragment();
         const __c15 = Checkbox({ checked: () => newsletter.get(), on_change: (c) => (set_newsletter(c), set_saved(false)), label: () => "Monthly newsletter" });
         __frag14.appendChild(__c15);
-        const __c16 = Stack({ children: () => {
-          const __frag17 = document.createDocumentFragment();
-          const __c18 = Switch({ checked: () => alerts.get(), on_change: (c) => (set_alerts(c), set_saved(false)), label: () => "Security alerts" });
-          __frag17.appendChild(__c18);
-          const __el19 = document.createElement("p");
-          __el19.className = "text-sm text-slate-700";
-          const __txt20 = document.createTextNode("Security alerts");
-          __el19.appendChild(__txt20);
-          __frag17.appendChild(__el19);
-          return __frag17;
-        }, horizontal: () => true });
+        const __c16 = Switch({ checked: () => alerts.get(), on_change: (c) => (set_alerts(c), set_saved(false)), label: () => "Security alerts" });
         __frag14.appendChild(__c16);
         return __frag14;
       } });
@@ -65,25 +55,25 @@ export function Settings() {
     return __c12;
   });
   __el1.appendChild(__show6);
-  const __show21 = __rt.when(() => saved.get(), () => {
-    const __c22 = Alert({ title: () => "Saved", children: () => {
-      const __el23 = document.createElement("p");
-      const __txt24 = document.createTextNode("");
-      __rt.effect(() => { __txt24.data = ("Thanks, " + __rt.str(name.get()) + "."); });
-      __el23.appendChild(__txt24);
-      return __el23;
+  const __show17 = __rt.when(() => saved.get(), () => {
+    const __c18 = Alert({ title: () => "Saved", children: () => {
+      const __el19 = document.createElement("p");
+      const __txt20 = document.createTextNode("");
+      __rt.effect(() => { __txt20.data = ("Thanks, " + __rt.str(name.get()) + "."); });
+      __el19.appendChild(__txt20);
+      return __el19;
     }, tone: () => "success" });
-    return __c22;
+    return __c18;
   }, null);
-  __el1.appendChild(__show21);
-  const __c25 = Stack({ children: () => {
-    const __frag26 = document.createDocumentFragment();
-    const __c27 = Button({ label: () => "Save", on_click: () => set_saved(true) });
-    __frag26.appendChild(__c27);
-    const __c28 = Button({ label: () => "Reset", on_click: () => (set_name("Ada"), set_theme("System"), set_saved(false)), variant: () => "secondary" });
-    __frag26.appendChild(__c28);
-    return __frag26;
+  __el1.appendChild(__show17);
+  const __c21 = Stack({ children: () => {
+    const __frag22 = document.createDocumentFragment();
+    const __c23 = Button({ label: () => "Save", on_click: () => set_saved(true) });
+    __frag22.appendChild(__c23);
+    const __c24 = Button({ label: () => "Reset", on_click: () => (set_name("Ada"), set_theme("System"), set_saved(false)), variant: () => "secondary" });
+    __frag22.appendChild(__c24);
+    return __frag22;
   }, gap: () => "sm", horizontal: () => true });
-  __el1.appendChild(__c25);
+  __el1.appendChild(__c21);
   return __el1;
 }

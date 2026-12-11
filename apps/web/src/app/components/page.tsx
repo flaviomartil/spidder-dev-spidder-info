@@ -169,17 +169,19 @@ export default function ComponentsPage() {
                   ))}
                 </div>
                 <P>
-                  They share one look: zinc greys with an indigo accent, soft layered shadows, hairline rings instead of
-                  heavy borders, icons, and a short entrance animation when something appears. Every control has a
-                  focus ring for keyboard users, the ARIA roles screen readers need, and keyboard support: Escape closes
-                  a dialog or a menu, and the arrow keys move through a menu. They are made for a light page, which is
-                  why the previews below have a light background.
+                  They share one look, with a character of its own: an indigo-to-violet accent, surfaces lifted by a
+                  hairline edge and two soft shadows, tinted icon tiles, dark glass toasts, and key-cap shortcuts in
+                  menus. Motion is short and has a purpose: a sweep of light across a primary button, a switch that
+                  springs, a dialog that settles into place. It all stops for people who ask their system to reduce
+                  motion. Every control has a focus ring for keyboard users, the ARIA roles screen readers need, and
+                  keyboard support: Escape closes a dialog or a menu, and the arrow keys move through a menu. They are
+                  made for a light page, which is why the previews below have a light background.
                 </P>
                 <Callout kind="note" title={`New in ${site.nextVersion}`}>
                   <P>
-                    <C>Dialog</C>, <C>Menu</C>, <C>Table</C> and <C>Icon</C>, the props marked{" "}
-                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, and this look
-                    are on spidder&apos;s main line and ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
+                    The components and props marked{" "}
+                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, and this look,
+                    ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
                     {site.version} today, which has the other {count - newCount} components in a plainer slate style.
                     The previews run the new version.
                   </P>

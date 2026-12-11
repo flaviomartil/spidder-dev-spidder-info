@@ -1,7 +1,7 @@
 /**
  * The spidder.ui components, as the components page shows them.
  *
- * Props, types and defaults are copied from python/spidder/ui.py in the compiler repo (the phase-10 branch). Keep
+ * Props, types and defaults are copied from python/spidder/ui.py in the compiler repo (the ui-redesign branch). Keep
  * them in step with it: the page states them as fact. Anything marked `next` is not on PyPI yet: it ships in
  * `site.nextVersion`.
  */
@@ -37,13 +37,13 @@ export const componentDocs: Record<string, ComponentDoc> = {
   button: {
     id: "button",
     name: "Button",
-    summary: "A button in five variants and three sizes, with an optional icon on either side and a loading state. Pass `type=\"submit\"` to submit the form it is in.",
+    summary: "A button in six variants and three sizes, with an optional icon on either side and a loading state. Pass `type=\"submit\"` to submit the form it is in.",
     file: "button",
     exportName: "ButtonDemo",
     props: [
       { name: "label", type: "str", description: "The text on the button." },
       { name: "on_click", type: "Callable[[], None]", default: "None", description: "Runs when it is clicked." },
-      { name: "variant", type: "str", default: '"primary"', description: '`"primary"`, `"secondary"`, `"soft"`, `"ghost"` or `"danger"`. `"soft"` is new in 0.4.0.' },
+      { name: "variant", type: "str", default: '"primary"', description: '`"primary"`, `"secondary"`, `"soft"`, `"ghost"`, `"danger"` or `"beam"`, where light travels round the border: for the one action a page is about. `"soft"` and `"beam"` are new in 0.4.0.' },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
       { name: "disabled", type: "bool", default: "False", description: "Greys it out and ignores clicks." },
       { name: "type", type: "str", default: '"button"', description: '`"submit"` submits its form; the page never reloads.' },
@@ -53,21 +53,24 @@ export const componentDocs: Record<string, ComponentDoc> = {
     ],
     notes: [
       "A visible focus ring shows for keyboard users only.",
+      "Primary and danger buttons catch a sweep of light on hover. All motion stops when the system asks for reduced motion.",
       "While `loading`, it has `aria-busy=\"true\"`, so screen readers know it is working.",
     ],
   },
   card: {
     id: "card",
     name: "Card",
-    summary: "A white panel with a soft shadow, an optional title and description, and your content below.",
+    summary: "A white panel with an optional title, description and icon, and your content below. One card can be highlighted, with light travelling round its border.",
     file: "card",
     exportName: "CardDemo",
     props: [
       { name: "title", type: "str", default: '""', description: "The heading. Leave it empty for a card without one." },
       children,
       { name: "description", type: "str", default: '""', description: "A line of grey text under the title." },
+      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown in a tinted tile beside the title.", next: true },
+      { name: "highlight", type: "bool", default: "False", description: "Sends light round its border and gives it a soft glow, to set one card apart, such as the plan you recommend.", next: true },
     ],
-    notes: ["The title is an `h3`, so it fits a page whose sections use `h2`."],
+    notes: ["The title is an `h3`, so it fits a page whose sections use `h2`.", "Use `highlight` on one card per page at most: it is meant to draw the eye."],
   },
   stack: {
     id: "stack",
@@ -111,10 +114,12 @@ export const componentDocs: Record<string, ComponentDoc> = {
       children,
       { name: "description", type: "str", default: '""', description: "A line of grey text under the title." },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`: how wide it can grow.' },
+      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown in a glowing badge beside the title." },
+      { name: "tone", type: "str", default: '"default"', description: '`"danger"` makes the icon badge red, for something that can\'t be undone.' },
     ],
     notes: [
       "Show it conditionally and hide it in `on_close`: `Dialog(\"Delete?\", on_close=lambda: set_asking(False), children=...) if asking else None`.",
-      "It is the browser's own `dialog`, opened with `showModal()`. Focus moves into it, and when it closes, by any of the three routes, focus goes back to what opened it.",
+      "It is the browser's own `dialog`, opened with `showModal()`. Focus moves to its panel, so no focus ring shows until Tab is pressed, and when it closes, by any of the three routes, focus goes back to what opened it.",
       "A click inside it doesn't close it. Each way of closing runs `on_close` once.",
     ],
   },
@@ -128,7 +133,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     next: true,
     props: [
       { name: "label", type: "str", description: "The text on its button." },
-      { name: "items", type: "list", description: 'A list of dicts: `{"label": "Edit"}`, plus optional `"icon"` (an `Icon` name), `"shortcut"` (shown on the right) and `"danger": True` (red).' },
+      { name: "items", type: "list", description: 'A list of dicts: `{"label": "Edit"}`, plus optional `"icon"` (an `Icon` name), `"shortcut"` (shown on the right as a key) and `"danger": True` (red).' },
       { name: "on_select", type: "Callable[[str], None]", description: "Receives the label of the item picked." },
       { name: "align", type: "str", default: '"start"', description: '`"end"` lines the list up with the button\'s right edge, for a menu at the right of a row.' },
       { name: "variant", type: "str", default: '"secondary"', description: "Its button's variant, as on `Button`." },
@@ -213,7 +218,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     props: [
       { name: "label", type: "str", description: "The text." },
       { name: "tone", type: "str", default: '"slate"', description: '`"slate"`, `"green"`, `"amber"`, `"red"`, `"blue"` or `"indigo"`. `"indigo"` is new in 0.4.0.' },
-      { name: "dot", type: "bool", default: "False", description: "A coloured dot before the label.", next: true },
+      { name: "dot", type: "bool", default: "False", description: "A coloured dot before the label. A green one gently pulses, for something live.", next: true },
     ],
     notes: [],
   },
@@ -237,12 +242,12 @@ export const componentDocs: Record<string, ComponentDoc> = {
     id: "table",
     name: "Table",
     alias: "data table",
-    summary: "Rows of dicts under labelled columns. Click a header to sort by it, again to reverse, and a third time for the original order.",
+    summary: "Rows of dicts under labelled columns, with avatar and status-badge columns. Click a header to sort by it, again to reverse, and a third time for the original order.",
     file: "table",
     exportName: "TableDemo",
     next: true,
     props: [
-      { name: "columns", type: "list", description: 'A list of dicts: `{"key": "age", "label": "Age"}`, plus optional `"align": "right"` for numbers and `"sortable": False`.' },
+      { name: "columns", type: "list", description: 'A list of dicts: `{"key": "age", "label": "Age"}`, plus any of `"align": "right"` for numbers, `"sortable": False`, `"avatar": True` to show a name with its `Avatar`, and `"badge": {"Active": "green", "Away": "amber"}` to show the value as a `Badge` in that tone (others are grey).' },
       { name: "rows", type: "list", description: "A list of dicts, one per row. Each column's `key` picks the value shown." },
       { name: "empty", type: "str", default: '"Nothing here yet"', description: "Shown when there are no rows." },
       { name: "striped", type: "bool", default: "False", description: "Shades every other row." },
@@ -250,8 +255,52 @@ export const componentDocs: Record<string, ComponentDoc> = {
     notes: [
       "It sorts as Python's `sorted` does: numbers as numbers, and rows with equal values keep their order, reversed too. In the demo, Ada and Linus are both 36 and never swap.",
       "Sorting moves the rows' elements; it doesn't rebuild them. The sorted column has `aria-sort`.",
-      "A cell shows `str(value)`. Custom cells, such as a badge in a row, pagination and selection aren't there yet. A column mixing numbers and text can't be sorted, as in Python.",
+      "A bar marks the row under the pointer.",
+      "Apart from avatar and badge columns, a cell shows `str(value)`: there are no other custom cells, no pagination and no selection yet. A column mixing numbers and text can't be sorted, as in Python.",
     ],
+  },
+  avatar: {
+    id: "avatar",
+    name: "Avatar",
+    summary: "A person's initials in a coloured circle. The colour comes from the name, so the same person always gets the same one.",
+    file: "avatar",
+    exportName: "AvatarDemo",
+    next: true,
+    props: [
+      { name: "name", type: "str", description: "The person's name. The first letters of its first two words are shown." },
+      { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
+    ],
+    notes: ["It has `role=\"img\"` with the full name as its label, and shows the name on hover.", "A `Table` column with `\"avatar\": True` puts one beside each name."],
+  },
+  progress: {
+    id: "progress",
+    name: "Progress",
+    alias: "progress bar",
+    summary: "A progress bar, with an optional label and the percentage above it.",
+    file: "progress",
+    exportName: "ProgressDemo",
+    next: true,
+    props: [
+      { name: "value", type: "float", description: "From 0 to 100. Values outside are clamped." },
+      { name: "label", type: "str", default: '""', description: "Shown above the bar with the percentage, and read out by screen readers." },
+      { name: "tone", type: "str", default: '"accent"', description: '`"accent"` or `"green"`, for done.' },
+    ],
+    notes: ["It has `role=\"progressbar\"` with `aria-valuenow`, so screen readers announce the value.", "The bar slides to a new value, and a light shimmers across it."],
+  },
+  skeleton: {
+    id: "skeleton",
+    name: "Skeleton",
+    alias: "placeholder",
+    summary: "A shimmering placeholder in the shape of content that is still loading.",
+    file: "skeleton",
+    exportName: "SkeletonDemo",
+    next: true,
+    props: [
+      { name: "width", type: "str", default: '"100%"', description: 'Any CSS width: `"60%"` for a line of text, `"2.5rem"` for an avatar.' },
+      { name: "height", type: "str", default: '"1rem"', description: "Any CSS height." },
+      { name: "round", type: "bool", default: "False", description: "A circle or pill instead of a rounded rectangle." },
+    ],
+    notes: ["It is hidden from screen readers: announce the loading with a `Spinner` or in the page."],
   },
   alert: {
     id: "alert",
@@ -270,20 +319,24 @@ export const componentDocs: Record<string, ComponentDoc> = {
     id: "spinner",
     name: "Spinner",
     alias: "loader",
-    summary: "A spinning indicator with a label, for while something loads.",
+    summary: "A loading indicator with a label: a spinning ring, or three dots bouncing in a wave.",
     file: "spinner",
     exportName: "SpinnerDemo",
     props: [
       { name: "label", type: "str", default: '"Loading"', description: 'Shown beside it, and announced by screen readers. From 0.4.0, `""` shows the spinner alone, still announced as "Loading".' },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.', next: true },
+      { name: "variant", type: "str", default: '"ring"', description: '`"ring"`, a spinning arc, or `"dots"`, three dots bouncing in a wave.', next: true },
     ],
-    notes: ["It has `role=\"status\"`. `AsyncView` shows one for you while a `fetch` is loading."],
+    notes: [
+      "It has `role=\"status\"`. `AsyncView` shows the dots for you while a `fetch` is loading.",
+      "With reduced motion, the ring turns slowly and the dots pulse gently instead.",
+    ],
   },
   toast: {
     id: "toast",
     name: "Toast",
     alias: "notification",
-    summary: "A message in the corner of the screen that closes itself after a few seconds, with a thin bar showing the time left, or when its × is clicked.",
+    summary: "A dark glass message in the corner of the screen that closes itself after a few seconds, with a thin bar showing the time left, or when its × is clicked.",
     file: "toast",
     exportName: "ToastDemo",
     props: [
@@ -301,7 +354,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   "async-view": {
     id: "async-view",
     name: "AsyncView",
-    summary: "What to show while data loads: a Spinner while loading, an Alert on error (with a Retry button if you want one), and your content once it has arrived.",
+    summary: "What to show while data loads: bouncing dots while loading, an Alert on error (with a Try again button if you want one), and your content once it has arrived.",
     file: "async_view",
     exportName: "AsyncViewDemo",
     props: [
@@ -309,7 +362,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "error", type: "Optional[str]", default: "None", description: "The `error` value from `fetch`." },
       { name: "children", type: "element or list", default: "None", description: "Shown once the data is here." },
       { name: "label", type: "str", default: '"Loading"', description: "The Spinner's label." },
-      { name: "on_retry", type: "Callable[[], None]", default: "None", description: "Adds a Retry button to the error. Pass `fetch`'s `reload`.", next: true },
+      { name: "on_retry", type: "Callable[[], None]", default: "None", description: "Adds a Try again button to the error. Pass `fetch`'s `reload`.", next: true },
     ],
     notes: ["Made for the values `fetch` gives: `data, loading, error, reload = fetch(url)`, then `AsyncView(loading, error, on_retry=reload, children=...)`."],
   },
@@ -348,6 +401,7 @@ export const componentsToc = [
     items: [
       { id: "table", label: "Table" },
       { id: "badge", label: "Badge" },
+      { id: "avatar", label: "Avatar" },
       { id: "icon", label: "Icon" },
       { id: "alert", label: "Alert" },
     ],
@@ -356,6 +410,8 @@ export const componentsToc = [
     group: "Feedback",
     items: [
       { id: "spinner", label: "Spinner" },
+      { id: "progress", label: "Progress" },
+      { id: "skeleton", label: "Skeleton" },
       { id: "toast", label: "Toast" },
       { id: "async-view", label: "AsyncView" },
     ],

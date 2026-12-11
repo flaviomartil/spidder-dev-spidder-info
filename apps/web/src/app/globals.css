@@ -4,6 +4,30 @@
 /* The live demos are real spidder output: let Tailwind see their classes. */
 @source "../../public/live";
 
+/* spidder.ui's own animations (animate-spidder-dots and the rest), copied from THEME in the compiler's
+   crates/spidder-compiler/src/cli/tailwind.rs, as `spidder build` adds them. Keep them in step. */
+@property --spidder-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@theme {
+  --animate-spidder-dots: spidder-dots 1.2s ease-in-out infinite;
+  --animate-spidder-beam: spidder-beam 4s linear infinite;
+  --animate-spidder-shimmer: spidder-shimmer 1.8s ease-in-out infinite;
+  @keyframes spidder-dots {
+    0%, 80%, 100% { transform: translateY(0) scale(0.85); opacity: 0.45; }
+    40% { transform: translateY(-7px) scale(1); opacity: 1; }
+  }
+  @keyframes spidder-beam {
+    to { --spidder-angle: 360deg; }
+  }
+  @keyframes spidder-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
 /* `light:` styles apply in light mode only, and never inside a .keep-dark panel. */
 @custom-variant light (&:where([data-theme="light"] *):not(:where(.keep-dark, .keep-dark *)));
 /* `light-page:` applies whenever the page is light, including to a .keep-dark panel itself. */

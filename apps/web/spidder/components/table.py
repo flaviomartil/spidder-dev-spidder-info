@@ -2,16 +2,17 @@ from spidder import component, state, div
 from spidder.ui import Button, Stack, Switch, Table
 
 PEOPLE = [
-    {"id": 1, "name": "Ada", "role": "Engineer", "age": 36},
-    {"id": 2, "name": "Grace", "role": "Admiral", "age": 45},
-    {"id": 3, "name": "Linus", "role": "Engineer", "age": 36},
-    {"id": 4, "name": "Margaret", "role": "Director", "age": 33},
-    {"id": 5, "name": "Alan", "role": "Researcher", "age": 41},
+    {"id": 1, "name": "Ada Lovelace", "role": "Engineer", "status": "Active", "age": 36},
+    {"id": 2, "name": "Grace Hopper", "role": "Admiral", "status": "Away", "age": 45},
+    {"id": 3, "name": "Linus Torvalds", "role": "Engineer", "status": "Active", "age": 36},
+    {"id": 4, "name": "Margaret Hamilton", "role": "Director", "status": "Offline", "age": 33},
+    {"id": 5, "name": "Alan Turing", "role": "Researcher", "status": "Away", "age": 41},
 ]
 
 COLUMNS = [
-    {"key": "name", "label": "Name"},
+    {"key": "name", "label": "Name", "avatar": True},
     {"key": "role", "label": "Role", "sortable": False},
+    {"key": "status", "label": "Status", "badge": {"Active": "green", "Away": "amber"}},
     {"key": "age", "label": "Age", "align": "right"},
 ]
 
@@ -22,7 +23,7 @@ def TableDemo():
     striped, set_striped = state(False)
 
     return div(
-        className="flex w-[30rem] max-w-full flex-col gap-4",
+        className="flex w-[38rem] max-w-full flex-col gap-4",
         children=[
             Table(COLUMNS, people, empty="Nobody here", striped=striped),
             Stack(

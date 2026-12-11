@@ -3,17 +3,31 @@ import * as __rt from "./runtime.js";
 import { Spinner, Stack } from "./spidder/ui.js";
 
 export function SpinnerDemo() {
-  const __c1 = Stack({ children: () => {
-    const __frag2 = document.createDocumentFragment();
-    const __c3 = Spinner({ size: () => "sm" });
-    __frag2.appendChild(__c3);
-    const __c4 = Spinner();
-    __frag2.appendChild(__c4);
-    const __c5 = Spinner({ label: () => "Saving", size: () => "lg" });
-    __frag2.appendChild(__c5);
-    const __c6 = Spinner({ label: () => "" });
-    __frag2.appendChild(__c6);
-    return __frag2;
+  const __el1 = document.createElement("div");
+  __el1.className = "flex flex-col items-center gap-6";
+  const __c2 = Stack({ children: () => {
+    const __frag3 = document.createDocumentFragment();
+    const __c4 = Spinner({ size: () => "sm" });
+    __frag3.appendChild(__c4);
+    const __c5 = Spinner();
+    __frag3.appendChild(__c5);
+    const __c6 = Spinner({ label: () => "Saving", size: () => "lg" });
+    __frag3.appendChild(__c6);
+    const __c7 = Spinner({ label: () => "" });
+    __frag3.appendChild(__c7);
+    return __frag3;
   }, gap: () => "lg", horizontal: () => true });
-  return __c1;
+  __el1.appendChild(__c2);
+  const __c8 = Stack({ children: () => {
+    const __frag9 = document.createDocumentFragment();
+    const __c10 = Spinner({ size: () => "sm", variant: () => "dots" });
+    __frag9.appendChild(__c10);
+    const __c11 = Spinner({ label: () => "Thinking", variant: () => "dots" });
+    __frag9.appendChild(__c11);
+    const __c12 = Spinner({ label: () => "", size: () => "lg", variant: () => "dots" });
+    __frag9.appendChild(__c12);
+    return __frag9;
+  }, gap: () => "lg", horizontal: () => true });
+  __el1.appendChild(__c8);
+  return __el1;
 }
