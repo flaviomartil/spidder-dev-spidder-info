@@ -60,7 +60,8 @@ export default async function Page() {
         <P>
           Every demo so far has carried long <C>className</C> strings: colours, padding, borders, rounded corners. That is
           fine for learning, and tiring for building. Most apps need the same few things: buttons, text boxes, panels,
-          tabs. So spidder comes with them.
+          tabs. So spidder comes with them. Each one is on the <A href="/components">Components</A> page, live, with
+          every prop.
         </P>
         <Definition term="Component library">
           Ready-made components you import instead of writing and styling your own. spidder&apos;s is{" "}

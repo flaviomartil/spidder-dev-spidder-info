@@ -17,9 +17,9 @@ export const site = {
 
 export const nav = [
   { href: "/#how", label: "How it works" },
-  { href: "/#python", label: "Python" },
   { href: "/#lists", label: "Performance" },
   { href: "/#roadmap", label: "Roadmap" },
   { href: "/docs/learn", label: "Learn" },
   { href: "/docs", label: "Docs" },
+  { href: "/components", label: "Components" },
 ];

@@ -10,6 +10,7 @@ export function LiveExample({
   title,
   bundle = false,
   light = false,
+  showWrites = true,
 }: {
   src: string;
   exportName: string;
@@ -18,6 +19,8 @@ export function LiveExample({
   bundle?: boolean;
   /** Show the demo on a light page, for components styled for one (spidder.ui). */
   light?: boolean;
+  /** Show the running count of DOM writes. Off where the count isn't the point. */
+  showWrites?: boolean;
 }) {
   const [writes, setWrites] = useState(0);
   const onWrite = useCallback(() => setWrites((w) => w + 1), []);
@@ -32,9 +35,11 @@ export function LiveExample({
           </span>
           <span className="truncate">{title}</span>
         </span>
-        <span className="shrink-0 font-mono text-[11.5px] text-silk-3 tabular-nums">
-          {writes} DOM {writes === 1 ? "write" : "writes"}
-        </span>
+        {showWrites && (
+          <span className="shrink-0 font-mono text-[11.5px] text-silk-3 tabular-nums">
+            {writes} DOM {writes === 1 ? "write" : "writes"}
+          </span>
+        )}
       </div>
       <div
         className={

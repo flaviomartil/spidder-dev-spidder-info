@@ -1212,6 +1212,12 @@ from widgets.stat import Stat           # widgets/stat.py`}
                   file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
                   call is checked like your own components&apos; and a release build keeps only the ones you use.
                 </P>
+                <Callout kind="tip" title="Every component, with live previews">
+                  <P>
+                    The <A href="/components">Components</A> page shows each one live, with code to copy and every prop&apos;s
+                    type and default.
+                  </P>
+                </Callout>
                 <CodeBlock
                   lang="python"
                   code={`from spidder.ui import Button, Card, TextField
