@@ -68,7 +68,7 @@ export function IdiomTabs({ idioms }: { idioms: Idiom[] }) {
               <span className="font-mono text-[12px] text-silk">spidder · Python</span>
               <span className="size-1.5 rounded-full bg-venom-bright" />
             </div>
-            <div className="code-block" data-lenis-prevent dangerouslySetInnerHTML={{ __html: idiom.python }} />
+            <div className="code-block" data-lenis-prevent-horizontal dangerouslySetInnerHTML={{ __html: idiom.python }} />
           </div>
 
           <div className="flex flex-col gap-4">
@@ -76,7 +76,7 @@ export function IdiomTabs({ idioms }: { idioms: Idiom[] }) {
               <div className="flex h-10 items-center border-b border-white/[0.07] px-4">
                 <span className="font-mono text-[12px] text-silk-3">the same in React · JSX</span>
               </div>
-              <div className="code-block text-[12px]" data-lenis-prevent dangerouslySetInnerHTML={{ __html: idiom.react }} />
+              <div className="code-block text-[12px]" data-lenis-prevent-horizontal dangerouslySetInnerHTML={{ __html: idiom.react }} />
             </div>
             <ul className="flex flex-col gap-2.5 px-1">
               {idiom.notes.map((note) => (

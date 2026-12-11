@@ -145,7 +145,7 @@ export function WireMap({ explain, title }: { explain: string; title?: string })
           <span className="group-open:hidden">Show the raw output</span>
           <span className="hidden group-open:inline">Raw output</span>
         </summary>
-        <pre className="overflow-x-auto px-4 pb-4 font-mono text-[12px] leading-[1.7] text-silk-2" data-lenis-prevent>
+        <pre className="overflow-x-auto px-4 pb-4 font-mono text-[12px] leading-[1.7] text-silk-2" data-lenis-prevent-horizontal>
           {explain}
         </pre>
       </details>

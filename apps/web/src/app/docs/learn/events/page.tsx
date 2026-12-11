@@ -23,11 +23,10 @@ function linesWith(code: string, needle: string): number[] {
 }
 
 export default async function Page() {
-  const [events, clickValue, mutation, subtract] = await Promise.all([
+  const [events, clickValue, mutation] = await Promise.all([
     readLearnDemo("events"),
     readError("click_value"),
     readError("mutation"),
-    readError("subtract"),
   ]);
 
   return (
@@ -142,10 +141,13 @@ export default async function Page() {
           <C>{"{**user, ...}"}</C> means &quot;a new dict with everything from <C>user</C>, then these keys on top&quot;.
           The old dict is untouched.
         </P>
-        <H3>Only + for arithmetic</H3>
+        <H3>Arithmetic</H3>
         <P>
-          Today <C>+</C> is the only arithmetic operator the compiler accepts. <C>score - 1</C> is an error, but adding a
-          negative number works: <C>set_score(score + -1)</C>.
+          A handler is one expression, so <C>score -= 1</C>, a statement, doesn&apos;t fit; pass the new value to the setter
+          instead: <C>set_score(score - 1)</C>. From spidder 0.3.0, every Python operator works (<C>-</C>, <C>*</C>,{" "}
+          <C>/</C>, <C>{"//"}</C>, <C>%</C>, <C>**</C>), with CPython&apos;s answers; the{" "}
+          <A href={chapterHref("python")}>Everyday Python</A> chapter covers them. On 0.2.0 only <C>+</C> works, so write{" "}
+          <C>score + -1</C>.
         </P>
       </Part>
 
@@ -199,7 +201,6 @@ export default async function Page() {
           errors={[
             { id: "mutation", label: "Changing a list in place", file: "mutation.py", output: mutation },
             { id: "click_value", label: "A click handler with a parameter", file: "click_value.py", output: clickValue },
-            { id: "subtract", label: "Subtracting", file: "subtract.py", output: subtract },
           ]}
         />
       </Part>
@@ -226,13 +227,13 @@ export default async function Page() {
               explanation: "State is read when the handler runs, so the third click reads 2 and sets 3.",
             },
             {
-              question: "How do you take 1 away from `score` today?",
+              question: "How do you take 1 away from `score` in a click handler?",
               options: [
-                { text: "`set_score(score - 1)`" },
-                { text: "`set_score(score + -1)`", correct: true },
+                { text: "`set_score(score - 1)`", correct: true },
                 { text: "`score -= 1`" },
+                { text: "`score = score - 1`" },
               ],
-              explanation: "Only `+` is supported for now, so add a negative number. `score -= 1` is a statement, and a lambda can only hold an expression.",
+              explanation: "A lambda holds one expression, and state only changes through its setter. `score -= 1` and `score = score - 1` are statements, and wouldn't call the setter.",
             },
           ]}
         />

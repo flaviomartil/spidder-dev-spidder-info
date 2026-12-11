@@ -30,9 +30,9 @@ export default async function Page() {
     readDemo("public/live/learn/tracker/widgets/habit_row.js"),
     readDemo("public/live/learn/explain/tracker_app.txt"),
     readDemo("public/live/learn/explain/tracker_ui.txt"),
-    ...["typo", "wrongprop", "constant", "circular", "package"].map((id) => readDemo(`public/live/errors/imports/${id}.txt`)),
+    ...["typo", "wrongprop", "circular", "package"].map((id) => readDemo(`public/live/errors/imports/${id}.txt`)),
   ]);
-  const [typo, wrongprop, constant, circular, pkg] = errors.map((e) => e.trimEnd());
+  const [typo, wrongprop, circular, pkg] = errors.map((e) => e.trimEnd());
 
   return (
     <ChapterLayout
@@ -91,10 +91,10 @@ from widgets.habit_row import HabitRow  # widgets/habit_row.py`}
           A module that isn&apos;t a file in your project, such as <C>typing</C> or <C>spidder</C> itself, isn&apos;t
           yours, so the compiler leaves it alone. That is why <C>from typing import Callable</C> keeps working.
         </P>
-        <Callout kind="note" title="Only components cross files">
-          You can import components. You can&apos;t import a constant, a helper function or a list of options yet:
-          inside a component, a name must be state, a prop or a loop variable. Importing anything else is a compile
-          error, shown at the end of this chapter.
+        <Callout kind="note" title="Constants and helpers cross files too, from 0.3.0">
+          In spidder 0.2.0 only components can be imported. From 0.3.0, constants and helper functions import the same way:{" "}
+          <C>from lib.money import money, TAX</C>. A file may then hold only helpers, though the file you compile still
+          needs a component to mount. The <A href={chapterHref("python")}>Everyday Python</A> chapter shows how.
         </Callout>
       </Part>
 
@@ -212,7 +212,6 @@ dist/widgets/habit_row.js`}
             errors={[
               { id: "typo", label: "A misspelled import", file: "app.py", output: typo },
               { id: "wrongprop", label: "A wrong prop, across files", file: "app.py", output: wrongprop },
-              { id: "constant", label: "Importing a constant", file: "app.py", output: constant },
               { id: "circular", label: "Two files importing each other", file: "app.py", output: circular },
               { id: "package", label: "Importing a package", file: "app.py", output: pkg },
             ]}
@@ -226,10 +225,6 @@ dist/widgets/habit_row.js`}
           <li>
             <Strong>A wrong prop</Strong> is caught at the call in <C>app.py</C>, checked against <C>Badge</C>&apos;s real
             parameters in <C>ui.py</C>.
-          </li>
-          <li>
-            <Strong>A constant</Strong> such as <C>TONES = [...]</C> can&apos;t be imported yet, so it is reported as a
-            name the file doesn&apos;t define as a component.
           </li>
           <li>
             <Strong>Circular imports</Strong> are reported with the whole chain. Components in one file can use each
@@ -270,13 +265,13 @@ dist/widgets/habit_row.js`}
               explanation: "Absolute imports are found from the entry file's folder, as in Python. For the file beside the importing one, write `from .ui import Streak`.",
             },
             {
-              question: "`ui.py` defines `TONES = [\"red\", \"green\"]` beside its components. Can `app.py` import it?",
+              question: "`ui.py` defines `TONES = [\"red\", \"green\"]` beside its components. In spidder 0.3.0, can `app.py` import it?",
               options: [
-                { text: "Yes, any name can be imported" },
-                { text: "No: only components can be imported for now, so it is a compile error", correct: true },
-                { text: "Yes, but it is copied as a plain list and never updates" },
+                { text: "Yes: constants and helpers import like components", correct: true },
+                { text: "No: only components can cross files" },
+                { text: "Only if `ui.py` has no components" },
               ],
-              explanation: "Only components cross files today. Importing constants and helpers is on the roadmap.",
+              explanation: "From 0.3.0 a constant becomes a JavaScript `const` and is imported with a plain `from ui import TONES`. On 0.2.0 only components cross files.",
             },
             {
               question: "`Habits` in `app.py` passes a changing `subtitle` to `Panel` from `ui.py`. When it changes, what runs?",
@@ -299,7 +294,7 @@ dist/widgets/habit_row.js`}
               imports itself.
             </>,
             <>Files are found from the entry file&apos;s folder, as Python finds modules. Relative imports start from the importing file.</>,
-            <>Only components can be imported for now. No constants, helpers or packages yet.</>,
+            <>Components import across files; from 0.3.0, constants and helpers do too. Packages don&apos;t.</>,
             <>A development build writes one module per file, with real imports. Wires and checks cross files unchanged.</>,
           ]}
         />

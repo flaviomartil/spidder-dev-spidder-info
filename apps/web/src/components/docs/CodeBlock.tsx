@@ -29,7 +29,7 @@ export async function CodeBlock({ code, lang, title, mark, numbers = lang !== "b
       </div>
       <div
         className={clsx("code-block", !numbers && "no-numbers")}
-        data-lenis-prevent
+        data-lenis-prevent-horizontal
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>

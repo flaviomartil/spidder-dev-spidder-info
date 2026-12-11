@@ -64,6 +64,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "python",
+    title: "Everyday Python",
+    summary: "Arithmetic, builtins, string methods, slices and format specs, plus helper functions and constants, all matching CPython.",
+    concepts: ["CPython semantics", "helper function", "constant", "format spec"],
+    minutes: 15,
+  },
+  {
     slug: "attributes",
     title: "Attributes and classes",
     summary: "Make classes and attributes follow state, from strikethroughs to disabled buttons.",
@@ -131,6 +138,13 @@ export const chapters = [
     title: "Loading data with fetch",
     summary: "Load JSON from a server, refetch when state changes with no dependency list, and handle loading and errors.",
     concepts: ["fetch", "loading and error", "stale response", "reload"],
+    minutes: 15,
+  },
+  {
+    slug: "sending",
+    title: "Sending data",
+    summary: "Create, change and delete on a server with post, patch and delete, without double submits or stale lists.",
+    concepts: ["POST, PUT, PATCH, DELETE", "then=", "headers", "proxy"],
     minutes: 15,
   },
   {

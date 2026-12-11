@@ -1,0 +1,5 @@
+error: `money()` takes 2 positional arguments but 3 were given
+  --> helper_args.py:11:14
+   |
+11 |     return p(money(price, 2, "USD"))
+   |              ^

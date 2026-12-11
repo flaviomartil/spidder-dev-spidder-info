@@ -2,6 +2,6 @@ from spidder import component, state, input
 
 
 @component
-def Shout():
+def Search():
     text, set_text = state("")
-    return input(value=text, on_input=lambda t: set_text(t.upper()))
+    return input(value=text, on_input=lambda t: set_text(t.casefold()))

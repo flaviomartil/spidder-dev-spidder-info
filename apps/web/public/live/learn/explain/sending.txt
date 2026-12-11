@@ -1,0 +1,45 @@
+sending.py
+
+TodoRow (line 7)
+  todo  prop, line 7
+    → class of <button>                        line 15
+    → `aria-label` of <button>                 line 15
+    → text in <button>                         line 15
+    → class of <span>                          line 23
+    → text in <span>                           line 23
+  toggling  set by a request, line 9
+    → `disabled` of <button>                   line 15
+  toggle_error  set by a request, line 9
+    → whether <span> or nothing shows          line 24
+    → text in <span>                           line 24  (while <span> shows)
+  removing  set by a request, line 10
+    → `disabled` of <button>                   line 25
+    → text in <button>                         line 25
+  remove_error  set by a request, line 10
+    → whether <span> or nothing shows          line 24
+    → text in <span>                           line 24  (while <span> shows)
+
+Todos (line 31)
+  todos  fetched, line 32
+    → whether <ul> or <p> shows                line 59
+    → which rows the list in <ul> has          line 61  (while <ul> shows)
+  loading  fetched, line 32
+    → text in <p>                              line 64  (while <p> shows)
+  error  fetched, line 32
+    → whether <p> or nothing shows             line 58
+    → text in <p>                              line 58  (while <p> shows)
+  text  state, line 33
+    → `value` of <input>                       line 43
+    → `disabled` of <button>                   line 49
+  creating  set by a request, line 34
+    → `disabled` of <button>                   line 49
+    → text in <button>                         line 49
+  create_error  set by a request, line 34
+    → whether <p> or nothing shows             line 57
+    → text in <p>                              line 57  (while <p> shows)
+  todo  row item of the list in <ul>, line 61
+    → prop `todo` of TodoRow                   line 61  (while <ul> shows, in each row)
+
+2 components · 12 live values · 24 wires
+8 elements and 0 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

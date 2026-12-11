@@ -156,6 +156,35 @@ body {
   }
 }
 
+/*
+ * Boxes that scroll on their own (tables, code blocks, terminals, logs) get a thin, faint scrollbar that only
+ * hints there is more. `body *` leaves the page's own scrollbar alone. Chrome and Safari use the
+ * ::-webkit-scrollbar rules, which allow a 4px bar; Firefox, which has no such rules, gets its thinnest bar.
+ */
+body *::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+body *::-webkit-scrollbar-track {
+  background: transparent;
+}
+body *::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(var(--fg-rgb) / 0.16);
+}
+body *::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--fg-rgb) / 0.32);
+}
+body *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--fg-rgb) / 0.2) transparent;
+  }
+}
+
 /* A faint grid of rules behind a section. */
 @utility bg-grid {
   background-image:

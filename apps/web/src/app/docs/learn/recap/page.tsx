@@ -100,24 +100,25 @@ export default async function Page() {
 
       <Part id="not-yet" kind="concept" title="Not supported yet">
         <P>
-          spidder is early. Each of these is a compile error today, never a silent miscompile, so you will find out at once
-          if you reach for one.
+          spidder is early. Each of these is a compile error, never a silent miscompile, so you will find out at once if
+          you reach for one. (This list is for spidder 0.3.0. On 0.2.0, also missing: sending data, arithmetic beyond{" "}
+          <C>+</C>, most builtins, string methods, and importing helpers.)
         </P>
         <Table
           head={["Missing", "What happens today"]}
           rows={[
-            ["Importing constants, helpers or packages", <>Only components cross files. <C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood.</>],
+            [<>Naming a value in a component, such as <C key="a">total = price * qty</C></>, <>Rejected. Write it inline, or in a helper function.</>],
+            [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
+            [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
+            ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
             ["Dialogs, menus, tooltips and tables", <>The <C key="a">spidder.ui</C> library has thirteen components; these harder ones come next.</>],
-            ["Sending data, and request headers", <><C key="a">fetch</C> only reads (GET). No POST, PUT or DELETE yet, no headers such as a sign-in token, and no caching.</>],
-            [<>Arithmetic beyond <C key="a">+</C></>, <>Other operators are rejected. A negative literal works: <C key="b">n + -1</C>.</>],
-            [<C key="a">enumerate()</C>, <>Rejected. Supported builtins: <C key="b">len</C>, <C key="c">list</C>, <C key="d">reversed</C>, <C key="e">sorted</C>.</>],
-            ["Mouse position, drag and drop, files", "Event values cover forms: text, ticks, picks, numbers and keys."],
-            [<>String methods such as <C key="a">.upper()</C></>, "Rejected. Store text as it was typed."],
+            ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
+            ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
             ["A router", "One page, one app."],
             ["WebAssembly output", "spidder compiles to JavaScript only."],
           ]}
         />
-        <P>For example, this handler is rejected, because it calls a string method:</P>
+        <P>For example, this handler is rejected, because it calls a string method spidder doesn&apos;t support:</P>
         <CodeBlock
           lang="bash"
           code={stringMethod}

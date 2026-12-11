@@ -223,8 +223,8 @@ AsyncView(loading, error, children=ul([li(p["name"], key=p["id"]) for p in team]
           </li>
         </List>
         <Callout kind="note" title="What isn't covered yet">
-          <C>fetch</C> only reads (HTTP GET). Sending data (POST, PUT, DELETE) and adding headers, such as a sign-in
-          token, come next. There is no caching or retrying: two components fetching the same URL make two requests, and{" "}
+          <C>fetch</C> only reads (HTTP GET). Sending data (POST, PUT, PATCH, DELETE) and headers, such as a sign-in
+          token, are the <A href={chapterHref("sending")}>next chapter</A>. There is no caching or retrying: two components fetching the same URL make two requests, and{" "}
           <C>reload</C> is the way to try again.
         </Callout>
       </Part>
