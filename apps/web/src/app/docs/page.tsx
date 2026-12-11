@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { DocsMobileToc, DocsSidebar } from "@/components/docs/DocsToc";
 import { LiveExample } from "@/components/docs/LiveExample";
-import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table, Upcoming } from "@/components/docs/prose";
 import { ErrorTerminal, type CapturedError } from "@/components/sections/ErrorTerminal";
 import { Footer } from "@/components/site/Footer";
 import { attributes, elements } from "@/lib/compiler";
@@ -25,6 +25,8 @@ const errorCases = [
   { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
   { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
   { id: "click_value", label: "A click with a value", file: "click_value.py" },
+  { id: "body_assignment", label: "A name in a component", file: "body_assignment.py" },
+  { id: "helper_args", label: "A helper's arguments", file: "helper_args.py" },
   { id: "imports/typo", label: "A misspelled import", file: "app.py" },
   { id: "imports/circular", label: "A circular import", file: "app.py" },
 ];
@@ -47,6 +49,8 @@ const features = [
   ["A component library", "`spidder.ui`: thirteen accessible components, written in spidder, checked like your own."],
   ["Timers that clean up", "`every` and `after` belong to their component and stop when it leaves. There is no cleanup to forget."],
   ["Loading data", "`fetch(url)` gives data, loading and error, and fetches again when state its URL reads changes. No dependency list."],
+  ["Sending data (0.3.0)", "`post`, `put`, `patch` and `delete` give a function that sends, with no double submits, and `then=reload` to refresh."],
+  ["Everyday Python (0.3.0)", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -55,6 +59,13 @@ function exportedFunction(code: string, name: string): string {
   if (start === -1) throw new Error(`exportedFunction: ${name} not found`);
   const end = code.indexOf("\n}\n", start);
   return code.slice(start, end + 2);
+}
+
+/** Marks part of a table row as new in spidder 0.3.0, not yet on PyPI. */
+function Badge03() {
+  return (
+    <span className="rounded-full bg-amber-400/15 px-1.5 py-px font-mono text-[11px] whitespace-nowrap text-amber-300">0.3.0</span>
+  );
 }
 
 /** Render `code` spans in a short string. */
@@ -109,7 +120,8 @@ export default async function DocsPage() {
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.2.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 6</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 8</span>
+              <span className="rounded-full border border-amber-400/30 px-2.5 py-1 text-amber-300">0.3.0 features marked</span>
             </div>
           </header>
 
@@ -246,9 +258,9 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 155 compiler tests, 413 checks in a real headless Chrome
-                  (every page run against both the development build and the release bundle), and a seeded stress test
-                  of 5,200 random list operations.
+                  for production. What it accepts is tested hard: 173 compiler tests, 681 checks in a real headless Chrome
+                  (every page run against both the development build and the release bundle), 362 answers checked
+                  against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
                 <Table
                   head={["You need", "For"]}
@@ -263,6 +275,11 @@ def Counter():
                   <C>pip install spidder</C> installs version 0.2.0 from PyPI, with ready-built wheels for Linux (x86-64
                   and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
                   <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
+                </Callout>
+                <Callout kind="warning" title="Sections marked 0.3.0">
+                  These docs follow spidder&apos;s main branch. Sending data and everyday Python (arithmetic, builtins,
+                  methods, helpers) are finished and tested but come in 0.3.0, which isn&apos;t on PyPI yet. Their
+                  sections say so.
                 </Callout>
               </DocSection>
 
@@ -810,6 +827,44 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
                 </P>
               </DocSection>
 
+              <DocSection id="helpers" title="Helpers and constants">
+                <Upcoming />
+                <P>
+                  Constants and plain functions at the top of a file keep logic out of the view. They compile to a
+                  JavaScript <C>const</C> and a JavaScript function:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`TAX = 0.2
+
+
+def money(amount, places=2):
+    rounded = round(amount, places)
+    return "$" + f"{rounded:,.2f}"
+
+
+@component
+def Total():
+    price, set_price = state(19.99)
+    return p(f"With tax: {money(price * (1 + TAX))}")`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["A helper is expressions with names", <>Its body can assign names and must end in <C key="a">return</C>. No <C key="b">if</C>, loops or <C key="c">try</C>: use <C key="d">a if test else b</C> and comprehensions.</>],
+                    ["Calls are checked", "A missing, extra, unknown or repeated argument is a compile error at the call, as for components."],
+                    ["Live values flow through", <><C key="a">p(money(price))</C> updates when <C key="b">price</C> changes. A helper can&apos;t read state, so it depends only on its arguments.</>],
+                    ["Order matters for constants", <>A constant can use only what is defined above it. A helper&apos;s body can call helpers defined anywhere in the file.</>],
+                    ["They import", <><C key="a">from lib.money import money, TAX</C>. A file may hold only helpers; the file you compile still needs a component.</>],
+                    ["Taken names stay taken", <>A helper can&apos;t be called <C key="a">span</C> or <C key="b">max</C>. A prop or state with a constant&apos;s name shadows it.</>],
+                  ]}
+                />
+                <Callout kind="note" title="Not in a component body">
+                  A component body still can&apos;t assign plain names: <C>total = price * qty</C> there is rejected. Write
+                  it inline, or call a helper.
+                </Callout>
+              </DocSection>
+
               {/* ---------------- Composition ---------------- */}
 
               <DocSection id="props" eyebrow="Composition" title="Props">
@@ -1067,14 +1122,61 @@ user, loading, error, reload = fetch(f"/api/users/{user_id}")`}
                   lang="python"
                   code={`AsyncView(loading, error, children=ul([li(u["name"], key=u["id"]) for u in users]))`}
                 />
-                <Callout kind="warning" title="Reads only, for now">
-                  <C>fetch</C> makes GET requests. There is no POST, PUT or DELETE yet, no headers or credentials, and no
-                  caching or retries. Browsers refuse <C>fetch</C> from a page opened as a <C>file://</C> path: use{" "}
-                  <C>spidder dev</C> or serve <C>dist/</C>.
+                <Callout kind="note" title="Reads only">
+                  <C>fetch</C> makes GET requests, with no caching or retries. To change data, see{" "}
+                  <A href="#sending">Sending data</A>. Browsers refuse <C>fetch</C> from a page opened as a{" "}
+                  <C>file://</C> path: use <C>spidder dev</C> or serve <C>dist/</C>.
                 </Callout>
                 <P>
                   The tutorial&apos;s <A href="/docs/learn/fetching">Loading data</A> chapter builds a team list with
                   details, running live.
+                </P>
+              </DocSection>
+
+              <DocSection id="sending" title="Sending data">
+                <Upcoming />
+                <P>
+                  <C>post</C>, <C>put</C>, <C>patch</C> and <C>delete</C> give a <Strong>function that sends</Strong>, and
+                  the values that follow it. Nothing is sent until you call the function, usually from a click or a
+                  submit:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`todos, loading, error, reload = fetch("/api/todos")
+create, creating, create_error = post("/api/todos", then=reload)
+
+form(
+    on_submit=lambda: create({"text": text}),
+    children=[input(value=text, on_input=lambda t: set_text(t)), button("Add", type="submit", disabled=creating)],
+)`}
+                />
+                <Table
+                  head={["Name or keyword", "Is"]}
+                  rows={[
+                    [<C key="a">create(body)</C>, <>sends. A dict or list goes as JSON, a string as text, no argument as no body.</>],
+                    [<C key="a">creating</C>, <><C key="b">True</C> while its request is out. Calls made meanwhile are ignored, so a double click sends once.</>],
+                    [<C key="a">create_error</C>, <>a message such as <C key="b">&quot;500 Internal Server Error&quot;</C>, or <C key="c">None</C></>],
+                    ["a fourth name", "optional: the server's answer. An empty answer (204) is None."],
+                    [<C key="a">then=</C>, <>runs after a success: <C key="b">reload</C>, a callback prop, or a lambda that receives the answer. Not after a failure.</>],
+                    [<C key="a">headers=</C>, <>a dict of headers. <C key="b">fetch</C> takes it too; a header that reads state refetches when it changes.</>],
+                    [<C key="a">credentials=</C>, <><C key="b">&quot;omit&quot;</C>, <C key="c">&quot;same-origin&quot;</C> or <C key="d">&quot;include&quot;</C>. <C key="e">fetch</C> takes it too.</>],
+                  ]}
+                />
+                <P>
+                  The URL is read when the function is called, so a list row can declare its own{" "}
+                  <C>delete(f&quot;/api/todos/{"{"}todo[&apos;id&apos;]{"}"}&quot;)</C>. Leaving the component cancels its request.
+                </P>
+                <H3>Your backend in development</H3>
+                <P>
+                  <C>spidder dev --api http://127.0.0.1:5000</C>, or <C>api = &quot;...&quot;</C> under{" "}
+                  <C>[tool.spidder]</C> in <C>pyproject.toml</C>, forwards every request under <C>/api/</C> to your
+                  backend, with its method, headers and body, so the browser&apos;s cross-origin rules don&apos;t get in the
+                  way. In production, serve <C>dist/</C> and the API from the same origin, or allow the site&apos;s origin
+                  in the backend.
+                </P>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/sending">Sending data</A> chapter builds a to-do list that saves,
+                  running live against a stand-in server.
                 </P>
               </DocSection>
 
@@ -1123,7 +1225,7 @@ from widgets.stat import Stat           # widgets/stat.py`}
                 <Table
                   head={["Rule", "Detail"]}
                   rows={[
-                    ["Only components cross files", "Constants, helper functions and lists of options can't be imported yet."],
+                    ["Components, constants and helpers cross files", <>On 0.2.0 only components can be imported; constants and helpers from 0.3.0.</>],
                     ["No packages", <><C key="a">widgets/__init__.py</C> and <C key="b">from widgets import X</C> aren&apos;t understood; <C key="c">from widgets.stat import Stat</C> is.</>],
                     ["Stay inside the entry folder", <>An import that reaches above the entry file&apos;s folder isn&apos;t followed.</>],
                     ["Compile through the entry file", <>A file in a subfolder that imports <C key="a">from ui</C> can&apos;t be compiled or explained on its own: from its folder, <C key="b">ui</C> isn&apos;t found.</>],
@@ -1274,19 +1376,22 @@ Card("Profile", children=[
                   head={["Category", "Supported"]}
                   rows={[
                     ["Literals", <>strings, f-strings, numbers, <C key="b">True</C>, <C key="f">False</C>, <C key="n">None</C>, lists, dicts, <C key="s">{"{**d}"}</C></>],
-                    ["Operators", <><C key="p">+</C> on strings, numbers and lists; <C key="m">-</C> before a number literal</>],
+                    ["Arithmetic", <><C key="p">+</C> on strings, numbers and lists. <Badge03 key="u" /> <C key="m">-</C> <C key="t">*</C> <C key="d">/</C> <C key="f">{"//"}</C> <C key="r">%</C> <C key="e">**</C>, unary <C key="n">-</C> and <C key="q">+</C>; <C key="x">*</C> repeats strings and lists</>],
                     ["Comparisons", <><C key="1">==</C> <C key="2">!=</C> <C key="3">&lt;</C> <C key="4">&lt;=</C> <C key="5">&gt;</C> <C key="6">&gt;=</C> <C key="7">in</C>, and chains like <C key="8">0 &lt; n &lt; 10</C></>],
                     ["Logic", <><C key="n">not</C>, <C key="a">and</C>, <C key="o">or</C>, <C key="c">a if cond else b</C></>],
-                    ["Indexing", <>with literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C></>],
-                    ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters</>],
-                    ["Builtins", <><C key="l">len</C>, <C key="li">list</C>, <C key="r">reversed</C>, <C key="s">sorted</C></>],
+                    ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. <Badge03 key="u" /> slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
+                    ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. <Badge03 key="u" /> unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
+                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>. <Badge03 key="u" /> <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
+                    [<>Methods <Badge03 key="u" /></>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
+                    [<>Format specs <Badge03 key="u" /></>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
+                    [<>Top of a file <Badge03 key="u" /></>, <>constants and helper functions; see <A key="a" href="#helpers">Helpers and constants</A></>],
                     ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks</>],
                   ]}
                 />
                 <P>
-                  Not yet: arithmetic other than <C>+</C> (so <C>n - 1</C> and <C>n * 2</C> are errors), other builtins
-                  such as <C>range</C>, <C>enumerate</C>, <C>str</C> and <C>max</C>, attribute access, slicing, and
-                  method calls.
+                  Not yet: assigning names in a component body, statements in helpers, <C>map</C>, <C>filter</C>,{" "}
+                  <C>isinstance</C>, <C>str.format</C>, <C>%</C>-formatting, sets, and tuples as a separate type. Format
+                  types <C>x</C>, <C>b</C> and <C>g</C> aren&apos;t supported. An unsupported method lists the ones that are.
                 </P>
               </DocSection>
 
@@ -1307,6 +1412,28 @@ Card("Profile", children=[
                     [<C key="7">xs[-1]</C>, "the last item", <C key="7c">undefined</C>],
                   ]}
                 />
+                <P>From 0.3.0, arithmetic and formatting follow Python too:</P>
+                <Table
+                  head={["Python code", "spidder (like Python)", "Plain JavaScript"]}
+                  rows={[
+                    [<C key="1">-7 // 2</C>, <C key="1b">-4</C>, <><C key="1c">-3</C> with <C key="1d">Math.trunc</C></>],
+                    [<C key="2">-7 % 3</C>, <C key="2b">2</C>, <C key="2c">-1</C>],
+                    [<C key="3">round(0.125, 2)</C>, <><C key="3b">0.12</C>: ties go to the even digit</>, <><C key="3c">0.13</C> with <C key="3d">toFixed</C></>],
+                    [<C key="4">{'f"{0.125:.2f}"'}</C>, <C key="4b">&apos;0.12&apos;</C>, <C key="4c">&apos;0.13&apos;</C>],
+                    [<C key="5">&quot;a b &quot;.split()</C>, <C key="5b">[&apos;a&apos;, &apos;b&apos;]</C>, <C key="5c">[&apos;a&apos;, &apos;b&apos;, &apos;&apos;]</C>],
+                    [<C key="6">1 / 0</C>, <>raises <C key="6b">ZeroDivisionError</C></>, <C key="6c">Infinity</C>],
+                  ]}
+                />
+                <P>
+                  This is checked against CPython itself: a script asks CPython for 181 cases with the awkward inputs, and
+                  the runtime, both as written and minified, must give the same value or raise the same exception.{" "}
+                  <Strong>362 of 362</Strong> match CPython 3.14.
+                </P>
+                <P>
+                  One difference remains: JavaScript has one number type, so a whole-valued float displays without{" "}
+                  <C>.0</C>. <C>str(8 / 2)</C> is <C>&apos;4&apos;</C>, not <C>&apos;4.0&apos;</C>; format it with{" "}
+                  <C>{'f"{x:.1f}"'}</C> when it matters. Integers beyond 2<sup>53</sup> lose precision.
+                </P>
                 <P>
                   Where JavaScript already agrees, as for booleans, numbers and strings, the compiler emits plain
                   JavaScript and skips the helpers, so the output stays fast and readable.
@@ -1327,7 +1454,8 @@ Card("Profile", children=[
                     ["A name that isn't defined", <>Fix the spelling, or declare it with <C key="s">state(...)</C></>],
                     [<><C key="a">todos.append(x)</C> or another in-place change</>, <>Build a new value: <C key="b">set_todos(todos + [x])</C></>],
                     [<>An <C key="c">if</C> statement in the body</>, <>Use an expression: <C key="d">a() if ok else b()</C></>],
-                    [<>An assignment other than <C key="e">state(...)</C></>, "Write the expression inline in the view"],
+                    [<>An assignment other than <C key="e">state(...)</C></>, "Write the expression inline, or move it to a helper function"],
+                    [<>An <C key="i">if</C> or loop in a helper</>, <>Use <C key="j">a if test else b</C> and comprehensions</>],
                     ["An unknown element or attribute", <>Use one from <A key="l" href="#elements">the supported lists</A></>],
                     ["A prop the component doesn't have", "The error lists the parameters it does take"],
                     ["Two files that import each other", "Move what they share into a third file"],
@@ -1341,7 +1469,8 @@ Card("Profile", children=[
                   lang="bash"
                   title="spidder --help"
                   code={`spidder new <folder>                                   # start a project
-spidder dev [app.py] [--port N] [--component NAME]     # serve with live reload
+spidder dev [app.py] [--port N] [--component NAME] [--api URL]
+                                                       # serve with live reload
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
                                                        # build dist/ for production
 spidder explain [app.py]                               # show what each value updates
@@ -1372,6 +1501,12 @@ spidder --version`}
                   the tab. A compile error
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
                   state is not kept across saves.
+                </P>
+                <P>
+                  <Badge03 /> <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
+                  headers and body. Set it for the project with <C>api = &quot;http://127.0.0.1:5000&quot;</C> under{" "}
+                  <C>[tool.spidder]</C>. If the backend isn&apos;t running, the request fails with &quot;spidder dev could not
+                  reach the API&quot;.
                 </P>
                 <H3>spidder explain</H3>
                 <P>
@@ -1418,14 +1553,13 @@ spidder --version`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Sending data: <C>post</C>, <C>put</C> and <C>delete</C></li>
-                  <li>Headers and credentials for requests, for APIs that need sign-in</li>
+                  <li>Release 0.3.0, with sending data and everyday Python</li>
                   <li>More of the library: dialog, menu, tooltip, table</li>
-                  <li>Importing constants and helper functions, not just components</li>
                   <li>
-                    Arithmetic beyond <C>+</C>, and <C>enumerate</C>
+                    Values computed in a component body: <C>total = price * qty</C>
                   </li>
                   <li>A router</li>
+                  <li>File uploads and form data</li>
                   <li>The WebAssembly back end</li>
                 </List>
                 <H3>Known gaps</H3>
@@ -1439,6 +1573,10 @@ spidder --version`}
                       <C>spidder build</C> deletes nothing.
                     </Strong>{" "}
                     Files left in <C>dist/</C> from earlier builds stay there.
+                  </li>
+                  <li>
+                    <Strong>No retries, uploads or optimistic updates.</Strong> A failed request stays failed, bodies
+                    are JSON or text, and lists change after the server answers.
                   </li>
                   <li>
                     <Strong>No deploy command.</Strong> <C>dist/</C> is a static folder; upload it to your host yourself.
@@ -1472,10 +1610,12 @@ spidder --version`}
                     changing it writes to the page once or twice, but all 1,000 row effects recompute.
                   </li>
                   <li>
-                    <Strong>Floats</Strong> display as JavaScript prints them: <C>1.0</C> shows as <C>1</C>.
+                    <Strong>Whole floats</Strong> display without <C>.0</C>: <C>str(8 / 2)</C> is <C>&apos;4&apos;</C>.
+                    Format them with <C>{'f"{x:.1f}"'}</C> when it matters.
                   </li>
                   <li>
-                    <Strong>Missing dict keys</Strong> give <C>None</C> instead of raising <C>KeyError</C>.
+                    <Strong>Missing dict keys</Strong> with a literal key, <C>d[&quot;missing&quot;]</C>, give <C>None</C>{" "}
+                    instead of raising <C>KeyError</C>. A key known only at run time, <C>d[key]</C>, raises as in Python.
                   </li>
                 </List>
                 <H3>By design</H3>
@@ -1518,6 +1658,12 @@ spidder --version`}
                     ["Lifetime", "From when a component appears on the page to when it leaves."],
                     ["Fetch", "Asking a server for data over HTTP. fetch(url) gives data, loading and error as live values."],
                     ["Stale response", "An answer to a request that has since been replaced by a newer one. spidder never shows one."],
+                    ["POST, PUT, PATCH, DELETE", "Ways to send a change to a server: create, replace, change part of, remove."],
+                    ["Headers", "Extra information sent with a request, such as a sign-in token."],
+                    ["Proxy", "A server in the middle that forwards requests. spidder dev --api forwards /api/ to your backend."],
+                    ["CPython", "The standard Python. spidder's arithmetic, builtins and formatting give CPython's answers."],
+                    ["Helper function", "A plain def at the top of a file that computes a value. It compiles to a JavaScript function."],
+                    ["Format spec", "The part after : in an f-string, such as .2f or >10, that says how to show a value."],
                     ["Abort", "Cancelling a request that is still out, as spidder does when its component leaves."],
                     ["Form control", "An element someone types into or picks from: input, textarea or select."],
                     ["Component library", "Ready-made components you import instead of styling your own: spidder.ui."],

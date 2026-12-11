@@ -226,8 +226,9 @@ export default async function Page() {
             controls, because only those have something typed or picked.
           </li>
           <li>
-            <Strong>Processing the text.</Strong> String methods like <C>t.upper()</C> or <C>t.strip()</C> aren&apos;t
-            supported yet. Store the text as it was typed.
+            <Strong>Processing the text on 0.2.0.</Strong> String methods like <C>t.strip()</C> or <C>t.upper()</C>{" "}
+            arrive in spidder 0.3.0 (see <A href={chapterHref("python")}>Everyday Python</A>). On 0.2.0, store the text as
+            it was typed.
           </li>
         </List>
         <Callout kind="note" title="What isn't covered">

@@ -238,7 +238,8 @@ export default async function Page() {
         <P>When a habit is done, show an &quot;Undo&quot; button beside it that reopens it and takes one off the streak.</P>
         <Callout kind="tip" title="Hint">
           You need a second callback on <C>HabitRow</C>, a conditional for the button, and an update in <C>Habits</C>.
-          spidder supports <C>+</C> but not <C>-</C> yet; a negative literal works: <C>x[&quot;streak&quot;] + -1</C>.
+          Use <C>max(x[&quot;streak&quot;] - 1, 0)</C> so a streak never goes below zero. (That needs spidder 0.3.0; on
+          0.2.0, which only has <C>+</C>, write <C>x[&quot;streak&quot;] + -1</C>.)
         </Callout>
         <Solution>
           <CodeBlock
@@ -253,7 +254,7 @@ else None,
 
 # In Habits, where HabitRow is called
 on_undo=lambda id: set_habits(
-    [{**x, "done": False, "streak": x["streak"] + -1} if x["id"] == id else x for x in habits]
+    [{**x, "done": False, "streak": max(x["streak"] - 1, 0)} if x["id"] == id else x for x in habits]
 ),`}
           />
         </Solution>

@@ -1,5 +1,0 @@
-error: unsupported expression in a view: an operator other than `+`
-  --> subtract.py:7:52
-  |
-7 |     return button("-1", on_click=lambda: set_score(score - 1))
-  |                                                    ^

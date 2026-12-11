@@ -82,7 +82,7 @@ export function Callout({ kind = "note", title, children }: { kind?: keyof typeo
 /** A plain reference table. Cells may hold inline code. */
 export function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
   return (
-    <div className="my-6 overflow-x-auto rounded-xl border border-white/[0.08]" data-lenis-prevent>
+    <div className="my-6 overflow-x-auto rounded-xl border border-white/[0.08]" data-lenis-prevent-horizontal>
       <table className="w-full border-collapse text-left text-[14px]">
         <thead className="bg-white/[0.03]">
           <tr>
@@ -128,5 +128,21 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
     <a href={href} className="text-silk underline decoration-white/25 underline-offset-4 transition-colors hover:decoration-venom-bright">
       {children}
     </a>
+  );
+}
+
+/** Marks a feature that is on spidder's main branch but not yet in the release on PyPI. */
+export function Upcoming({ version = "0.3.0" }: { version?: string }) {
+  return (
+    <aside className="my-6 flex gap-3.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] px-4 py-3.5 text-[14.5px] leading-relaxed text-silk-2">
+      <span className="mt-[2px] h-fit shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[11.5px] text-amber-300">
+        {version}
+      </span>
+      <p>
+        <span className="font-medium text-amber-300">Coming in spidder {version}.</span> This is finished and tested, but
+        not released yet: <code className="font-mono text-[0.9em]">pip install spidder</code> still gives 0.2.0, which
+        rejects this code.
+      </p>
+    </aside>
   );
 }

@@ -29,6 +29,7 @@ export const docsToc = [
       { id: "forms", label: "Forms and input" },
       { id: "conditionals", label: "Conditional rendering" },
       { id: "lists", label: "Lists and keys" },
+      { id: "helpers", label: "Helpers and constants" },
     ],
   },
   {
@@ -44,6 +45,7 @@ export const docsToc = [
     items: [
       { id: "lifetime", label: "Lifetime" },
       { id: "fetching", label: "Fetching data" },
+      { id: "sending", label: "Sending data" },
     ],
   },
   {

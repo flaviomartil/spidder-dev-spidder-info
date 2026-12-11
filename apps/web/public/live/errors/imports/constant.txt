@@ -1,5 +1,0 @@
-error: `ui` has no component `TONES` (it defines: Badge)
-  --> app.py:2:23
-  |
-2 | from ui import Badge, TONES
-  |                       ^

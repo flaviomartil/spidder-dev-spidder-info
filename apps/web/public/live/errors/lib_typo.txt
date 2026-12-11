@@ -1,4 +1,4 @@
-error: `spidder.ui` has no component `Buton` (it defines: Button, Badge, Card, Stack, TextField, Checkbox, Switch, Select, Tabs, Alert, Spinner, Toast, AsyncView)
+error: `spidder.ui` defines no `Buton` (it defines: Button, Badge, Card, Stack, TextField, Checkbox, Switch, Select, Tabs, Alert, Spinner, Toast, AsyncView)
   --> lib_typo.py:2:24
   |
 2 | from spidder.ui import Buton
