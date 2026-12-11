@@ -50,6 +50,10 @@ export default async function Page() {
           event means:
         </P>
         <CodeBlock lang="python" code={`input(value=name, on_input=lambda text: set_name(text))`} />
+        <P>
+          When all the handler does is hand the value to a setter, pass the setter itself: <C>on_input=set_name</C> means
+          the same thing. It works wherever the event gives a value, and on a component&apos;s callback prop that gives one.
+        </P>
         <Definition term="Event value">
           What an event means for its element: the text typed, whether a box is ticked, the option picked, the key
           pressed. A handler receives it as its one parameter.
@@ -226,9 +230,9 @@ export default async function Page() {
             controls, because only those have something typed or picked.
           </li>
           <li>
-            <Strong>Processing the text on 0.2.0.</Strong> String methods like <C>t.strip()</C> or <C>t.upper()</C>{" "}
-            arrive in spidder 0.3.0 (see <A href={chapterHref("python")}>Everyday Python</A>). On 0.2.0, store the text as
-            it was typed.
+            <Strong>An unsupported string method.</Strong> Common ones like <C>t.strip()</C> and <C>t.upper()</C> work
+            (see <A href={chapterHref("python")}>Everyday Python</A>); for anything else, the error lists what is
+            supported.
           </li>
         </List>
         <Callout kind="note" title="What isn't covered">

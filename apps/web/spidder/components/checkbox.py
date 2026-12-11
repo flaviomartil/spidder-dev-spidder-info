@@ -8,10 +8,15 @@ def CheckboxDemo():
     news, set_news = state(True)
 
     return div(
-        className="flex flex-col gap-3",
+        className="flex flex-col gap-4",
         children=[
-            Checkbox(terms, on_change=lambda value: set_terms(value), label="I accept the terms"),
-            Checkbox(news, on_change=lambda value: set_news(value), label="Send me product news"),
-            p("Ready to sign up." if terms else "Accept the terms to continue.", className="text-sm text-slate-500"),
+            Checkbox(terms, on_change=set_terms, label="I accept the terms"),
+            Checkbox(
+                news,
+                on_change=set_news,
+                label="Send me product news",
+                description="One email a month. Unsubscribe at any time.",
+            ),
+            p("Ready to sign up." if terms else "Accept the terms to continue.", className="text-sm text-zinc-500"),
         ],
     )

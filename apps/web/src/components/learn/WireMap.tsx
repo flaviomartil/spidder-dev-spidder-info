@@ -26,7 +26,8 @@ export function parseExplain(text: string): Report | null {
   for (const raw of lines.slice(1)) {
     if (!raw.trim()) continue;
     const header = raw.match(/^(\S+) \(line (\d+)\)$/);
-    const valueLine = raw.match(/^ {2}(\S+) {2}(.+), line (\d+)$/);
+    // A name may be several, unpacked from one row: "i, item".
+    const valueLine = raw.match(/^ {2}(\S+(?:, \S+)*) {2}(.+), line (\d+)$/);
     const wireLine = raw.match(/^ {4}→ (.+?)\s{2,}line (\d+)(?:\s+\((.+)\))?$/);
     const noteLine = raw.match(/^ {4}· (.+)$/);
 
@@ -55,6 +56,7 @@ export function parseExplain(text: string): Report | null {
 function kindStyle(kind: string) {
   if (kind.startsWith("state")) return "border-venom/40 bg-venom/10 text-venom-bright";
   if (kind.startsWith("prop")) return "border-sky-400/30 bg-sky-400/10 text-sky-300";
+  if (kind.startsWith("computed")) return "border-emerald-400/30 bg-emerald-400/10 text-emerald-300";
   return "border-amber-400/30 bg-amber-400/10 text-amber-300";
 }
 

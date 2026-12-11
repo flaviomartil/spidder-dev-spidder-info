@@ -1,0 +1,28 @@
+cart.py
+
+Cart (line 7)
+  items  state, line 8
+    → `count`, computed                        line 16
+    → `total`, computed                        line 17
+    → `visible`, computed                      line 19
+  query  state, line 13
+    → `visible`, computed                      line 19
+    → `value` of <input>                       line 24
+    → text in <p>                              line 55  (while <p> shows)
+  count  computed, line 16
+    → text in <p>                              line 56
+  total  computed, line 17
+    → `tax`, computed                          line 18
+    → text in <p>                              line 56
+  tax  computed, line 18
+    → text in <p>                              line 56
+  visible  computed, line 19
+    → whether <ul> or <p> shows                line 30
+    → which rows the list in <ul> has          line 32  (while <ul> shows)
+  item  row item of the list in <ul>, line 32
+    → text in <span>                           line 36  (while <ul> shows, in each row)
+    → text in <span>                           line 42  (while <ul> shows, in each row)
+
+1 component · 7 live values · 14 wires
+10 elements and 3 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

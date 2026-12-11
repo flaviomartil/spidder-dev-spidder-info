@@ -238,8 +238,7 @@ export default async function Page() {
         <P>When a habit is done, show an &quot;Undo&quot; button beside it that reopens it and takes one off the streak.</P>
         <Callout kind="tip" title="Hint">
           You need a second callback on <C>HabitRow</C>, a conditional for the button, and an update in <C>Habits</C>.
-          Use <C>max(x[&quot;streak&quot;] - 1, 0)</C> so a streak never goes below zero. (That needs spidder 0.3.0; on
-          0.2.0, which only has <C>+</C>, write <C>x[&quot;streak&quot;] + -1</C>.)
+          Use <C>max(x[&quot;streak&quot;] - 1, 0)</C> so a streak never goes below zero.
         </Callout>
         <Solution>
           <CodeBlock

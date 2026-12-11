@@ -7,5 +7,5 @@ def SpinnerDemo():
     return Stack(
         horizontal=True,
         gap="lg",
-        children=[Spinner(), Spinner("Saving")],
+        children=[Spinner(size="sm"), Spinner(), Spinner("Saving", size="lg"), Spinner("")],
     )

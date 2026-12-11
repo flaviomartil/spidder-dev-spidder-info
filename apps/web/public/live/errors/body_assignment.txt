@@ -1,5 +1,0 @@
-error: statement not supported in a component body: an assignment that is not `state(...)`
-  --> body_assignment.py:8:5
-  |
-8 |     total = price * qty
-  |     ^

@@ -131,18 +131,3 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-/** Marks a feature that is on spidder's main branch but not yet in the release on PyPI. */
-export function Upcoming({ version = "0.3.0" }: { version?: string }) {
-  return (
-    <aside className="my-6 flex gap-3.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] px-4 py-3.5 text-[14.5px] leading-relaxed text-silk-2">
-      <span className="mt-[2px] h-fit shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[11.5px] text-amber-300">
-        {version}
-      </span>
-      <p>
-        <span className="font-medium text-amber-300">Coming in spidder {version}.</span> This is finished and tested, but
-        not released yet: <code className="font-mono text-[0.9em]">pip install spidder</code> still gives 0.2.0, which
-        rejects this code.
-      </p>
-    </aside>
-  );
-}

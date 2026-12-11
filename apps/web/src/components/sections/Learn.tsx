@@ -20,7 +20,7 @@ const paths = [
   {
     icon: GraduationCap,
     title: "Tutorials",
-    body: "Twenty-two chapters, from how the DOM updates and what the runtime does, to everyday Python, forms, timers, loading and sending data, and a shipped app. Each concept explained, then built, live.",
+    body: "Twenty-three chapters, from how the DOM updates and what the runtime does, to everyday Python, computed values, forms, timers, loading and sending data, and a shipped app. Each concept explained, then built, live.",
     href: "/docs/learn",
     ready: true,
   },

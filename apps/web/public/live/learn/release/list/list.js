@@ -2,6 +2,7 @@ const __rt=(()=>{
 let CURRENT=null;
 let OWNER=null;
 const PENDING=new Set();
+const PENDING_COMPUTED=new Set();
 let flushing=false;
 function signal(initial){
 let value=initial;
@@ -305,17 +306,22 @@ function dispose(node){
 node.disposed=true;
 unsubscribe(node);
 PENDING.delete(node);
+PENDING_COMPUTED.delete(node);
 }
 function schedule(node){
-PENDING.add(node);
+(node.derived?PENDING_COMPUTED:PENDING).add(node);
 if(flushing)return;
 flushing=true;
-queueMicrotask(()=>{
-const queue=[...PENDING];
-PENDING.clear();
+queueMicrotask(flush);
+}
+function flush(){
+while(PENDING_COMPUTED.size||PENDING.size){
+const queue=PENDING_COMPUTED.size?PENDING_COMPUTED:PENDING;
+const node=queue.values().next().value;
+queue.delete(node);
+run(node);
+}
 flushing=false;
-for(const node of queue)run(node);
-});
 }
 return{signal,effect,str,len,list,reversed,truthy,when,each,eq,mount};
 })();

@@ -5,16 +5,20 @@ import { Switch } from "./spidder/ui.js";
 export function SwitchDemo() {
   const dark = __rt.signal(false);
   const set_dark = (v) => dark.set(v);
+  const alerts = __rt.signal(true);
+  const set_alerts = (v) => alerts.set(v);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex items-center gap-3";
-  const __c2 = Switch({ checked: () => dark.get(), on_change: (value) => set_dark(value), label: () => "Dark mode" });
+  __el1.className = "flex flex-col gap-4";
+  const __c2 = Switch({ checked: () => dark.get(), on_change: set_dark, label: () => "Dark mode" });
   __el1.appendChild(__c2);
-  const __el3 = document.createElement("span");
-  __el3.className = "text-sm text-slate-700";
-  const __txt4 = document.createTextNode("");
-  __rt.effect(() => { __txt4.data = __rt.str((dark.get() ? "Dark mode is on" : "Dark mode is off")); });
-  __el3.appendChild(__txt4);
-  __el1.appendChild(__el3);
+  const __c3 = Switch({ checked: () => alerts.get(), on_change: set_alerts, label: () => "Email alerts", description: () => "Get an email when a build fails." });
+  __el1.appendChild(__c3);
+  const __el4 = document.createElement("p");
+  __el4.className = "text-sm text-zinc-500";
+  const __txt5 = document.createTextNode("");
+  __rt.effect(() => { __txt5.data = __rt.str((dark.get() ? "Dark mode is on." : "Dark mode is off.")); });
+  __el4.appendChild(__txt5);
+  __el1.appendChild(__el4);
   return __el1;
 }

@@ -18,8 +18,10 @@ let CURRENT = null;
 /** Cleanups for the scope currently being built, or null at the top level. */
 let OWNER = null;
 
-/** Effects queued for the next microtask, deduplicated. */
+/** Effects queued for the next microtask, deduplicated. Computed values
+ * have their own queue, which always runs first (see `flush`). */
 const PENDING = new Set();
+const PENDING_COMPUTED = new Set();
 let flushing = false;
 
 /** Create a reactive value. */
@@ -51,6 +53,33 @@ export function effect(fn) {
   if (OWNER) OWNER.push(() => dispose(node));
   run(node);
   return () => dispose(node);
+}
+
+/**
+ * A value worked out from other values: `total = sum(...)` in a component.
+ * It is recalculated once when something it read changes, and the places
+ * that show it update only if the result is different, so an unrelated
+ * change costs nothing.
+ */
+export function computed(fn) {
+  const value = signal(undefined);
+  let last;
+  let first = true;
+  const node = {
+    fn() {
+      const next = fn();
+      // A list or dict that comes out equal changes nothing either.
+      if (first || !eq(last, next)) value.set(next);
+      first = false;
+      last = next;
+    },
+    sources: new Set(),
+    disposed: false,
+    derived: true, // Not `computed`: the release build would then ship `computed()`.
+  };
+  if (OWNER) OWNER.push(() => dispose(node));
+  run(node);
+  return { get: value.get };
 }
 
 /** Run `fn` without subscribing the current effect to anything it reads. */
@@ -284,6 +313,52 @@ export function attr(el, name, value) {
   }
   const next = value === true ? "" : str(value);
   if (el.getAttribute(name) !== next) el.setAttribute(name, next);
+}
+
+// --- Focus and dialogs ---------------------------------------------------
+
+/**
+ * Show a `dialog(modal=True)` with `showModal()` once it is on the page: the
+ * browser then keeps focus inside it, makes the rest of the page inert, and
+ * closes it on Escape (firing `close`). When it leaves, focus goes back to
+ * where it was.
+ */
+export function modal(el) {
+  const previous = document.activeElement;
+  queueMicrotask(() => {
+    if (el.isConnected && !el.open) el.showModal();
+  });
+  // After it has left: while an open modal is on the page, everything else
+  // is inert and cannot take focus.
+  if (OWNER) OWNER.push(() => queueMicrotask(() => giveFocusBack(previous, el)));
+}
+
+/**
+ * Focus an `autofocus` element once it is on the page (browsers only honour
+ * the attribute while the page loads), and give focus back when it leaves.
+ */
+export function focusSoon(el) {
+  const previous = document.activeElement;
+  queueMicrotask(() => {
+    if (el.isConnected) el.focus();
+  });
+  if (OWNER) OWNER.push(() => giveFocusBack(previous, el));
+}
+
+function giveFocusBack(previous, el) {
+  const active = document.activeElement;
+  // Only if focus is still in what is leaving: never steal it from elsewhere.
+  const lost = !active || active === document.body || el.contains(active);
+  if (lost && previous && previous !== document.body && previous.isConnected) previous.focus();
+}
+
+const NAV_KEYS = new Set([
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", " ",
+]);
+
+/** Keep navigation keys pressed on a custom widget from scrolling the page. */
+export function widgetKeys(event) {
+  if (event.target === event.currentTarget && NAV_KEYS.has(event.key)) event.preventDefault();
 }
 
 // --- Lifetime -----------------------------------------------------------
@@ -588,8 +663,15 @@ export function reversed(value) {
  * Python `sorted(x)`. JavaScript's default sort compares as strings, so
  * `[10, 9]` would stay `[10, 9]`; this orders numbers numerically.
  */
-export function sorted(value) {
-  return list(value).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+export function sorted(value, key = null, reverse = false) {
+  const items = list(value);
+  const keys = key ? items.map(key) : items;
+  const flip = truthy(reverse) ? -1 : 1;
+  // Sort positions, so equal keys keep their order (Python's sort is stable,
+  // with or without `reverse`).
+  const order = items.map((_, i) => i);
+  order.sort((i, j) => flip * Math.sign(compare(keys[i], keys[j])) || i - j);
+  return order.map((i) => items[i]);
 }
 
 /** The items of an iterable, without copying a list that already is one. */
@@ -1325,17 +1407,28 @@ function dispose(node) {
   node.disposed = true;
   unsubscribe(node);
   PENDING.delete(node);
+  PENDING_COMPUTED.delete(node);
 }
 
 /** Coalesce updates so a burst of sets costs one flush. */
 function schedule(node) {
-  PENDING.add(node);
+  (node.derived ? PENDING_COMPUTED : PENDING).add(node);
   if (flushing) return;
   flushing = true;
-  queueMicrotask(() => {
-    const queue = [...PENDING];
-    PENDING.clear();
-    flushing = false;
-    for (const node of queue) run(node);
-  });
+  queueMicrotask(flush);
+}
+
+/**
+ * Run everything queued, computed values first. A computed value that
+ * changes queues what reads it, which runs in this same flush, so a text
+ * that shows both `items` and `total` is written once, with both new.
+ */
+function flush() {
+  while (PENDING_COMPUTED.size || PENDING.size) {
+    const queue = PENDING_COMPUTED.size ? PENDING_COMPUTED : PENDING;
+    const node = queue.values().next().value;
+    queue.delete(node);
+    run(node);
+  }
+  flushing = false;
 }

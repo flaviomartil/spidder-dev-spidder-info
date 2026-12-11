@@ -25,7 +25,7 @@ export function AsyncViewDemo() {
   __el1.appendChild(__c2);
   const __c7 = AsyncView({ loading: () => loading.get(), error: () => error.get(), children: () => {
     const __el8 = document.createElement("ul");
-    __el8.className = "divide-y divide-slate-200 text-sm";
+    __el8.className = "divide-y divide-zinc-200 text-sm";
     const __list9 = __rt.each(() => people.get(), (person) => person["id"], (person) => {
       const __el10 = document.createElement("li");
       __el10.className = "py-1.5";
@@ -36,7 +36,7 @@ export function AsyncViewDemo() {
     });
     __el8.appendChild(__list9);
     return __el8;
-  }, label: () => "Loading the team" });
+  }, label: () => "Loading the team", on_retry: reload });
   __el1.appendChild(__c7);
   return __el1;
 }

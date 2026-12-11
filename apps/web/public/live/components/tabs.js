@@ -7,32 +7,34 @@ export function TabsDemo() {
   const set_tab = (v) => tab.set(v);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex w-[24rem] max-w-full flex-col gap-4";
-  const __c2 = Tabs({ tabs: () => ["Overview", "Activity", "Settings"], selected: () => tab.get(), on_select: (value) => set_tab(value) });
+  __el1.className = "flex w-[24rem] max-w-full flex-col gap-5";
+  const __c2 = Tabs({ tabs: () => ["Overview", "Activity", "Settings"], selected: () => tab.get(), on_select: set_tab });
   __el1.appendChild(__c2);
-  const __show3 = __rt.when(() => (tab.get() === "Overview"), () => {
-    const __el4 = document.createElement("p");
-    __el4.className = "text-sm text-slate-700";
-    const __txt5 = document.createTextNode("A summary of the project.");
-    __el4.appendChild(__txt5);
-    return __el4;
+  const __c3 = Tabs({ tabs: () => ["Overview", "Activity", "Settings"], selected: () => tab.get(), on_select: set_tab, variant: () => "underline" });
+  __el1.appendChild(__c3);
+  const __show4 = __rt.when(() => (tab.get() === "Overview"), () => {
+    const __el5 = document.createElement("p");
+    __el5.className = "text-sm text-zinc-700";
+    const __txt6 = document.createTextNode("A summary of the project.");
+    __el5.appendChild(__txt6);
+    return __el5;
   }, null);
-  __el1.appendChild(__show3);
-  const __show6 = __rt.when(() => (tab.get() === "Activity"), () => {
-    const __el7 = document.createElement("p");
-    __el7.className = "text-sm text-slate-700";
-    const __txt8 = document.createTextNode("Three commits today.");
-    __el7.appendChild(__txt8);
-    return __el7;
+  __el1.appendChild(__show4);
+  const __show7 = __rt.when(() => (tab.get() === "Activity"), () => {
+    const __el8 = document.createElement("p");
+    __el8.className = "text-sm text-zinc-700";
+    const __txt9 = document.createTextNode("Three commits today.");
+    __el8.appendChild(__txt9);
+    return __el8;
   }, null);
-  __el1.appendChild(__show6);
-  const __show9 = __rt.when(() => (tab.get() === "Settings"), () => {
-    const __el10 = document.createElement("p");
-    __el10.className = "text-sm text-slate-700";
-    const __txt11 = document.createTextNode("Name, visibility and members.");
-    __el10.appendChild(__txt11);
-    return __el10;
+  __el1.appendChild(__show7);
+  const __show10 = __rt.when(() => (tab.get() === "Settings"), () => {
+    const __el11 = document.createElement("p");
+    __el11.className = "text-sm text-zinc-700";
+    const __txt12 = document.createTextNode("Name, visibility and members.");
+    __el11.appendChild(__txt12);
+    return __el11;
   }, null);
-  __el1.appendChild(__show9);
+  __el1.appendChild(__show10);
   return __el1;
 }

@@ -90,6 +90,7 @@ export default async function Page() {
             [<Strong key="a">build, not render</Strong>, "A component builds its elements once. It is never run again.", <Ch key="b" slug="built-once">Built once</Ch>],
             [<Strong key="a">live value</Strong>, "A value that can change after the build: state, a prop, or a list row's item.", <Ch key="b" slug="live-values">Live values and state</Ch>],
             [<Strong key="a">wire</Strong>, "A compiled link from a live value to one place on the page that shows it.", <Ch key="b" slug="wires">Wires</Ch>],
+            [<Strong key="a">computed value</Strong>, "A plain assignment in a component: a live value worked out from others, with no dependency list.", <Ch key="b" slug="computed">Computed values</Ch>],
             [<Strong key="a">no reruns</Strong>, "When a value changes, only its wires are written. No component body runs again.", <Ch key="b" slug="built-once">Built once</Ch>],
           ]}
         />
@@ -101,17 +102,16 @@ export default async function Page() {
       <Part id="not-yet" kind="concept" title="Not supported yet">
         <P>
           spidder is early. Each of these is a compile error, never a silent miscompile, so you will find out at once if
-          you reach for one. (This list is for spidder 0.3.0. On 0.2.0, also missing: sending data, arithmetic beyond{" "}
-          <C>+</C>, most builtins, string methods, and importing helpers.)
+          you reach for one.
         </P>
         <Table
           head={["Missing", "What happens today"]}
           rows={[
-            [<>Naming a value in a component, such as <C key="a">total = price * qty</C></>, <>Rejected. Write it inline, or in a helper function.</>],
+            [<>Unpacking in a component, such as <C key="a">first, last = name.split()</C></>, <>Rejected. Index instead: <C key="b">first = name.split()[0]</C>.</>],
             [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
             [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
-            ["Dialogs, menus, tooltips and tables", <>The <C key="a">spidder.ui</C> library has thirteen components; these harder ones come next.</>],
+            ["Tooltips, and custom table cells", <>The <C key="a">spidder.ui</C> library has seventeen components. <C key="b">Dialog</C>, <C key="c">Menu</C> and <C key="d">Table</C> ship in 0.4.0; a <C key="e">Table</C> cell shows text only.</>],
             ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
             ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
             ["A router", "One page, one app."],

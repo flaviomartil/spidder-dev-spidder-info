@@ -14,7 +14,7 @@ def CardDemo():
                     gap="sm",
                     children=[
                         Badge("Current plan", tone="green"),
-                        p("3 projects · 1 GB storage", className="text-sm text-slate-700"),
+                        p("3 projects · 1 GB storage", className="text-sm text-zinc-700"),
                         Button("Upgrade", variant="secondary"),
                     ],
                 ),

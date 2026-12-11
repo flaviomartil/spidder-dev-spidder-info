@@ -1,0 +1,5 @@
+error: `h1(...)` makes an element, so it cannot be used as a value here. Put it in the view: as a child, `div(h1(...))`, in a list of children, `ul([li("a"), li("b")])`, or as a branch, `h1(...) if ok else None`
+  --> view_assignment.py:7:14
+  |
+7 |     header = h1(title)
+  |              ^

@@ -91,8 +91,8 @@ from widgets.habit_row import HabitRow  # widgets/habit_row.py`}
           A module that isn&apos;t a file in your project, such as <C>typing</C> or <C>spidder</C> itself, isn&apos;t
           yours, so the compiler leaves it alone. That is why <C>from typing import Callable</C> keeps working.
         </P>
-        <Callout kind="note" title="Constants and helpers cross files too, from 0.3.0">
-          In spidder 0.2.0 only components can be imported. From 0.3.0, constants and helper functions import the same way:{" "}
+        <Callout kind="note" title="Constants and helpers cross files too">
+          Constants and helper functions import the same way as components:{" "}
           <C>from lib.money import money, TAX</C>. A file may then hold only helpers, though the file you compile still
           needs a component to mount. The <A href={chapterHref("python")}>Everyday Python</A> chapter shows how.
         </Callout>
@@ -265,13 +265,13 @@ dist/widgets/habit_row.js`}
               explanation: "Absolute imports are found from the entry file's folder, as in Python. For the file beside the importing one, write `from .ui import Streak`.",
             },
             {
-              question: "`ui.py` defines `TONES = [\"red\", \"green\"]` beside its components. In spidder 0.3.0, can `app.py` import it?",
+              question: "`ui.py` defines `TONES = [\"red\", \"green\"]` beside its components. Can `app.py` import it?",
               options: [
                 { text: "Yes: constants and helpers import like components", correct: true },
                 { text: "No: only components can cross files" },
                 { text: "Only if `ui.py` has no components" },
               ],
-              explanation: "From 0.3.0 a constant becomes a JavaScript `const` and is imported with a plain `from ui import TONES`. On 0.2.0 only components cross files.",
+              explanation: "A constant becomes a JavaScript `const` and is imported with a plain `from ui import TONES`, like a component.",
             },
             {
               question: "`Habits` in `app.py` passes a changing `subtitle` to `Panel` from `ui.py`. When it changes, what runs?",
@@ -294,7 +294,7 @@ dist/widgets/habit_row.js`}
               imports itself.
             </>,
             <>Files are found from the entry file&apos;s folder, as Python finds modules. Relative imports start from the importing file.</>,
-            <>Components import across files; from 0.3.0, constants and helpers do too. Packages don&apos;t.</>,
+            <>Components, constants and helpers import across files. Packages don&apos;t.</>,
             <>A development build writes one module per file, with real imports. Wires and checks cross files unchanged.</>,
           ]}
         />

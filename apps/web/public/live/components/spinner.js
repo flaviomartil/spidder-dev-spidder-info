@@ -5,10 +5,14 @@ import { Spinner, Stack } from "./spidder/ui.js";
 export function SpinnerDemo() {
   const __c1 = Stack({ children: () => {
     const __frag2 = document.createDocumentFragment();
-    const __c3 = Spinner();
+    const __c3 = Spinner({ size: () => "sm" });
     __frag2.appendChild(__c3);
-    const __c4 = Spinner({ label: () => "Saving" });
+    const __c4 = Spinner();
     __frag2.appendChild(__c4);
+    const __c5 = Spinner({ label: () => "Saving", size: () => "lg" });
+    __frag2.appendChild(__c5);
+    const __c6 = Spinner({ label: () => "" });
+    __frag2.appendChild(__c6);
     return __frag2;
   }, gap: () => "lg", horizontal: () => true });
   return __c1;

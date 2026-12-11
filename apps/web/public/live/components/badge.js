@@ -3,19 +3,37 @@ import * as __rt from "./runtime.js";
 import { Badge, Stack } from "./spidder/ui.js";
 
 export function BadgeDemo() {
-  const __c1 = Stack({ children: () => {
-    const __frag2 = document.createDocumentFragment();
-    const __c3 = Badge({ label: () => "Draft" });
-    __frag2.appendChild(__c3);
-    const __c4 = Badge({ label: () => "Active", tone: () => "green" });
-    __frag2.appendChild(__c4);
-    const __c5 = Badge({ label: () => "Pending", tone: () => "amber" });
-    __frag2.appendChild(__c5);
-    const __c6 = Badge({ label: () => "Failed", tone: () => "red" });
-    __frag2.appendChild(__c6);
-    const __c7 = Badge({ label: () => "New", tone: () => "blue" });
-    __frag2.appendChild(__c7);
-    return __frag2;
+  const __el1 = document.createElement("div");
+  __el1.className = "flex flex-col items-center gap-4";
+  const __c2 = Stack({ children: () => {
+    const __frag3 = document.createDocumentFragment();
+    const __c4 = Badge({ label: () => "Draft" });
+    __frag3.appendChild(__c4);
+    const __c5 = Badge({ label: () => "Active", tone: () => "green" });
+    __frag3.appendChild(__c5);
+    const __c6 = Badge({ label: () => "Pending", tone: () => "amber" });
+    __frag3.appendChild(__c6);
+    const __c7 = Badge({ label: () => "Failed", tone: () => "red" });
+    __frag3.appendChild(__c7);
+    const __c8 = Badge({ label: () => "Beta", tone: () => "blue" });
+    __frag3.appendChild(__c8);
+    const __c9 = Badge({ label: () => "New", tone: () => "indigo" });
+    __frag3.appendChild(__c9);
+    return __frag3;
   }, gap: () => "sm", horizontal: () => true });
-  return __c1;
+  __el1.appendChild(__c2);
+  const __c10 = Stack({ children: () => {
+    const __frag11 = document.createDocumentFragment();
+    const __c12 = Badge({ label: () => "Online", tone: () => "green", dot: () => true });
+    __frag11.appendChild(__c12);
+    const __c13 = Badge({ label: () => "Degraded", tone: () => "amber", dot: () => true });
+    __frag11.appendChild(__c13);
+    const __c14 = Badge({ label: () => "Down", tone: () => "red", dot: () => true });
+    __frag11.appendChild(__c14);
+    const __c15 = Badge({ label: () => "Offline", dot: () => true });
+    __frag11.appendChild(__c15);
+    return __frag11;
+  }, gap: () => "sm", horizontal: () => true });
+  __el1.appendChild(__c10);
+  return __el1;
 }

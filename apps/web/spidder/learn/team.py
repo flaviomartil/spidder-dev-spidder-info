@@ -8,7 +8,7 @@ def Team():
     reloaded, set_reloaded = state(False)
 
     return div(
-        className="flex w-[26rem] max-w-full flex-col gap-4 text-slate-900",
+        className="flex w-[26rem] max-w-full flex-col gap-4 text-zinc-900",
         children=[
             Card(
                 "Team",
@@ -19,11 +19,11 @@ def Team():
                     error,
                     label="Loading the team",
                     children=ul(
-                        className="flex flex-col divide-y divide-slate-100",
+                        className="flex flex-col divide-y divide-zinc-100",
                         children=[
                             li(
                                 span(person["name"], className="font-medium"),
-                                span(person["role"], className="text-sm text-slate-500"),
+                                span(person["role"], className="text-sm text-zinc-500"),
                                 className="flex justify-between py-2",
                                 key=person["id"],
                             )

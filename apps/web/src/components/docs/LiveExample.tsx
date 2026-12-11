@@ -45,7 +45,7 @@ export function LiveExample({
         className={
           // `transform` makes this the containing block for position: fixed, so a Toast appears in the frame.
           light
-            ? "flex min-h-[220px] transform-gpu items-center justify-center bg-slate-50 px-6 py-12 text-slate-900"
+            ? "flex min-h-[220px] transform-gpu items-center justify-center bg-zinc-50 px-6 py-12 text-zinc-900"
             : "flex min-h-[220px] transform-gpu items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-12"
         }
       >

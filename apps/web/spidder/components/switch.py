@@ -1,15 +1,22 @@
-from spidder import component, state, div, span
+from spidder import component, state, div, p
 from spidder.ui import Switch
 
 
 @component
 def SwitchDemo():
     dark, set_dark = state(False)
+    alerts, set_alerts = state(True)
 
     return div(
-        className="flex items-center gap-3",
+        className="flex flex-col gap-4",
         children=[
-            Switch(dark, on_change=lambda value: set_dark(value), label="Dark mode"),
-            span("Dark mode is on" if dark else "Dark mode is off", className="text-sm text-slate-700"),
+            Switch(dark, on_change=set_dark, label="Dark mode"),
+            Switch(
+                alerts,
+                on_change=set_alerts,
+                label="Email alerts",
+                description="Get an email when a build fails.",
+            ),
+            p("Dark mode is on." if dark else "Dark mode is off.", className="text-sm text-zinc-500"),
         ],
     )
