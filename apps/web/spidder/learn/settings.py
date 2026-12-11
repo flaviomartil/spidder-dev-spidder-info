@@ -12,7 +12,7 @@ def Settings():
     saved, set_saved = state(False)
 
     return div(
-        className="flex w-[26rem] max-w-full flex-col gap-4 text-slate-900",
+        className="flex w-[26rem] max-w-full flex-col gap-4 text-zinc-900",
         children=[
             Stack(
                 horizontal=True,
@@ -37,13 +37,7 @@ def Settings():
                 children=Stack(
                     children=[
                         Checkbox(newsletter, on_change=lambda c: (set_newsletter(c), set_saved(False)), label="Monthly newsletter"),
-                        Stack(
-                            horizontal=True,
-                            children=[
-                                Switch(alerts, on_change=lambda c: (set_alerts(c), set_saved(False)), label="Security alerts"),
-                                p("Security alerts", className="text-sm text-slate-700"),
-                            ],
-                        ),
+                        Switch(alerts, on_change=lambda c: (set_alerts(c), set_saved(False)), label="Security alerts"),
                     ],
                 ),
             ),

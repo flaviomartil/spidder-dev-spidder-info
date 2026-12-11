@@ -7,18 +7,22 @@ export function TextFieldDemo() {
   const set_name = (v) => name.set(v);
   const email = __rt.signal("");
   const set_email = (v) => email.set(v);
+  const query = __rt.signal("");
+  const set_query = (v) => query.set(v);
 
   const __el1 = document.createElement("div");
   __el1.className = "flex w-[22rem] max-w-full flex-col gap-4";
-  const __c2 = TextField({ value: () => name.get(), on_input: (text) => set_name(text), label: () => "Name", placeholder: () => "Ada Lovelace" });
+  const __c2 = TextField({ value: () => name.get(), on_input: set_name, label: () => "Name", placeholder: () => "Ada Lovelace" });
   __el1.appendChild(__c2);
-  const __c3 = TextField({ value: () => email.get(), on_input: (text) => set_email(text), label: () => "Email", type: () => "email", hint: () => "We never share it." });
+  const __c3 = TextField({ value: () => email.get(), on_input: set_email, label: () => "Email", type: () => "email", hint: () => "We never share it.", error: () => ((email.get() && (!__rt.contains(email.get(), "@"))) ? "That doesn't look like an email address." : ""), icon: () => "mail" });
   __el1.appendChild(__c3);
-  const __el4 = document.createElement("p");
-  __el4.className = "text-sm text-slate-500";
-  const __txt5 = document.createTextNode("");
-  __rt.effect(() => { __txt5.data = __rt.str((name.get() ? ("Hello, " + __rt.str(name.get()) + "!") : "Type your name.")); });
-  __el4.appendChild(__txt5);
-  __el1.appendChild(__el4);
+  const __c4 = TextField({ value: () => query.get(), on_input: set_query, placeholder: () => "Search", icon: () => "search" });
+  __el1.appendChild(__c4);
+  const __el5 = document.createElement("p");
+  __el5.className = "text-sm text-zinc-500";
+  const __txt6 = document.createTextNode("");
+  __rt.effect(() => { __txt6.data = __rt.str((name.get() ? ("Hello, " + __rt.str(name.get()) + "!") : "Type your name.")); });
+  __el5.appendChild(__txt6);
+  __el1.appendChild(__el5);
   return __el1;
 }

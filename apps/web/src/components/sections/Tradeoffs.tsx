@@ -16,7 +16,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "A component body can't name a value yet, there's no router, no file uploads and no dialogs or tables. PyPI has 0.2.0; sending data and everyday Python come in 0.3.0. Don't build production apps on it today.",
+    body: "There's no router and no file uploads yet. Dialogs, menus and tables are built and ship in 0.4.0. It installs from PyPI, but it's version 0.3.0: don't build production apps on it today.",
   },
 ];
 

@@ -1,0 +1,5 @@
+error: `total` is not defined in this component
+  --> computed_below.py:7:11
+  |
+7 |     tax = total * 0.2
+  |           ^

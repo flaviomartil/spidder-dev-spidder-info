@@ -9,6 +9,7 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "The component library · Learn" };
 
@@ -19,19 +20,23 @@ function Ch({ slug }: { slug: ChapterSlug }) {
 }
 
 const components: [string, string, ReactNode][] = [
-  ["Button", "label, on_click, variant, size, disabled, type", <>An action. <C key="a">variant</C> is primary, secondary, danger or ghost; <C key="b">size</C> is sm, md or lg.</>],
-  ["Badge", "label, tone", <>A small status label. <C key="a">tone</C> is slate, green, amber, red or blue.</>],
+  ["Button", "label, on_click, variant, size, disabled, type, icon, loading, end_icon", <>An action. <C key="a">variant</C> is primary, secondary, soft, danger or ghost; <C key="b">size</C> is sm, md or lg. <C key="c">loading=True</C> shows a spinner.</>],
+  ["Badge", "label, tone, dot", <>A small status label. <C key="a">tone</C> is slate, green, amber, red, blue or indigo.</>],
   ["Card", "title, children, description", "A panel, with an optional title and description."],
-  ["Stack", "children, gap, horizontal", <>Spaces its children in a column, or a row with <C key="a">horizontal=True</C>.</>],
-  ["TextField", "value, on_input, label, placeholder, type, hint", <>A text box. <C key="a">on_input</C> receives the text.</>],
-  ["Checkbox", "checked, on_change, label", <>Yes or no. Clicking the label toggles it too. <C key="a">on_change</C> receives a bool.</>],
-  ["Switch", "checked, on_change, label", "On or off, announced to screen readers as a switch."],
+  ["Stack", "children, gap, horizontal, justify", <>Spaces its children in a column, or a row with <C key="a">horizontal=True</C>.</>],
+  ["Icon", "name, size", <>One of 24 icons, such as <C key="a">&quot;check&quot;</C> or <C key="b">&quot;trash&quot;</C>.</>],
+  ["TextField", "value, on_input, label, placeholder, type, hint, error, icon", <>A text box. <C key="a">on_input</C> receives the text; <C key="b">error</C> turns it red.</>],
+  ["Checkbox", "checked, on_change, label, description", <>Yes or no. Clicking the label toggles it too. <C key="a">on_change</C> receives a bool.</>],
+  ["Switch", "checked, on_change, label, description", "On or off, announced to screen readers as a switch."],
   ["Select", "value, options, on_change, label", <>One of a list of strings. <C key="a">on_change</C> receives the one picked.</>],
-  ["Tabs", "tabs, selected, on_select", "A row of tabs. You show the matching content yourself."],
+  ["Tabs", "tabs, selected, on_select, variant", "A row of tabs. You show the matching content yourself."],
+  ["Dialog", "title, on_close, children, description, size", "A window over the page. Focus stays inside until it closes."],
+  ["Menu", "label, items, on_select, align, variant, icon", "A button that opens a list of actions, driven by mouse or keyboard."],
+  ["Table", "columns, rows, empty, striped", "Rows of dicts under labelled columns. Click a header to sort."],
   ["Alert", "title, children, tone", "A message: info, success, warning or error."],
-  ["Spinner", "label", "A spinning indicator for while something loads. Screen readers announce the label."],
-  ["Toast", "message, on_close, seconds, tone", <>A message in the corner that closes itself after <C key="a">seconds</C>, or with its close button.</>],
-  ["AsyncView", "loading, error, children, label", <>A Spinner while loading, an Alert on error, the children once loaded: made for <C key="a">fetch</C>.</>],
+  ["Spinner", "label, size", "A spinning indicator for while something loads. Screen readers announce the label."],
+  ["Toast", "message, on_close, seconds, tone, title", <>A message in the corner that closes itself after <C key="a">seconds</C>, or with its close button.</>],
+  ["AsyncView", "loading, error, children, label, on_retry", <>A Spinner while loading, an Alert on error, the children once loaded: made for <C key="a">fetch</C>.</>],
 ];
 
 export default async function Page() {
@@ -51,7 +56,7 @@ export default async function Page() {
       slug="library"
       learn={[
         "import ready-made components from spidder.ui instead of styling your own",
-        "know the thirteen components and the props each one takes",
+        "know the seventeen components and the props each one takes",
         "build a settings page with tabs, fields, a switch and an alert, without a single class of your own",
         "see that a release build ships only the library components you use",
       ]}
@@ -91,11 +96,16 @@ export default async function Page() {
         </List>
       </Part>
 
-      <Part id="components" kind="concept" title="The thirteen components">
+      <Part id="components" kind="concept" title="The seventeen components">
         <Table
           head={["Component", "Props", "For"]}
           rows={components.map(([name, props, body]) => [<C key="n">{name}</C>, <span key="p" className="font-mono text-[12.5px]">{props}</span>, body])}
         />
+        <Callout kind="note" title={`Four of them are new in ${site.nextVersion}`}>
+          <C>Icon</C>, <C>Dialog</C>, <C>Menu</C> and <C>Table</C>, and the newer props such as <C>icon</C>,{" "}
+          <C>loading</C>, <C>error</C> and <C>description</C>, ship in {site.nextVersion}. <C>pip install spidder</C> gives
+          you {site.version} today, with the other thirteen. The <A href="/components">Components</A> page marks each one.
+        </Callout>
         <P>
           Each component&apos;s first parameters can be passed by position, like <C>Button(&quot;Save&quot;)</C> or{" "}
           <C>TextField(name, on_input=...)</C>. Everything else has a default, so you pass only what you want to change.
@@ -107,9 +117,10 @@ export default async function Page() {
         </P>
         <H3>One look, by default</H3>
         <P>
-          The components share one palette (slate, with green, amber, red and blue for meaning) and one corner radius, so
-          a page built from them looks consistent without any work. Keyboard users get visible focus rings, and screen
-          readers are told what each control is.
+          The components share one look (zinc greys with an indigo accent, soft shadows and icons, with green, amber
+          and red for meaning), so a page built from them looks consistent without any work. Keyboard users get visible
+          focus rings and keys that work: Escape closes a dialog or a menu, and the arrow keys move through a menu.
+          Screen readers are told what each control is.
         </P>
         <Definition term="ARIA">
           Attributes that tell screen readers what an element is and what state it is in. <C>Switch</C> is a button to the
@@ -174,7 +185,7 @@ export default async function Page() {
         />
         <P>
           Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
-          classes, and none of the other twelve components.
+          classes, the <C>Spinner</C> and <C>Icon</C> it draws with, and none of the other fourteen components.
         </P>
       </Part>
 
@@ -190,8 +201,7 @@ export default async function Page() {
             look the way you want, write your own: it is the same Python.
           </li>
           <li>
-            <Strong>It is a start.</Strong> Dialogs, menus, tooltips and tables, which need focus handling and
-            positioning, aren&apos;t in it yet.
+            <Strong>It is a start.</Strong> Tooltips, custom table cells and a full ARIA menu aren&apos;t in it yet.
           </li>
         </List>
       </Part>
@@ -251,7 +261,7 @@ export default async function Page() {
         <Recap
           points={[
             <>
-              <C>from spidder.ui import Button, Card, TextField</C> gives you thirteen styled, accessible components.
+              <C>from spidder.ui import Button, Card, TextField</C> gives you seventeen styled, accessible components.
             </>,
             <>They are ordinary spidder components: calls are checked, props carry wires, callbacks work as in your own.</>,
             <>A release build ships only the library components your app reaches.</>,

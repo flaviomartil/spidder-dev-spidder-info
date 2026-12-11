@@ -5,23 +5,25 @@ import { Button, Stack, Toast } from "./spidder/ui.js";
 export function ToastDemo() {
   const message = __rt.signal("");
   const set_message = (v) => message.set(v);
+  const title = __rt.signal("");
+  const set_title = (v) => title.set(v);
   const tone = __rt.signal("info");
   const set_tone = (v) => tone.set(v);
 
   const __el1 = document.createElement("div");
   const __c2 = Stack({ children: () => {
     const __frag3 = document.createDocumentFragment();
-    const __c4 = Button({ label: () => "Info", on_click: () => (set_tone("info"), set_message("Link copied")), variant: () => "secondary" });
+    const __c4 = Button({ label: () => "Info", on_click: () => (set_tone("info"), set_title(""), set_message("Link copied")), variant: () => "secondary" });
     __frag3.appendChild(__c4);
-    const __c5 = Button({ label: () => "Success", on_click: () => (set_tone("success"), set_message("Saved")), variant: () => "secondary" });
+    const __c5 = Button({ label: () => "Success", on_click: () => (set_tone("success"), set_title("Saved"), set_message("Your changes are live.")), variant: () => "secondary" });
     __frag3.appendChild(__c5);
-    const __c6 = Button({ label: () => "Error", on_click: () => (set_tone("error"), set_message("Could not save")), variant: () => "secondary" });
+    const __c6 = Button({ label: () => "Error", on_click: () => (set_tone("error"), set_title("Could not save"), set_message("Check your connection.")), variant: () => "secondary" });
     __frag3.appendChild(__c6);
     return __frag3;
   }, gap: () => "sm", horizontal: () => true });
   __el1.appendChild(__c2);
   const __show7 = __rt.when(() => message.get(), () => {
-    const __c8 = Toast({ message: () => message.get(), on_close: () => set_message(""), seconds: () => 3, tone: () => tone.get() });
+    const __c8 = Toast({ message: () => message.get(), on_close: () => set_message(""), seconds: () => 3, tone: () => tone.get(), title: () => title.get() });
     return __c8;
   }, null);
   __el1.appendChild(__show7);

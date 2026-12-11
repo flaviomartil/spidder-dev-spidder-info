@@ -34,8 +34,8 @@ export async function Hero() {
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">Phase 8: everyday Python</span>
-              <span className="hidden sm:inline">Phase 8 done: sending data and everyday Python</span>
+              <span className="sm:hidden">0.3.0: saving and computed values</span>
+              <span className="hidden sm:inline">0.3.0 shipped: sending data, everyday Python, computed values</span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>

@@ -8,7 +8,7 @@ export function SelectDemo() {
 
   const __el1 = document.createElement("div");
   __el1.className = "flex w-[18rem] max-w-full flex-col gap-3";
-  const __c2 = Select({ value: () => size.get(), options: () => ["Small", "Medium", "Large"], on_change: (value) => set_size(value), label: () => "Size" });
+  const __c2 = Select({ value: () => size.get(), options: () => ["Small", "Medium", "Large"], on_change: set_size, label: () => "Size" });
   __el1.appendChild(__c2);
   const __el3 = document.createElement("p");
   __el3.className = "text-sm text-slate-500";

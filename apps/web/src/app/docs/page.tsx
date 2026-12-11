@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { DocsMobileToc, DocsSidebar } from "@/components/docs/DocsToc";
 import { LiveExample } from "@/components/docs/LiveExample";
-import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table, Upcoming } from "@/components/docs/prose";
+import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ErrorTerminal, type CapturedError } from "@/components/sections/ErrorTerminal";
 import { Footer } from "@/components/site/Footer";
 import { attributes, elements } from "@/lib/compiler";
@@ -25,7 +25,7 @@ const errorCases = [
   { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
   { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
   { id: "click_value", label: "A click with a value", file: "click_value.py" },
-  { id: "body_assignment", label: "A name in a component", file: "body_assignment.py" },
+  { id: "computed_prop", label: "Reusing a prop's name", file: "computed_prop.py" },
   { id: "helper_args", label: "A helper's arguments", file: "helper_args.py" },
   { id: "imports/typo", label: "A misspelled import", file: "app.py" },
   { id: "imports/circular", label: "A circular import", file: "app.py" },
@@ -49,8 +49,9 @@ const features = [
   ["A component library", "`spidder.ui`: thirteen accessible components, written in spidder, checked like your own."],
   ["Timers that clean up", "`every` and `after` belong to their component and stop when it leaves. There is no cleanup to forget."],
   ["Loading data", "`fetch(url)` gives data, loading and error, and fetches again when state its URL reads changes. No dependency list."],
-  ["Sending data (0.3.0)", "`post`, `put`, `patch` and `delete` give a function that sends, with no double submits, and `then=reload` to refresh."],
-  ["Everyday Python (0.3.0)", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
+  ["Sending data", "`post`, `put`, `patch` and `delete` give a function that sends, with no double submits, and `then=reload` to refresh."],
+  ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
+  ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -59,13 +60,6 @@ function exportedFunction(code: string, name: string): string {
   if (start === -1) throw new Error(`exportedFunction: ${name} not found`);
   const end = code.indexOf("\n}\n", start);
   return code.slice(start, end + 2);
-}
-
-/** Marks part of a table row as new in spidder 0.3.0, not yet on PyPI. */
-function Badge03() {
-  return (
-    <span className="rounded-full bg-amber-400/15 px-1.5 py-px font-mono text-[11px] whitespace-nowrap text-amber-300">0.3.0</span>
-  );
 }
 
 /** Render `code` spans in a short string. */
@@ -119,9 +113,8 @@ export default async function DocsPage() {
             </Link>
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.2.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 8</span>
-              <span className="rounded-full border border-amber-400/30 px-2.5 py-1 text-amber-300">0.3.0 features marked</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.3.0</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 9</span>
             </div>
           </header>
 
@@ -258,8 +251,8 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 173 compiler tests, 681 checks in a real headless Chrome
-                  (every page run against both the development build and the release bundle), 362 answers checked
+                  for production. What it accepts is tested hard: 186 compiler tests, 823 checks in a real headless Chrome
+                  (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
                 <Table
@@ -272,14 +265,9 @@ def Counter():
                   ]}
                 />
                 <Callout kind="note" title="Installing">
-                  <C>pip install spidder</C> installs version 0.2.0 from PyPI, with ready-built wheels for Linux (x86-64
+                  <C>pip install spidder</C> installs version 0.3.0 from PyPI, with ready-built wheels for Linux (x86-64
                   and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
                   <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
-                </Callout>
-                <Callout kind="warning" title="Sections marked 0.3.0">
-                  These docs follow spidder&apos;s main branch. Sending data and everyday Python (arithmetic, builtins,
-                  methods, helpers) are finished and tested but come in 0.3.0, which isn&apos;t on PyPI yet. Their
-                  sections say so.
                 </Callout>
               </DocSection>
 
@@ -527,7 +515,7 @@ def Greeting():
                   head={["Rule", "Detail"]}
                   rows={[
                     ["The body runs once", <>Anything that changes belongs in the view, as an expression.</>],
-                    [<>Only <C key="s">state(...)</C> before <C key="r">return</C></>, <>Other statements, like <C key="t">total = n + 1</C> or an <C key="i">if</C>, are rejected with an explanation.</>],
+                    [<>State, computed values, then <C key="r">return</C></>, <>An assignment like <C key="t">total = n + 1</C> is a <A key="a" href="#computed">computed value</A>. Other statements, like an <C key="i">if</C>, are rejected with an explanation.</>],
                     ["Any number per file, in any order", <>A component can use one defined further down, as Python allows.</>],
                     ["Export name = function name", <><C key="d">def Counter()</C> becomes <C key="e">export function Counter()</C>, which builds and returns its element.</>],
                     ["Use one inside another by calling it", <><C key="f">Badge(&quot;New&quot;)</C> works anywhere an element does. See <A key="g" href="#props">Props</A>.</>],
@@ -581,6 +569,60 @@ set_todos(list(reversed(todos)))                                      # reorder`
                 />
               </DocSection>
 
+              <DocSection id="computed" title="Computed values">
+                <P>
+                  A plain assignment in a component body is a <Strong>computed value</Strong>: a live value worked out from
+                  the values above it, kept up to date with no dependency list.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`TAX = 0.2
+
+
+@component
+def Cart():
+    items, set_items = state([{"id": 1, "name": "Tea", "price": 4.5, "qty": 2}])
+    count = sum([i["qty"] for i in items])
+    total = sum([i["price"] * i["qty"] for i in items])
+    tax = total * TAX
+    return div(
+        ul([li(f"{i['qty']} × {i['name']}", key=i["id"]) for i in items]),
+        p(f"{count} items: {total:.2f} + {tax:.2f} tax = {total + tax:.2f}"),
+    )`}
+                />
+                <P>Each assignment compiles to one line, a signal whose value comes from a function:</P>
+                <CodeBlock
+                  lang="javascript"
+                  code={`const total = __rt.computed(() => __rt.pySum(items.get().map((i) => __rt.pyMul(i["price"], i["qty"]))));
+const tax = __rt.computed(() => __rt.pyMul(total.get(), TAX));`}
+                />
+                <Table
+                  head={["Promise", "Detail"]}
+                  rows={[
+                    ["Worked out once per change", <>When <C key="a">items</C> changes, <C key="b">total</C> runs once, however many places show it.</>],
+                    ["Before anything that shows it", <>A text showing <C key="a">count</C> and <C key="b">total</C> is written once per change, with both new values.</>],
+                    ["An equal result writes nothing", "Including lists and dicts: a computed list that comes out equal doesn't touch the page."],
+                    ["Unrelated changes cost nothing", "A value that isn't read isn't recalculated."],
+                    ["It stops with its component", "After unmounting, a change to its inputs recalculates nothing."],
+                  ]}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["It can read", "State, props, fetched data, computed values above it, constants and helpers. Only names defined above it."],
+                    ["It can be used", "Anywhere a value can: text, classes, attributes, conditions, a list's source, props, and handlers."],
+                    ["One name, set once", <><C key="a">total = ...</C> or <C key="b">total: float = ...</C>. Not twice, not a prop&apos;s or state&apos;s name, and no <C key="c">a, b = ...</C>: index instead.</>],
+                    ["Not an element", <><C key="a">header = h1(title)</C> is rejected. A part of a view goes in the view, or becomes a component.</>],
+                    ["Eager", "It is recalculated when its inputs change, even inside a hidden branch. For something expensive, call a helper where it is shown."],
+                  ]}
+                />
+                <P>
+                  <C>spidder explain</C> labels them <Strong>computed</Strong>, with a wire from each value they read. The
+                  tutorial&apos;s <A href="/docs/learn/computed">Computed values</A> chapter builds a cart, and shows the write
+                  counts live.
+                </P>
+              </DocSection>
+
               <DocSection id="elements" title="Elements and attributes">
                 <P>
                   Import an element by its HTML tag name. Positional arguments are children. Keyword arguments are{" "}
@@ -625,6 +667,26 @@ div(children=[h1("Title"), p("Body")])`}
                   <C>aria_</C> or <C>data_</C> is accepted too, with the underscore turned into a dash:{" "}
                   <C>aria_checked</C> becomes <C>aria-checked</C>. Any other attribute name is a compile error.
                 </P>
+                <H3>Dialogs, focus and icons</H3>
+                <P>
+                  New in {site.nextVersion}, and the reason <C>spidder.ui</C> could gain <C>Dialog</C> and <C>Menu</C>. Any
+                  app can use them:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`dialog(h2("Saved"), modal=True, on_close=lambda: set_open(False)) if is_open else None
+input(value=name, on_input=set_name, autofocus=True)
+svg(path(d="M5 12h14"), view_box="0 0 24 24", stroke="currentColor", stroke_width="2")`}
+                />
+                <Table
+                  head={["You write", "What happens"]}
+                  rows={[
+                    [<C key="a">dialog(modal=True)</C>, <>Shown with the browser&apos;s <C key="b">showModal()</C>: focus stays inside, the rest of the page is inert, and Escape closes it. Only a <C key="c">dialog</C> can be modal, and only with the literal <C key="d">True</C>.</>],
+                    [<><C key="a">autofocus=True</C>, on any element</>, "Focuses it when it appears, not only on page load, and gives focus back to where it was when it leaves."],
+                    [<><C key="a">on_keydown</C> on an element that isn&apos;t a form control</>, "The arrow keys, Home, End and Space no longer scroll the page while it has focus, so a custom widget can use them."],
+                    [<><C key="a">svg</C>, <C key="b">path</C>, <C key="c">circle</C></>, <>Made in the SVG namespace. <C key="d">view_box</C> becomes <C key="e">viewBox</C>, and <C key="f">stroke_width</C> becomes <C key="g">stroke-width</C>.</>],
+                  ]}
+                />
                 <H3>Dynamic attributes</H3>
                 <P>
                   <C>className</C> and every attribute take any expression. A constant is written once. An expression
@@ -705,6 +767,11 @@ input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
                   ]}
                 />
                 <List>
+                  <li>
+                    <Strong>A setter can be the handler.</Strong> <C>on_input=set_name</C> is short for{" "}
+                    <C>on_input=lambda text: set_name(text)</C>. It works wherever a value is given, including callback
+                    props and <C>then=</C>; on <C>on_click</C>, which gives none, write the lambda.
+                  </li>
                   <li>
                     <Strong>Only these events give a value.</Strong> A parameter on <C>on_click</C> or any other event is a
                     compile error, and so is <C>on_input</C> or <C>on_change</C> on an element that isn&apos;t an{" "}
@@ -828,7 +895,6 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
               </DocSection>
 
               <DocSection id="helpers" title="Helpers and constants">
-                <Upcoming />
                 <P>
                   Constants and plain functions at the top of a file keep logic out of the view. They compile to a
                   JavaScript <C>const</C> and a JavaScript function:
@@ -859,9 +925,9 @@ def Total():
                     ["Taken names stay taken", <>A helper can&apos;t be called <C key="a">span</C> or <C key="b">max</C>. A prop or state with a constant&apos;s name shadows it.</>],
                   ]}
                 />
-                <Callout kind="note" title="Not in a component body">
-                  A component body still can&apos;t assign plain names: <C>total = price * qty</C> there is rejected. Write
-                  it inline, or call a helper.
+                <Callout kind="note" title="A helper or a computed value?">
+                  Both name a calculation. A <A href="#computed">computed value</A> lives in one component and is worked out
+                  once per change. A helper can be shared and imported, and runs wherever it is called.
                 </Callout>
               </DocSection>
 
@@ -1134,7 +1200,6 @@ user, loading, error, reload = fetch(f"/api/users/{user_id}")`}
               </DocSection>
 
               <DocSection id="sending" title="Sending data">
-                <Upcoming />
                 <P>
                   <C>post</C>, <C>put</C>, <C>patch</C> and <C>delete</C> give a <Strong>function that sends</Strong>, and
                   the values that follow it. Nothing is sent until you call the function, usually from a click or a
@@ -1225,7 +1290,7 @@ from widgets.stat import Stat           # widgets/stat.py`}
                 <Table
                   head={["Rule", "Detail"]}
                   rows={[
-                    ["Components, constants and helpers cross files", <>On 0.2.0 only components can be imported; constants and helpers from 0.3.0.</>],
+                    ["Components, constants and helpers cross files", <><C key="a">from lib.money import money, TAX</C> works like a component import.</>],
                     ["No packages", <><C key="a">widgets/__init__.py</C> and <C key="b">from widgets import X</C> aren&apos;t understood; <C key="c">from widgets.stat import Stat</C> is.</>],
                     ["Stay inside the entry folder", <>An import that reaches above the entry file&apos;s folder isn&apos;t followed.</>],
                     ["Compile through the entry file", <>A file in a subfolder that imports <C key="a">from ui</C> can&apos;t be compiled or explained on its own: from its folder, <C key="b">ui</C> isn&apos;t found.</>],
@@ -1332,21 +1397,32 @@ Card("Profile", children=[
                 <Table
                   head={["Component", "Props", "Notes"]}
                   rows={[
-                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type", <><C key="b">variant</C>: primary, secondary, danger, ghost. <C key="c">size</C>: sm, md, lg</>],
-                    [<C key="a">Badge</C>, "label, tone", <><C key="b">tone</C>: slate, green, amber, red, blue</>],
+                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type, icon, loading, end_icon", <><C key="b">variant</C>: primary, secondary, soft, danger, ghost. <C key="c">size</C>: sm, md, lg</>],
+                    [<C key="a">Badge</C>, "label, tone, dot", <><C key="b">tone</C>: slate, green, amber, red, blue, indigo</>],
                     [<C key="a">Card</C>, "title, children, description", "Title and description are optional"],
-                    [<C key="a">Stack</C>, "children, gap, horizontal", <><C key="b">gap</C>: sm, md, lg</>],
-                    [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint", <><C key="b">on_input</C> receives the text</>],
-                    [<C key="a">Checkbox</C>, "checked, on_change, label", "The label toggles it too"],
-                    [<C key="a">Switch</C>, "checked, on_change, label", <>Announced as a switch, with <C key="b">aria-checked</C></>],
+                    [<C key="a">Stack</C>, "children, gap, horizontal, justify", <><C key="b">gap</C>: sm, md, lg. <C key="c">justify</C>: start, center, end, between</>],
+                    [<C key="a">Icon</C>, "name, size", "24 icons, drawn in the current text colour"],
+                    [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
+                    [<C key="a">Checkbox</C>, "checked, on_change, label, description", "Clicking anywhere on it toggles it"],
+                    [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
-                    [<C key="a">Tabs</C>, "tabs, selected, on_select", "Shows the tabs; you show the content"],
+                    [<C key="a">Tabs</C>, "tabs, selected, on_select, variant", <>Shows the tabs; you show the content. <C key="b">variant</C>: pills, underline</>],
+                    [<C key="a">Dialog</C>, "title, on_close, children, description, size", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
+                    [<C key="a">Menu</C>, "label, items, on_select, align, variant, icon", "A list of actions, driven by the arrow keys, Home, End, Enter and Escape"],
+                    [<C key="a">Table</C>, "columns, rows, empty, striped", "Click a header to sort, reverse, then restore. Stable, as Python sorts"],
                     [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
-                    [<C key="a">Spinner</C>, "label", "Shows that something is loading; screen readers announce the label"],
-                    [<C key="a">Toast</C>, "message, on_close, seconds, tone", <>Closes itself after <C key="b">seconds</C> (default 3). <C key="c">tone</C>: info, success, error</>],
-                    [<C key="a">AsyncView</C>, "loading, error, children, label", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values</>],
+                    [<C key="a">Spinner</C>, "label, size", "Shows that something is loading; screen readers announce the label"],
+                    [<C key="a">Toast</C>, "message, on_close, seconds, tone, title", <>Closes itself after <C key="b">seconds</C> (default 3). <C key="c">tone</C>: info, success, error</>],
+                    [<C key="a">AsyncView</C>, "loading, error, children, label, on_retry", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values. <C key="c">on_retry</C> adds a Retry button</>],
                   ]}
                 />
+                <Callout kind="note" title={`What ships in ${site.nextVersion}`}>
+                  <C>Icon</C>, <C>Dialog</C>, <C>Menu</C> and <C>Table</C>, every prop after the ones 0.3.0 has (such as{" "}
+                  <C>icon</C>, <C>loading</C>, <C>error</C>, <C>description</C>, <C>justify</C> and <C>on_retry</C>), and a
+                  new look: zinc with an indigo accent, soft shadows, and icons in <C>Alert</C> and <C>Toast</C>. They are
+                  on spidder&apos;s main line and ship in {site.nextVersion}; <C>pip install spidder</C> gives {site.version}{" "}
+                  today.
+                </Callout>
                 <List>
                   <li>
                     <Strong>Styled with Tailwind.</Strong> <C>spidder dev</C> and <C>spidder build</C> set it up for
@@ -1357,8 +1433,10 @@ Card("Profile", children=[
                     own.
                   </li>
                   <li>
-                    <Strong>Accessible by default.</Strong> Visible focus rings, and ARIA roles and states on{" "}
-                    <C>Switch</C>, <C>Tabs</C> and <C>Alert</C>.
+                    <Strong>Accessible by default.</Strong> Visible focus rings, ARIA roles and states on{" "}
+                    <C>Switch</C>, <C>Tabs</C>, <C>Alert</C>, <C>Menu</C> and <C>Table</C> (<C>aria-sort</C>), and
+                    keyboard support: a <C>Dialog</C> keeps focus inside and gives it back, and a <C>Menu</C> works
+                    without a mouse.
                   </li>
                 </List>
                 <P>
@@ -1376,20 +1454,20 @@ Card("Profile", children=[
                   head={["Category", "Supported"]}
                   rows={[
                     ["Literals", <>strings, f-strings, numbers, <C key="b">True</C>, <C key="f">False</C>, <C key="n">None</C>, lists, dicts, <C key="s">{"{**d}"}</C></>],
-                    ["Arithmetic", <><C key="p">+</C> on strings, numbers and lists. <Badge03 key="u" /> <C key="m">-</C> <C key="t">*</C> <C key="d">/</C> <C key="f">{"//"}</C> <C key="r">%</C> <C key="e">**</C>, unary <C key="n">-</C> and <C key="q">+</C>; <C key="x">*</C> repeats strings and lists</>],
+                    ["Arithmetic", <><C key="p">+</C> on strings, numbers and lists. <C key="m">-</C> <C key="t">*</C> <C key="d">/</C> <C key="f">{"//"}</C> <C key="r">%</C> <C key="e">**</C>, unary <C key="n">-</C> and <C key="q">+</C>; <C key="x">*</C> repeats strings and lists</>],
                     ["Comparisons", <><C key="1">==</C> <C key="2">!=</C> <C key="3">&lt;</C> <C key="4">&lt;=</C> <C key="5">&gt;</C> <C key="6">&gt;=</C> <C key="7">in</C>, and chains like <C key="8">0 &lt; n &lt; 10</C></>],
                     ["Logic", <><C key="n">not</C>, <C key="a">and</C>, <C key="o">or</C>, <C key="c">a if cond else b</C></>],
-                    ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. <Badge03 key="u" /> slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
-                    ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. <Badge03 key="u" /> unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
-                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>. <Badge03 key="u" /> <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
-                    [<>Methods <Badge03 key="u" /></>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
-                    [<>Format specs <Badge03 key="u" /></>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
-                    [<>Top of a file <Badge03 key="u" /></>, <>constants and helper functions; see <A key="a" href="#helpers">Helpers and constants</A></>],
+                    ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
+                    ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
+                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from {site.nextVersion}, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
+                    [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
+                    [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
+                    [<>Top of a file </>, <>constants and helper functions; see <A key="a" href="#helpers">Helpers and constants</A></>],
                     ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks</>],
                   ]}
                 />
                 <P>
-                  Not yet: assigning names in a component body, statements in helpers, <C>map</C>, <C>filter</C>,{" "}
+                  Not yet: statements in helpers, <C>map</C>, <C>filter</C>,{" "}
                   <C>isinstance</C>, <C>str.format</C>, <C>%</C>-formatting, sets, and tuples as a separate type. Format
                   types <C>x</C>, <C>b</C> and <C>g</C> aren&apos;t supported. An unsupported method lists the ones that are.
                 </P>
@@ -1412,7 +1490,7 @@ Card("Profile", children=[
                     [<C key="7">xs[-1]</C>, "the last item", <C key="7c">undefined</C>],
                   ]}
                 />
-                <P>From 0.3.0, arithmetic and formatting follow Python too:</P>
+                <P>Arithmetic and formatting follow Python too:</P>
                 <Table
                   head={["Python code", "spidder (like Python)", "Plain JavaScript"]}
                   rows={[
@@ -1425,9 +1503,9 @@ Card("Profile", children=[
                   ]}
                 />
                 <P>
-                  This is checked against CPython itself: a script asks CPython for 181 cases with the awkward inputs, and
+                  This is checked against CPython itself: a script asks CPython for 187 cases with the awkward inputs, and
                   the runtime, both as written and minified, must give the same value or raise the same exception.{" "}
-                  <Strong>362 of 362</Strong> match CPython 3.14.
+                  <Strong>374 of 374</Strong> match CPython 3.14.
                 </P>
                 <P>
                   One difference remains: JavaScript has one number type, so a whole-valued float displays without{" "}
@@ -1503,7 +1581,7 @@ spidder --version`}
                   state is not kept across saves.
                 </P>
                 <P>
-                  <Badge03 /> <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
+                  <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
                   headers and body. Set it for the project with <C>api = &quot;http://127.0.0.1:5000&quot;</C> under{" "}
                   <C>[tool.spidder]</C>. If the backend isn&apos;t running, the request fails with &quot;spidder dev could not
                   reach the API&quot;.
@@ -1553,12 +1631,9 @@ spidder --version`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Release 0.3.0, with sending data and everyday Python</li>
-                  <li>More of the library: dialog, menu, tooltip, table</li>
-                  <li>
-                    Values computed in a component body: <C>total = price * qty</C>
-                  </li>
+                  <li>Release {site.nextVersion}: Dialog, Menu, Table and the new look on PyPI</li>
                   <li>A router</li>
+                  <li>Custom table cells, such as a badge or a button in a row</li>
                   <li>File uploads and form data</li>
                   <li>The WebAssembly back end</li>
                 </List>
@@ -1647,6 +1722,7 @@ spidder --version`}
                     ["Prop", "A value passed into a component: one of its parameters."],
                     ["Getter", "A function that returns the current value. Props are passed as getters so a child always reads the latest one."],
                     ["Callback", "A function a parent hands to a child, so the child can report back."],
+                    ["Computed value", "A plain assignment in a component: a live value worked out from others, recalculated once per change."],
                     ["Children", "The parameter that holds the caller's elements, placed where the component chooses."],
                     ["Mount", "Putting a component on the page. Unmounting takes it off and stops its effects."],
                     ["Entry file", "The file spidder starts from: the one you name, or entry in pyproject.toml. The files it imports are compiled with it."],

@@ -9,7 +9,7 @@ def SelectDemo():
     return div(
         className="flex w-[18rem] max-w-full flex-col gap-3",
         children=[
-            Select(size, ["Small", "Medium", "Large"], on_change=lambda value: set_size(value), label="Size"),
-            p(f"You picked {size}.", className="text-sm text-slate-500"),
+            Select(size, ["Small", "Medium", "Large"], on_change=set_size, label="Size"),
+            p(f"You picked {size}.", className="text-sm text-zinc-500"),
         ],
     )

@@ -71,6 +71,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "computed",
+    title: "Computed values",
+    summary: "Name a value worked out from state with a plain assignment: recalculated once per change, with no dependency list.",
+    concepts: ["computed value", "no dependency list", "equal results write nothing"],
+    minutes: 12,
+  },
+  {
     slug: "attributes",
     title: "Attributes and classes",
     summary: "Make classes and attributes follow state, from strikethroughs to disabled buttons.",

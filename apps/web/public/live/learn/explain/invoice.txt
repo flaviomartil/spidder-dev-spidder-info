@@ -8,7 +8,7 @@ Invoice (line 21)
     → text in <p>                              line 49
     → text in <p>                              line 50
     → text in <p>                              line 51
-  __item0  row item of the list in <ul>, line 35
+  i, item  row item of the list in <ul>, line 35
     → text in <span>                           line 39  (in each row)
     → text in <span>                           line 41  (in each row)
 

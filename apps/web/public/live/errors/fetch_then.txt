@@ -1,0 +1,5 @@
+error: `fetch()` does not take `then=`, and needs none: when the answer arrives, its data, loading and error values change and the page follows. To load again after saving, take `reload` from it and pass that on: `data, loading, error, reload = fetch(url)`, then `post(url, then=reload)`
+  --> fetch_then.py:6:57
+  |
+6 |     todos, loading, error, reload = fetch("/api/todos", then=reload)
+  |                                                         ^

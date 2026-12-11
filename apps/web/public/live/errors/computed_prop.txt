@@ -1,0 +1,5 @@
+error: `label` is a prop, and a prop keeps its name. Give the computed value its own, e.g. `clean_label = label.strip()`
+  --> computed_prop.py:6:5
+  |
+6 |     label = label.strip()
+  |     ^

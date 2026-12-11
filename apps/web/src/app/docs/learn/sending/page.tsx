@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
-import { A, C, Callout, H3, List, P, Step, Strong, Table, Upcoming } from "@/components/docs/prose";
+import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
 import { StandInApi } from "@/components/learn/StandInApi";
@@ -12,7 +12,11 @@ import { chapterHref } from "@/lib/learn";
 export const metadata: Metadata = { title: "Sending data · Learn" };
 
 export default async function Page() {
-  const [sending, sendOneName] = await Promise.all([readLearnDemo("sending"), readError("send_one_name")]);
+  const [sending, sendOneName, fetchThen] = await Promise.all([
+    readLearnDemo("sending"),
+    readError("send_one_name"),
+    readError("fetch_then"),
+  ]);
 
   return (
     <ChapterLayout
@@ -24,8 +28,6 @@ export default async function Page() {
         "send a sign-in token in a header, and use your own backend while developing",
       ]}
     >
-      <Upcoming />
-
       <Part id="sending" kind="concept" title="Reading is half of it">
         <P>
           <C>fetch</C> from the <A href={chapterHref("fetching")}>last chapter</A> reads. Real apps also write: add an item,
@@ -74,7 +76,7 @@ export default async function Page() {
         <Table
           head={["Keyword", "Does"]}
           rows={[
-            [<C key="a">then=</C>, <>runs after the server accepts the change: <C key="b">reload</C>, a callback prop, or a lambda that receives the answer</>],
+            [<C key="a">then=</C>, <>runs after the server accepts the change: <C key="b">reload</C>, a callback prop, a lambda that receives the answer, or a setter, such as <C key="c">then=set_user</C></>],
             [<C key="a">headers=</C>, "a dict of headers to send, such as a sign-in token"],
             [<C key="a">credentials=</C>, <><C key="b">&quot;omit&quot;</C>, <C key="c">&quot;same-origin&quot;</C> or <C key="d">&quot;include&quot;</C>, to send cookies to another origin</>],
           ]}
@@ -242,7 +244,12 @@ api = "http://127.0.0.1:5000"`}
 
       <Part id="mistakes" kind="build" title="Mistakes you will make">
         <div className="my-6">
-          <ErrorTerminal errors={[{ id: "send_one_name", label: "One name for post", file: "send_one_name.py", output: sendOneName }]} />
+          <ErrorTerminal
+            errors={[
+              { id: "send_one_name", label: "One name for post", file: "send_one_name.py", output: sendOneName },
+              { id: "fetch_then", label: "then= on fetch", file: "fetch_then.py", output: fetchThen },
+            ]}
+          />
         </div>
         <List>
           <li>
@@ -251,6 +258,10 @@ api = "http://127.0.0.1:5000"`}
           <li>
             <Strong>Calling the function instead of passing it.</Strong> <C>on_click=remove</C> passes it, and it sends on
             click. To send a body, wrap it: <C>on_click=lambda: toggle({"{"}&quot;done&quot;: True{"}"})</C>.
+          </li>
+          <li>
+            <Strong>Putting <C>then=</C> on <C>fetch</C>.</Strong> <C>fetch</C> needs none: its values change when the
+            answer arrives. Take its <C>reload</C> and give that to the <C>post</C>.
           </li>
           <li>
             <Strong>Forgetting <C>then=</C>.</Strong> Without it the server changes, but the list on the page doesn&apos;t

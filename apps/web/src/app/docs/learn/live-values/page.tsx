@@ -15,7 +15,7 @@ export default async function Page() {
   const [counter, card, assignment, typo] = await Promise.all([
     readLearnDemo("counter"),
     readLearnDemo("card"),
-    readError("assignment"),
+    readError("reassign_state"),
     readError("typo"),
   ]);
 
@@ -161,16 +161,15 @@ count + 1                                   # live: reads count
         <div className="my-6">
           <ErrorTerminal
             errors={[
-              { id: "assignment", label: "A plain assignment", file: "assignment.py", output: assignment },
+              { id: "reassign_state", label: "Reassigning state", file: "reassign_state.py", output: assignment },
               { id: "typo", label: "A typo", file: "typo.py", output: typo },
             ]}
           />
         </div>
         <List>
           <li>
-            <Strong>A plain assignment</Strong> like <C>doubled = count + count</C> is a statement that runs once, so the
-            compiler refuses it. Write the expression where you use it instead:{" "}
-            <C>p(f&quot;Doubled: {"{count + count}"}&quot;)</C>.
+            <Strong>Reassigning state</Strong>, like <C>count = count + 1</C>, is rejected: state changes only through its
+            setter, so that its wires hear about it. Call <C>set_count(count + 1)</C> from a handler instead.
           </li>
           <li>
             <Strong>A misspelled name</Strong> is caught before anything runs, with the exact spot underlined.

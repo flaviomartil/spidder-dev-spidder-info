@@ -24,6 +24,7 @@ export const docsToc = [
     items: [
       { id: "components", label: "Components" },
       { id: "state", label: "State" },
+      { id: "computed", label: "Computed values" },
       { id: "elements", label: "Elements and attributes" },
       { id: "events", label: "Events" },
       { id: "forms", label: "Forms and input" },

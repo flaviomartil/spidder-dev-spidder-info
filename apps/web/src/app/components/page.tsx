@@ -20,6 +20,18 @@ function Inline({ text }: { text: string }) {
   return <>{text.split(/(`[^`]+`)/).map((part, i) => (part.startsWith("`") ? <C key={i}>{part.slice(1, -1)}</C> : part))}</>;
 }
 
+/** Marks what is new in the next release: on the compiler's main line, not on PyPI yet. */
+function NextTag({ title }: { title: string }) {
+  return (
+    <span
+      title={title}
+      className="ml-2 inline-block rounded-full border border-venom/40 bg-venom/10 px-2 py-0.5 align-middle font-mono text-[11px] font-normal tracking-normal text-venom-bright"
+    >
+      {site.nextVersion}
+    </span>
+  );
+}
+
 function Section({ id, eyebrow, title, children }: { id: string; eyebrow?: string; title: ReactNode; children: ReactNode }) {
   return (
     <section id={id} data-doc-section className="scroll-mt-28 border-t border-white/[0.06] pt-14 pb-4 first-of-type:border-t-0 first-of-type:pt-0">
@@ -47,6 +59,7 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
         <>
           <span className="font-mono">{doc.name}</span>
           {doc.alias && <span className="ml-3 align-middle text-[14px] font-normal tracking-normal text-silk-3">also called {doc.alias}</span>}
+          {doc.next && <NextTag title={`New in ${site.nextVersion}, not on PyPI yet`} />}
         </>
       }
     >
@@ -59,7 +72,10 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
       <Table
         head={["Prop", "Type", "Default", "Description"]}
         rows={doc.props.map((p) => [
-          <C key="n">{p.name}</C>,
+          <span key="n" className="whitespace-nowrap">
+            <C>{p.name}</C>
+            {p.next && <NextTag title={`New in ${site.nextVersion}, not on PyPI yet`} />}
+          </span>,
           <span key="t" className="font-mono text-[12.5px] whitespace-nowrap text-silk-3">
             {p.type}
           </span>,
@@ -89,6 +105,7 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
 export default function ComponentsPage() {
   const groups = componentsToc.slice(1);
   const count = Object.keys(componentDocs).length;
+  const newCount = Object.values(componentDocs).filter((d) => d.next).length;
 
   return (
     <>
@@ -137,7 +154,12 @@ export default function ComponentsPage() {
                               href={`#${item.id}`}
                               className="group flex items-baseline justify-between gap-3 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-venom/40"
                             >
-                              <span className="font-mono text-[14px] text-silk">{item.label}</span>
+                              <span className="font-mono text-[14px] text-silk">
+                                {item.label}
+                                {componentDocs[item.id].next && (
+                                  <span className="ml-2 font-mono text-[11px] text-venom-bright">{site.nextVersion}</span>
+                                )}
+                              </span>
                               <span className="truncate text-[12.5px] text-silk-3">{componentDocs[item.id].alias ?? ""}</span>
                             </a>
                           </li>
@@ -147,10 +169,21 @@ export default function ComponentsPage() {
                   ))}
                 </div>
                 <P>
-                  They share one look: a slate palette with green, amber, red and blue for meaning, one corner radius,
-                  focus rings for keyboard users, and the ARIA roles screen readers need. They are made for a light
-                  page, which is why the previews below have a light background.
+                  They share one look: zinc greys with an indigo accent, soft layered shadows, hairline rings instead of
+                  heavy borders, icons, and a short entrance animation when something appears. Every control has a
+                  focus ring for keyboard users, the ARIA roles screen readers need, and keyboard support: Escape closes
+                  a dialog or a menu, and the arrow keys move through a menu. They are made for a light page, which is
+                  why the previews below have a light background.
                 </P>
+                <Callout kind="note" title={`New in ${site.nextVersion}`}>
+                  <P>
+                    <C>Dialog</C>, <C>Menu</C>, <C>Table</C> and <C>Icon</C>, the props marked{" "}
+                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, and this look
+                    are on spidder&apos;s main line and ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
+                    {site.version} today, which has the other {count - newCount} components in a plainer slate style.
+                    The previews run the new version.
+                  </P>
+                </Callout>
               </Section>
 
               <Section id="usage" eyebrow="Introduction" title="Using a component">
@@ -172,18 +205,18 @@ def Signup():
         children=div(
             className="flex flex-col gap-3",
             children=[
-                TextField(email, on_input=lambda text: set_email(text), label="Email"),
+                TextField(email, on_input=set_email, label="Email"),
                 Button("Sign up", on_click=lambda: set_email("")),
             ],
         ),
     )
 `}
                 />
-                <Callout kind="warning" title="Wrap setters in a lambda">
+                <Callout kind="tip" title="Pass a setter straight in">
                   <P>
-                    A callback prop takes a lambda, not a setter on its own. Write{" "}
-                    <C>on_input=lambda text: set_email(text)</C>, not <C>on_input=set_email</C>, which is a compile
-                    error.
+                    A callback prop that gives a value accepts a setter: <C>on_input=set_email</C> is short for{" "}
+                    <C>on_input=lambda text: set_email(text)</C>. For one that gives no value, such as a button&apos;s{" "}
+                    <C>on_click</C>, write the lambda with the value to set: <C>on_click=lambda: set_email(&quot;&quot;)</C>.
                   </P>
                 </Callout>
                 <P>

@@ -1,0 +1,5 @@
+error: `set_count` needs the new value, and `on_click` gives none: write `on_click=lambda: set_count(...)` with the value to set
+  --> click_setter.py:7:37
+  |
+7 |     return button("Reset", on_click=set_count)
+  |                                     ^

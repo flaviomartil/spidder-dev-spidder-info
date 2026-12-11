@@ -9,13 +9,13 @@ export function CheckboxDemo() {
   const set_news = (v) => news.set(v);
 
   const __el1 = document.createElement("div");
-  __el1.className = "flex flex-col gap-3";
-  const __c2 = Checkbox({ checked: () => terms.get(), on_change: (value) => set_terms(value), label: () => "I accept the terms" });
+  __el1.className = "flex flex-col gap-4";
+  const __c2 = Checkbox({ checked: () => terms.get(), on_change: set_terms, label: () => "I accept the terms" });
   __el1.appendChild(__c2);
-  const __c3 = Checkbox({ checked: () => news.get(), on_change: (value) => set_news(value), label: () => "Send me product news" });
+  const __c3 = Checkbox({ checked: () => news.get(), on_change: set_news, label: () => "Send me product news", description: () => "One email a month. Unsubscribe at any time." });
   __el1.appendChild(__c3);
   const __el4 = document.createElement("p");
-  __el4.className = "text-sm text-slate-500";
+  __el4.className = "text-sm text-zinc-500";
   const __txt5 = document.createTextNode("");
   __rt.effect(() => { __txt5.data = __rt.str((terms.get() ? "Ready to sign up." : "Accept the terms to continue.")); });
   __el4.appendChild(__txt5);

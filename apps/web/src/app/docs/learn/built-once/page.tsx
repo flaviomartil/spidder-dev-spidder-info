@@ -24,7 +24,7 @@ export default async function Page() {
     readLearnDemo("card"),
     readLearnDemo("counter"),
     readError("statement_if"),
-    readError("assignment"),
+    readError("view_assignment"),
   ]);
 
   return (
@@ -194,22 +194,23 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
 
       <Part id="rules" kind="concept" title="What this means for your code">
         <P>
-          Because the body runs only once, a component body may contain only two things: <C>state(...)</C> declarations,
-          and one <C>return</C> of the view. Any other statement would run once and then be forgotten, so the compiler
-          rejects it and tells you what to write instead.
+          Because the body runs only once, a component body holds <C>state(...)</C> declarations, values worked out from
+          them, and one <C>return</C> of the view. A statement that would run once and then be forgotten, like an{" "}
+          <C>if</C>, is rejected, and the compiler tells you what to write instead.
         </P>
         <Table
           head={["Instead of", "Write"]}
           rows={[
             [<>An <C key="i">if</C> statement</>, <>A conditional expression in the view: <C key="e">p(&quot;Open&quot;) if is_open else p(&quot;Closed&quot;)</C></>],
-            [<>An assignment like <C key="a">doubled = count + count</C></>, <>The expression where you use it: <C key="b">p(f&quot;{"{count + count}"}&quot;)</C></>],
+            [<>Storing an element, like <C key="a">header = h1(title)</C></>, <>Put it in the view, or make it a component</>],
             [<>A <C key="f">for</C> loop that builds elements</>, <>A list comprehension: <C key="l">ul([li(t) for t in todos])</C></>],
           ]}
         />
         <Callout kind="tip" title="Expressions, not statements">
           A good rule of thumb: everything that depends on something that can change goes <Strong>in the view</Strong>, as
           an expression. Python already has expression forms for choosing (<C>x if cond else y</C>) and repeating (list
-          comprehensions), so you lose nothing.
+          comprehensions), so you lose nothing. An assignment like <C>total = price * qty</C> is allowed: spidder turns it
+          into a <A href={chapterHref("computed")}>computed value</A> that stays up to date, as you&apos;ll see later.
         </Callout>
       </Part>
 
@@ -219,12 +220,12 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
           <ErrorTerminal
             errors={[
               { id: "statement_if", label: "An if statement", file: "statement_if.py", output: statementIf },
-              { id: "assignment", label: "A plain assignment", file: "assignment.py", output: assignment },
+              { id: "view_assignment", label: "An element in a name", file: "view_assignment.py", output: assignment },
             ]}
           />
         </div>
         <P>
-          Both messages say why: the body runs once. The first even suggests the expression to write instead.
+          Both messages say what to write instead: an expression for the <C>if</C>, and the element placed in the view.
         </P>
       </Part>
 

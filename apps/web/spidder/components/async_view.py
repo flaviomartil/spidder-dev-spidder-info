@@ -23,8 +23,9 @@ def AsyncViewDemo():
                 loading,
                 error,
                 label="Loading the team",
+                on_retry=reload,
                 children=ul(
-                    className="divide-y divide-slate-200 text-sm",
+                    className="divide-y divide-zinc-200 text-sm",
                     children=[li(person["name"], key=person["id"], className="py-1.5") for person in people],
                 ),
             ),

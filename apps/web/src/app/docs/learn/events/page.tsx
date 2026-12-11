@@ -23,10 +23,11 @@ function linesWith(code: string, needle: string): number[] {
 }
 
 export default async function Page() {
-  const [events, clickValue, mutation] = await Promise.all([
+  const [events, clickValue, mutation, clickSetter] = await Promise.all([
     readLearnDemo("events"),
     readError("click_value"),
     readError("mutation"),
+    readError("click_setter"),
   ]);
 
   return (
@@ -144,10 +145,9 @@ export default async function Page() {
         <H3>Arithmetic</H3>
         <P>
           A handler is one expression, so <C>score -= 1</C>, a statement, doesn&apos;t fit; pass the new value to the setter
-          instead: <C>set_score(score - 1)</C>. From spidder 0.3.0, every Python operator works (<C>-</C>, <C>*</C>,{" "}
-          <C>/</C>, <C>{"//"}</C>, <C>%</C>, <C>**</C>), with CPython&apos;s answers; the{" "}
-          <A href={chapterHref("python")}>Everyday Python</A> chapter covers them. On 0.2.0 only <C>+</C> works, so write{" "}
-          <C>score + -1</C>.
+          instead: <C>set_score(score - 1)</C>. Every Python operator works (<C>-</C>, <C>*</C>, <C>/</C>,{" "}
+          <C>{"//"}</C>, <C>%</C>, <C>**</C>), with CPython&apos;s answers; the{" "}
+          <A href={chapterHref("python")}>Everyday Python</A> chapter covers them.
         </P>
       </Part>
 
@@ -201,6 +201,7 @@ export default async function Page() {
           errors={[
             { id: "mutation", label: "Changing a list in place", file: "mutation.py", output: mutation },
             { id: "click_value", label: "A click handler with a parameter", file: "click_value.py", output: clickValue },
+            { id: "click_setter", label: "A setter as a click handler", file: "click_setter.py", output: clickSetter },
           ]}
         />
       </Part>

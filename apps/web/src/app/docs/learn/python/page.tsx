@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
-import { A, C, H3, List, P, Step, Strong, Table, Upcoming } from "@/components/docs/prose";
+import { A, C, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
+import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref } from "@/lib/learn";
@@ -18,12 +19,11 @@ function exported(code: string, name: string): string {
 }
 
 export default async function Page() {
-  const [invoice, pyrules, money, moneyJs, bodyAssignment, helperIf, helperArgs, stringMethod] = await Promise.all([
+  const [invoice, pyrules, money, moneyJs, helperIf, helperArgs, stringMethod] = await Promise.all([
     readLearnDemo("invoice"),
     readLearnDemo("pyrules"),
     readDemo("spidder/learn/lib/money.py"),
     readDemo("public/live/learn/lib/money.js"),
-    readError("body_assignment"),
     readError("helper_if"),
     readError("helper_args"),
     readError("string_method"),
@@ -39,8 +39,6 @@ export default async function Page() {
         "the few things still left out, and the one display difference",
       ]}
     >
-      <Upcoming />
-
       <Part id="rule" kind="concept" title="One rule: it behaves like CPython">
         <P>
           So far you have used a small part of Python: state, conditionals, comprehensions and <C>+</C>. This chapter opens
@@ -63,9 +61,9 @@ export default async function Page() {
         />
         <P>
           Each operation is a small runtime function written to match CPython, and the match is checked against CPython
-          itself: a script asks CPython for the answer to 181 cases, with the awkward inputs (negative numbers, ties, empty
+          itself: a script asks CPython for the answer to 187 cases, with the awkward inputs (negative numbers, ties, empty
           lists, out-of-range slices, wrong types), and the runtime must give the same answer. Today{" "}
-          <Strong>362 of 362</Strong> answers match, in both the development and the minified release runtime.
+          <Strong>374 of 374</Strong> answers match, in both the development and the minified release runtime.
         </P>
         <Definition term="CPython">
           The standard Python, the one <C>python3</C> runs. &quot;Matches CPython&quot; means the same value, or the same
@@ -165,14 +163,21 @@ def subtotal(items):              # a helper function
               buttons pass <C>-1</C> or <C>1</C>.
             </li>
             <li>
-              The totals call <C>subtotal</C> inline. A component body can&apos;t assign <C>total = ...</C> yet, so a
-              helper is the way to name a calculation.
+              The totals call the <C>subtotal</C> helper. The next chapter shows another way: naming{" "}
+              <C>total = subtotal(items)</C> in the component, as a <A href={chapterHref("computed")}>computed value</A>.
             </li>
           </List>
         </Step>
         <Step n={2} title="Run it">
           <P>Change the quantities: the line, the subtotal, the tax and the total follow.</P>
           <LiveExample src="/live/learn/invoice.js" exportName="Invoice" title="invoice.py, compiled and running" />
+        </Step>
+        <Step n={3} title="Read its wires">
+          <WireMap explain={invoice.explain} />
+          <P>
+            The row item is unpacked into two names, so the report shows it as <C>i, item</C>. The totals read{" "}
+            <C>items</C> through the helper&apos;s argument, so they have wires from <C>items</C>.
+          </P>
         </Step>
       </Part>
 
@@ -198,7 +203,6 @@ def subtotal(items):              # a helper function
         <div className="my-6">
           <ErrorTerminal
             errors={[
-              { id: "body_assignment", label: "A name in a component", file: "body_assignment.py", output: bodyAssignment },
               { id: "helper_if", label: "An if in a helper", file: "helper_if.py", output: helperIf },
               { id: "helper_args", label: "A helper's arguments", file: "helper_args.py", output: helperArgs },
               { id: "string_method", label: "An unsupported method", file: "string_method.py", output: stringMethod },
@@ -206,10 +210,6 @@ def subtotal(items):              # a helper function
           />
         </div>
         <List>
-          <li>
-            <Strong>Naming a value in a component.</Strong> <C>total = price * qty</C> in a component body is rejected. Write
-            it inline, or move it to a helper: <C>p(f&quot;{"{"}subtotal(items){"}"}&quot;)</C>.
-          </li>
           <li>
             <Strong>Statements in a helper.</Strong> No <C>if</C>, <C>for</C> or <C>try</C>. Use{" "}
             <C>&quot;pass&quot; if score &gt;= 50 else &quot;fail&quot;</C> and comprehensions.
@@ -234,13 +234,13 @@ def subtotal(items):              # a helper function
               explanation: "Every operation matches CPython. `//` is floor division, so -3.5 floors to -4.",
             },
             {
-              question: "Where can you write `total = price * qty`?",
+              question: "Which of these can a helper function contain?",
               options: [
-                { text: "Anywhere in a component" },
-                { text: "In a helper function, which then returns it", correct: true },
-                { text: "Nowhere: arithmetic isn't supported" },
+                { text: "An if statement" },
+                { text: "Assignments, then a final return", correct: true },
+                { text: "A for loop that appends to a list" },
               ],
-              explanation: "Helpers can assign names. A component body can't yet, so call a helper or write the expression inline.",
+              explanation: "A helper is expressions with names: assignments and a return. Choose with `a if test else b`, repeat with a comprehension.",
             },
             {
               question: "`p(money(price))`. Does the text update when price changes?",
@@ -258,12 +258,9 @@ def subtotal(items):              # a helper function
         <Recap
           points={[
             <>Arithmetic, common builtins, string and dict methods, slices, unpacking and format specs all compile.</>,
-            <>Every answer matches CPython: 362 of 362 in the oracle, errors included.</>,
+            <>Every answer matches CPython: 374 of 374 in the oracle, errors included.</>,
             <>Constants and helpers live at the top of a file, and import from other files. Calls to them are checked.</>,
-            <>
-              Whole floats display without <C>.0</C>; format them when it matters. Component bodies still can&apos;t assign
-              names.
-            </>,
+            <>Whole floats display without <C>.0</C>; format them when it matters.</>,
           ]}
         />
       </Part>
