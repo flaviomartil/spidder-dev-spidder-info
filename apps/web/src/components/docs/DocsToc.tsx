@@ -3,11 +3,14 @@
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { docsSections, docsToc } from "@/lib/docs";
+import { docsToc } from "@/lib/docs";
+
+/** A page's table of contents: groups of section ids and labels. */
+export type Toc = readonly { group: string; items: readonly { id: string; label: string }[] }[];
 
 /** Track the section nearest the top of the viewport. */
-function useActiveSection() {
-  const [active, setActive] = useState<string>(docsSections[0].id);
+function useActiveSection(toc: Toc) {
+  const [active, setActive] = useState<string>(toc[0].items[0].id);
 
   useEffect(() => {
     const sections = [...document.querySelectorAll<HTMLElement>("[data-doc-section]")];
@@ -39,10 +42,10 @@ function useActiveSection() {
   return active;
 }
 
-function Links({ active, onPick }: { active: string; onPick?: () => void }) {
+function Links({ toc, active, onPick }: { toc: Toc; active: string; onPick?: () => void }) {
   return (
-    <nav aria-label="Docs" className="flex flex-col gap-7">
-      {docsToc.map((group) => (
+    <nav aria-label="On this page" className="flex flex-col gap-7">
+      {toc.map((group) => (
         <div key={group.group}>
           <p className="px-3 text-[11px] font-medium tracking-[0.12em] text-silk-3 uppercase">{group.group}</p>
           <ul className="mt-2.5 flex flex-col border-l border-white/[0.07]">
@@ -72,20 +75,20 @@ function Links({ active, onPick }: { active: string; onPick?: () => void }) {
 }
 
 /** Sticky sidebar on wide screens. */
-export function DocsSidebar() {
-  const active = useActiveSection();
+export function DocsSidebar({ toc = docsToc }: { toc?: Toc }) {
+  const active = useActiveSection(toc);
   return (
     <aside className="sticky top-28 hidden max-h-[calc(100dvh-8rem)] no-scrollbar overflow-y-auto pr-2 pb-10 lg:block" data-lenis-prevent>
-      <Links active={active} />
+      <Links toc={toc} active={active} />
     </aside>
   );
 }
 
 /** A collapsible contents list on narrow screens. */
-export function DocsMobileToc() {
-  const active = useActiveSection();
+export function DocsMobileToc({ toc = docsToc }: { toc?: Toc }) {
+  const active = useActiveSection(toc);
   const [open, setOpen] = useState(false);
-  const label = docsSections.find((i) => i.id === active)?.label;
+  const label = toc.flatMap((g) => g.items).find((i) => i.id === active)?.label;
 
   return (
     <div className="sticky top-[76px] z-30 -mx-5 mb-10 border-y border-white/[0.07] bg-ink-950/90 px-5 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:hidden">
@@ -102,7 +105,7 @@ export function DocsMobileToc() {
       </button>
       {open && (
         <div className="no-scrollbar max-h-[60vh] overflow-y-auto pt-2 pb-6" data-lenis-prevent>
-          <Links active={active} onPick={() => setOpen(false)} />
+          <Links toc={toc} active={active} onPick={() => setOpen(false)} />
         </div>
       )}
     </div>

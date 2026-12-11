@@ -16,7 +16,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "There are no lifecycle hooks or data fetching yet, only components can be imported across files, and there's no router. It installs from PyPI, but it's version 0.1.0: don't build production apps on it today.",
+    body: "It can load data from a server but not send any yet, only components can be imported across files, and there's no router. It installs from PyPI, but it's version 0.2.0: don't build production apps on it today.",
   },
 ];
 

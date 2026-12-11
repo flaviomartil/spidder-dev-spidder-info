@@ -41,6 +41,12 @@ for src in "$here"/spidder/learn/*.py; do
 done
 explain_dir "$here/spidder/learn" "$out/learn/explain"
 
+# The components page: one demo per spidder.ui component, in its own folder.
+rm -rf "$out/components"
+for src in "$here"/spidder/components/*.py; do
+  "$repo/target/debug/spidderc" "$src" --out-dir "$out/components"
+done
+
 # The multi-file tracker: a development build keeps one module per file, with real imports.
 spidderc() { "$repo/target/debug/spidderc" "$@"; }
 tracker="$here/spidder/learn/tracker"

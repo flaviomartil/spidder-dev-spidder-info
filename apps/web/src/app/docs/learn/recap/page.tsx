@@ -60,9 +60,11 @@ export default async function Page() {
           <C>state()</C> at the top of the component, and the compiler checks how you use it.
         </P>
 
-        <Callout kind="note" title="Lifecycle is coming">
-          Running code when a component appears or goes away (a timer, a fetch) isn&apos;t supported yet. When it arrives
-          it will follow the same idea: the compiler works out what it reads, so there will be no dependency list.
+        <Callout kind="note" title="Timers and fetching follow the same idea">
+          The two places React needs <C>useEffect</C> most, timers and loading data, have no dependency list here either.
+          A timer belongs to its component and stops when it leaves (<Ch slug="lifetime">chapter {chapterIndex("lifetime") + 1}</Ch>),
+          and a <C>fetch</C> whose URL reads state fetches again when that state changes (
+          <Ch slug="fetching">chapter {chapterIndex("fetching") + 1}</Ch>).
         </Callout>
       </Part>
 
@@ -105,8 +107,8 @@ export default async function Page() {
           head={["Missing", "What happens today"]}
           rows={[
             ["Importing constants, helpers or packages", <>Only components cross files. <C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood.</>],
-            ["Dialogs, menus, tooltips and tables", <>The <C key="a">spidder.ui</C> library has ten components; these harder ones come next.</>],
-            ["Lifecycle hooks", "No code on mount or unmount yet, so no timers, fetching or subscriptions."],
+            ["Dialogs, menus, tooltips and tables", <>The <C key="a">spidder.ui</C> library has thirteen components; these harder ones come next.</>],
+            ["Sending data, and request headers", <><C key="a">fetch</C> only reads (GET). No POST, PUT or DELETE yet, no headers such as a sign-in token, and no caching.</>],
             [<>Arithmetic beyond <C key="a">+</C></>, <>Other operators are rejected. A negative literal works: <C key="b">n + -1</C>.</>],
             [<C key="a">enumerate()</C>, <>Rejected. Supported builtins: <C key="b">len</C>, <C key="c">list</C>, <C key="d">reversed</C>, <C key="e">sorted</C>.</>],
             ["Mouse position, drag and drop, files", "Event values cover forms: text, ticks, picks, numbers and keys."],

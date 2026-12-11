@@ -120,6 +120,20 @@ export const chapters = [
     minutes: 12,
   },
   {
+    slug: "lifetime",
+    title: "Lifetime: timers, setup and cleanup",
+    summary: "Run code when a component appears and leaves, and start timers that stop by themselves.",
+    concepts: ["lifetime", "on_mount", "on_cleanup", "every", "after"],
+    minutes: 12,
+  },
+  {
+    slug: "fetching",
+    title: "Loading data with fetch",
+    summary: "Load JSON from a server, refetch when state changes with no dependency list, and handle loading and errors.",
+    concepts: ["fetch", "loading and error", "stale response", "reload"],
+    minutes: 15,
+  },
+  {
     slug: "recap",
     title: "What spidder leaves out",
     summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",

@@ -10,7 +10,7 @@ export function Button(__props = {}) {
   const type = __props.type ?? (() => "button");
 
   const __el1 = document.createElement("button");
-  __rt.effect(() => __rt.attr(__el1, "class", ("inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 " + __rt.str(((size() === "sm") ? "px-2.5 py-1 text-sm " : ((size() === "lg") ? "px-5 py-2.5 text-base " : "px-4 py-2 text-sm "))) + __rt.str(((variant() === "secondary") ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50" : ((variant() === "danger") ? "bg-red-600 text-white hover:bg-red-700" : ((variant() === "ghost") ? "text-slate-700 hover:bg-slate-100" : "bg-slate-900 text-white hover:bg-slate-700")))))));
+  __rt.effect(() => __rt.attr(__el1, "class", ("inline-flex w-fit items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 " + __rt.str(((size() === "sm") ? "px-2.5 py-1 text-sm " : ((size() === "lg") ? "px-5 py-2.5 text-base " : "px-4 py-2 text-sm "))) + __rt.str(((variant() === "secondary") ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50" : ((variant() === "danger") ? "bg-red-600 text-white hover:bg-red-700" : ((variant() === "ghost") ? "text-slate-700 hover:bg-slate-100" : "bg-slate-900 text-white hover:bg-slate-700")))))));
   __rt.effect(() => __rt.attr(__el1, "type", type()));
   __rt.effect(() => __rt.attr(__el1, "disabled", disabled()));
   __el1.addEventListener("click", () => { if (on_click) on_click(); });
@@ -235,5 +235,82 @@ export function Alert(__props = {}) {
   const __slot5 = children ? children() : document.createDocumentFragment();
   __el4.appendChild(__slot5);
   __el1.appendChild(__el4);
+  return __el1;
+}
+
+export function Spinner(__props = {}) {
+  const label = __props.label ?? (() => "Loading");
+
+  const __el1 = document.createElement("div");
+  __el1.className = "inline-flex items-center gap-2 text-sm text-slate-500";
+  __el1.setAttribute("role", "status");
+  __rt.effect(() => __rt.attr(__el1, "aria-label", label()));
+  const __el2 = document.createElement("span");
+  __el2.className = "h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900";
+  __el1.appendChild(__el2);
+  const __el3 = document.createElement("span");
+  const __txt4 = document.createTextNode("");
+  __rt.effect(() => { __txt4.data = __rt.str(label()); });
+  __el3.appendChild(__txt4);
+  __el1.appendChild(__el3);
+  return __el1;
+}
+
+export function Toast(__props = {}) {
+  const message = __props.message;
+  const on_close = __props.on_close;
+  const seconds = __props.seconds ?? (() => 3);
+  const tone = __props.tone ?? (() => "info");
+
+  __rt.after(() => seconds(), () => on_close());
+
+  const __el1 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el1, "class", ("fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-white shadow-lg " + __rt.str(((tone() === "success") ? "bg-green-600" : ((tone() === "error") ? "bg-red-600" : "bg-slate-900"))))));
+  __el1.setAttribute("role", "status");
+  const __el2 = document.createElement("span");
+  const __txt3 = document.createTextNode("");
+  __rt.effect(() => { __txt3.data = __rt.str(message()); });
+  __el2.appendChild(__txt3);
+  __el1.appendChild(__el2);
+  const __el4 = document.createElement("button");
+  __el4.className = "rounded px-1 text-base leading-none text-white/80 hover:text-white";
+  __el4.setAttribute("type", "button");
+  __el4.setAttribute("aria-label", "Close");
+  __el4.addEventListener("click", () => { if (on_close) on_close(); });
+  const __txt5 = document.createTextNode("×");
+  __el4.appendChild(__txt5);
+  __el1.appendChild(__el4);
+  return __el1;
+}
+
+export function AsyncView(__props = {}) {
+  const loading = __props.loading;
+  const error = __props.error ?? (() => null);
+  const children = __props.children ?? null;
+  const label = __props.label ?? (() => "Loading");
+
+  const __el1 = document.createElement("div");
+  const __show2 = __rt.when(() => loading(), () => {
+    const __c3 = Spinner({ label: () => label() });
+    return __c3;
+  }, () => {
+    const __show4 = __rt.when(() => error(), () => {
+      const __c5 = Alert({ title: () => "Something went wrong", children: () => {
+        const __el6 = document.createElement("p");
+        const __txt7 = document.createTextNode("");
+        __rt.effect(() => { __txt7.data = __rt.str(error()); });
+        __el6.appendChild(__txt7);
+        return __el6;
+      }, tone: () => "error" });
+      return __c5;
+    }, () => {
+      const __el8 = document.createElement("div");
+      const __slot9 = children ? children() : document.createDocumentFragment();
+      __el8.appendChild(__slot9);
+      return __el8;
+    });
+    return __show4;
+  });
+  __el1.appendChild(__show2);
   return __el1;
 }

@@ -40,6 +40,13 @@ export const docsToc = [
     ],
   },
   {
+    group: "Time and data",
+    items: [
+      { id: "lifetime", label: "Lifetime" },
+      { id: "fetching", label: "Fetching data" },
+    ],
+  },
+  {
     group: "Apps",
     items: [
       { id: "imports", label: "Multiple files" },
