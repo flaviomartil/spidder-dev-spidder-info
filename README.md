@@ -1,6 +1,6 @@
-# spidder-ui
+# spidder-info
 
-The website for [spidder](../startup): the landing page, docs, a tutorial, the component library and examples.
+The website for [spidder](https://pypi.org/project/spidder/), the framework that compiles Python into web UIs: the landing page, docs, a tutorial, the component library and examples.
 
 ```
 apps/web      Next.js 16 (App Router, Tailwind v4, motion, Lenis, Shiki)
@@ -33,11 +33,15 @@ The compiler error messages in the "Honest errors" section are also real: files 
 `apps/web/spidder/errors/` are compiled on purpose, and their output is captured.
 
 The compiled files in `apps/web/public/live/` are committed, so building the site does not need
-Rust. After changing a demo, or after a compiler change, regenerate them:
+Rust or the compiler. After changing a demo, or after a compiler change, regenerate them with a
+checkout of the compiler, [spidder-dev/spidder](https://github.com/spidder-dev/spidder) (private for now):
 
 ```sh
-SPIDDER_REPO=~/Desktop/startup pnpm demos
+SPIDDER_REPO=/path/to/spidder pnpm demos
 ```
+
+Without `SPIDDER_REPO`, `pnpm demos` looks for the compiler in a folder named `spidder` beside this
+one, where `git clone` puts it.
 
 The code shown on the page is read from these same files at build time, so it can't drift from
 what runs.
@@ -59,7 +63,7 @@ It rewrites their imports to `from spidder.ui import ...`, compiles them, and pu
 JavaScript in `apps/web/public/live/components/`, where the page reads it. `public/live/components/SOURCE`
 records the commit. Files a preview fetches, such as `people.json`, are copied from that repository's
 `public/` to `apps/web/public/`. To change a preview, change it there. To try previews the compiler has
-not taken yet, run `COMPONENTS_REPO=~/Desktop/spidder-components pnpm demos`. The two demos of the
+not taken yet, run `COMPONENTS_REPO=/path/to/components pnpm demos`, with a checkout of that repository. The two demos of the
 "Making it yours" page, in `apps/web/spidder/components/`, are the site's own.
 
 The docs, the examples and the changelog are read a page at a time, with Previous and Next, as the
@@ -92,6 +96,16 @@ compiler: point `SPIDDER_REPO` at a clean checkout if the compiler repo has work
 
 ## Brand
 
-`apps/web/src/components/brand/paths.ts` holds vector paths traced from the logo artwork in
-`~/Desktop/SpidderAssets`. `SpiderMark` renders the spider in three variants (`outline` for
-dark grounds, `light`, `dark`), and `Wordmark` the lettering.
+`apps/web/src/components/brand/paths.ts` holds vector paths traced from the spidder logo artwork.
+`SpiderMark` renders the spider in three variants (`outline` for dark grounds, `light`, `dark`), and
+`Wordmark` the lettering.
+
+## License
+
+The code is under the [MIT license](LICENSE).
+
+The spidder name, the spider logo and the spidder wordmark are not covered by it. You may use them
+to refer to spidder, but not as the name or logo of your own project, product or fork. If you reuse
+this code, replace them: they are in `apps/web/src/components/brand/`,
+`apps/web/public/spidder-mark.svg`, `apps/web/src/app/icon.svg` and
+`apps/web/src/app/opengraph-image.tsx`.
