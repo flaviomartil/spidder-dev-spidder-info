@@ -146,13 +146,12 @@ export const componentsIntro: Record<"overview" | "usage" | "customise", { title
                     in a plainer slate style. Upgrade with <C>pip install -U spidder</C>.
                   </P>
                 </Callout>
-                <Callout kind="note" title={`Coming in ${site.nextVersion}: a package of their own`}>
+                <Callout kind="note" title="A package of their own, from 0.5.0">
                   <P>
-                    From spidder {site.nextVersion}, not on PyPI yet, the components are their own package,{" "}
-                    <A href="https://pypi.org/project/spidder-ui/">spidder-ui</A>. <C>pip install spidder</C> installs it,
-                    so nothing changes for your app, and <C>pip install -U spidder-ui</C> updates the components without
-                    waiting for a new spidder. <C>from spidder_ui import Button</C> works too: it is the same module as{" "}
-                    <C>spidder.ui</C>.
+                    The components are their own package, <A href="https://pypi.org/project/spidder-ui/">spidder-ui</A>,
+                    and <C>pip install spidder</C> installs it. <C>pip install -U spidder-ui</C> updates the components
+                    without waiting for a new spidder, and <C>spidder --version</C> names the version your app uses.{" "}
+                    <C>from spidder_ui import Button</C> works too: it is the same module as <C>spidder.ui</C>.
                   </P>
                 </Callout>
                 <Callout kind="note" title="Developed in the open">

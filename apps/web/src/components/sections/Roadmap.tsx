@@ -72,6 +72,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.5.0",
+    title: "The components, a package of their own",
+    body: "The twenty components moved to a public repository, spidder-dev/components, one file each, with a playground and a guide for contributors. They ship on PyPI as spidder-ui, which pip install spidder installs, so pip install -U spidder-ui brings newer components without a new compiler.",
+    status: "done",
+  },
+  {
     phase: "Next",
     title: "A router",
     body: "Apps with more than one page. Then custom table cells, such as a badge or a button in a row.",

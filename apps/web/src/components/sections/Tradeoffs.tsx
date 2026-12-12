@@ -16,7 +16,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "There's no router and no file uploads yet. It installs from PyPI, but it's version 0.4.0: don't build production apps on it today.",
+    body: "There's no router and no file uploads yet. It installs from PyPI, but it's version 0.5.0: don't build production apps on it today.",
   },
 ];
 

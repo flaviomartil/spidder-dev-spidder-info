@@ -34,8 +34,8 @@ export async function Hero() {
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">0.4.0: dialogs, menus and tables</span>
-              <span className="hidden sm:inline">0.4.0 shipped: Dialog, Menu, Table and a library you can restyle</span>
+              <span className="sm:hidden">0.5.0: spidder-ui, its own package</span>
+              <span className="hidden sm:inline">0.5.0 shipped: the components are their own package, open to contributors</span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>

@@ -44,7 +44,7 @@ export default async function Page() {
         <SetupTabs
           thenTitle="Check that it works"
           then={`spidder --version
-# spidder 0.4.0 (Tailwind 4.3.5)`}
+# spidder 0.5.0 (Tailwind 4.3.5, spidder-ui 0.1.0)`}
         />
         <P>
           That one package gives you the compiler, the dev server, and the Python declarations your editor uses for
