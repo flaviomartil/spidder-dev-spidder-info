@@ -1,0 +1,27 @@
+pages_errors.py
+
+Home (line 5)
+  no live values: built once, never written again
+
+Square (line 13)
+  n  prop, line 13
+    → `number`, computed                       line 15
+    → text in <p>                              line 18
+  number  computed, line 15
+    → text in <h1>                             line 17
+
+Oops (line 23)
+  message  prop, line 23
+    → text in <p>                              line 27
+
+NotFound (line 33)
+  no live values: built once, never written again
+
+App (line 41)
+  the URL's path  changes on navigation, line 52
+    → which page the Router shows              line 52
+    → prop `n` of Square                       line 52  (while `/square/<n>` shows)
+
+5 components · 4 live values · 6 wires
+19 elements and 10 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

@@ -4,6 +4,52 @@ What changed in each release of spidder on
 [PyPI](https://pypi.org/project/spidder/). Install or upgrade with
 `pip install -U spidder`.
 
+## Unreleased
+
+### Added
+
+- **Error pages.** `Router(..., error=Oops)`: a page that raises an error,
+  while it is built or later, is taken away and `Oops` is shown in its
+  place, given the error as `message: str` (such as "ValueError: invalid
+  literal for int() with base 10: 'abc'"). Without `error=`, nothing is
+  shown in its place. The next change of path builds its page afresh. The
+  compiler checks that the error page needs nothing but `message`.
+- `spidder dev` shows an error the app raises while it runs in a panel on
+  the page, with the component and the file it came from, as it shows
+  compile errors.
+
+### Changed
+
+- A computed value whose calculation raises now raises again wherever it is
+  read, as Python would. What shows it is not written, instead of being
+  written with a stand-in: `/n/abc` with `n = int(id)` showed "Number NaN".
+  It recovers once the calculation succeeds. An error that passes through
+  several readers is reported once.
+
+## 0.6.1
+
+Fixes for apps with pages, and smaller release bundles.
+
+### Fixed
+
+- Reloading a page of an app with a `Router` or `location()` now returns to
+  where the page was scrolled, as a browser does for a plain page. It
+  started at the top.
+- A folder's `index.html` is now that folder: `/myapp/index.html` shows the
+  app's `/` page, not its not-found page, and `/docs/index.html` shows
+  `/docs/`. Static hosts serve both addresses for the same file.
+- A component named like one of JavaScript's built-ins, such as `Number`,
+  `Map` or `Set`, broke the release bundle: the runtime, calling
+  JavaScript's own `Number()` or `new Set()`, reached the component
+  instead. The bundle now exports components under other names inside it.
+  Development builds were not affected.
+- Release bundles no longer carry runtime helpers that nothing calls. The
+  bundler kept any helper whose name appeared in the code it kept, even as
+  a property (`a.every(...)`) or inside a string (`"list"`). Apps get
+  smaller: the two-page app in the tutorial by 13% gzipped, the examples
+  and test apps by up to 4%, and a few not at all. What every app does is
+  unchanged: all browser checks pass against both builds.
+
 ## 0.6.0
 
 Apps can have pages. A `Router` shows the page for the URL's path from a

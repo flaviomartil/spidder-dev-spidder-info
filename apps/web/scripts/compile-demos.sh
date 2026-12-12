@@ -190,7 +190,7 @@ rm -rf "$scratch"
 # docs. This site has no rewrite rule, so a frame opens frame.html#/path. Its first script, which is the site's and not
 # spidder's, puts /live/learn/<app>/path in the address bar before the app reads it, as a host's rewrite would, and
 # tells the page around the frame about every change of address.
-for app in pages_first pages_hello pages; do
+for app in pages_first pages_hello pages pages_errors; do
   dir="$out/learn/$app"
   rm -rf "$dir"
   scratch="$(mktemp -d)"

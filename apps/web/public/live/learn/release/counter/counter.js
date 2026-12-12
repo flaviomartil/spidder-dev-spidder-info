@@ -1,6 +1,8 @@
 const __rt=(()=>{
 let CURRENT=null;
 let OWNER=null;
+let CATCHER=null;
+const REPORTED=new WeakSet();
 const PENDING=new Set();
 const PENDING_COMPUTED=new Set();
 let flushing=false;
@@ -23,7 +25,7 @@ for(const sub of subscribers)schedule(sub);
 };
 }
 function effect(fn){
-const node={fn,sources:new Set(),disposed:false};
+const node={fn,sources:new Set(),disposed:false,catcher:CATCHER};
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
 return()=>dispose(node);
@@ -83,10 +85,14 @@ function scope(fn){
 const cleanups=[];
 const previous=OWNER;
 OWNER=cleanups;
-try{
-return[fn(),()=>{
+const dispose=()=>{
 for(const cleanup of cleanups.splice(0))cleanup();
-}];
+};
+try{
+return[fn(),dispose];
+}catch(error){
+dispose();
+throw error;
 }finally{
 OWNER=previous;
 }
@@ -99,10 +105,17 @@ CURRENT=node;
 try{
 node.fn();
 }catch(error){
-(globalThis.reportError??console.error)(error);
+report(error);
+node.catcher?.(error);
 }finally{
 CURRENT=previous;
 }
+}
+function report(error){
+const object=typeof error==="object"&&error!==null;
+if(object&&REPORTED.has(error))return;
+if(object)REPORTED.add(error);
+(globalThis.reportError??console.error)(error);
 }
 function unsubscribe(node){
 for(const subscribers of node.sources)subscribers.delete(node);
@@ -159,7 +172,8 @@ return __el1;
 }
 return{Counter};
 })();
-export const Counter=__m_counter.Counter;
-export const mount=__rt.mount;
-export const signal=__rt.signal;
-export const effect=__rt.effect;
+const __x_Counter=__m_counter.Counter;
+const __x_mount=__rt.mount;
+const __x_signal=__rt.signal;
+const __x_effect=__rt.effect;
+export{__x_Counter as Counter,__x_mount as mount,__x_signal as signal,__x_effect as effect};

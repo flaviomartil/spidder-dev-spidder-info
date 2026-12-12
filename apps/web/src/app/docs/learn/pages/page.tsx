@@ -17,10 +17,11 @@ function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
 }
 
 export default async function Page() {
-  const [first, hello, pages, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
+  const [first, hello, pages, errors, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
     readLearnDemo("pages_first"),
     readLearnDemo("pages_hello"),
     readLearnDemo("pages"),
+    readLearnDemo("pages_errors"),
     readDemo("public/live/learn/build/pages.txt"),
     readDemo("public/live/learn/build/pages-index.html.txt"),
     readError("route_param_name"),
@@ -53,6 +54,7 @@ export default async function Page() {
         "move between pages with links and navigate(), without reloading",
         "read the address as live values with location(), and keep a search in it",
         "know what back, forward and reload do to your pages and their state",
+        "show an error page, not a broken one, when a page raises (coming in 0.7.0)",
         "put an app with pages online, at the root of a site or in a folder",
       ]}
     >
@@ -364,9 +366,10 @@ Router({"/people/<user>/posts/<post>": Post})   # /people/ada/posts/notes`}
         </P>
         <CodeBlock lang="python" code={`n = int(id) if id.isdigit() else 0`} />
         <P>
-          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python, and spidder has no
-          error pages yet: the error goes to the browser&apos;s console, and the page is left showing an old or wrong
-          value. Where you can, keep ids as text, as this app does: an id no one has gives &quot;No one called
+          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python. In 0.6.1, the version
+          on PyPI, the error goes to the browser&apos;s console and the page is left showing an old or wrong value.
+          0.7.0 lets you show an error page instead: see <A href="#errors">When a page raises an error</A>. Either
+          way, where you can, keep ids as text, as this app does: an id no one has gives &quot;No one called
           nobody&quot;, not an error.
         </P>
         <Callout kind="note" title="Checked when you compile">
@@ -565,6 +568,89 @@ def Person(id: str):
         />
       </Part>
 
+      <Part id="errors" kind="build" title="When a page raises an error">
+        <Callout kind="note" title="Coming in 0.7.0">
+          <C>error=</C> is on the compiler&apos;s main line, not on PyPI yet: <C>pip install spidder</C> gives 0.6.1,
+          which doesn&apos;t accept it. The demo below is built with main.
+        </Callout>
+        <P>
+          Anyone can type any address, and a page that converts a param can fail. <C>int(&quot;ten&quot;)</C> raises a{" "}
+          <C>ValueError</C>, in the browser as in Python. Instead of leaving a page half-updated, the router can take
+          it away and show a page you wrote for errors.
+        </P>
+        <Step n={1} title="A page that can fail">
+          <CodeBlock
+            lang="python"
+            title="pages_errors.py"
+            code={errors.python
+              .slice(errors.python.indexOf("@component\ndef Square"), errors.python.indexOf("@component\ndef NotFound"))
+              .trimEnd()}
+          />
+          <P>
+            <C>Square</C> trusts its address. <C>Oops</C> is the error page: a component with one prop,{" "}
+            <C>message: str</C>, and nothing else, which the compiler checks.
+          </P>
+        </Step>
+        <Step n={2} title="Give it to the router">
+          <CodeBlock
+            lang="python"
+            code={`Router({"/": Home, "/square/<n>": Square}, not_found=NotFound, error=Oops)`}
+          />
+          <P>
+            <C>not_found=</C> is for an address no path matches. <C>error=</C> is for a page that matched, and then
+            raised. Its <C>message</C> is the error&apos;s type and text, as Python would print them.
+          </P>
+        </Step>
+        <Step n={3} title="Run it">
+          <PagesFrame app="pages_errors" start="/square/4" title="pages_errors.py, running in its own page" height={260} />
+          <List ordered>
+            <li>
+              Click <Strong>ten</Strong>. <C>Square</C> is kept, as for any new param, and its <C>int(n)</C> raises. The
+              router removes it and shows <C>Oops</C>: &quot;ValueError: invalid literal for int() with base 10:
+              &apos;ten&apos;&quot;.
+            </li>
+            <li>
+              Click <Strong>12</Strong>. A change of path builds its page afresh, so the app recovers by itself.
+            </li>
+            <li>
+              Press the frame&apos;s Back button. The address that failed fails again, and <C>Oops</C> shows again.
+            </li>
+            <li>
+              Type <C>/square/-3</C> in the address bar: <C>int(&quot;-3&quot;)</C> is -3, as in Python, so it shows 9.
+              Then <C>/square/3.5</C>: <C>int()</C> doesn&apos;t take a decimal, so it is the error page. Then{" "}
+              <C>/nowhere</C>, which no path matches: that is <C>NotFound</C>, not an error.
+            </li>
+          </List>
+        </Step>
+        <H3>What counts as the page&apos;s error</H3>
+        <Table
+          head={["The error happens", "What you see"]}
+          rows={[
+            ["While the page is built", <>The error page, in its place</>],
+            ["Later, when a param or a state the page reads changes", <>The error page, in its place</>],
+            [<>In an event handler, such as <C key="a">on_click</C></>, "The page stays: the click did nothing, and the error is reported"],
+            [<>In a timer (<C key="a">every</C>, <C key="b">after</C>) or a <C key="c">then=</C> callback</>, "Not treated as the page's"],
+            [<>Anywhere, with no <C key="a">error=</C></>, "Nothing in the page's place, never a page left half-updated"],
+          ]}
+        />
+        <P>
+          The same holds outside a router. A computed value whose calculation raises raises again wherever it is read,
+          so what shows it keeps its last good text, or stays empty: never a stand-in such as <C>NaN</C>. It recovers
+          once the calculation succeeds. Each error is reported once, in the browser&apos;s console.
+        </P>
+        <H3>While you work</H3>
+        <P>
+          <C>spidder dev</C> shows the error in a panel over the page as well, as it shows a compile error, with the
+          component and the file it came from: &quot;ValueError: invalid literal for int() with base 10: &apos;ten&apos;
+          in Square, pages_errors.py&quot;. It doesn&apos;t give the line yet. Your error page is underneath, as the
+          people using the app would see it.
+        </P>
+        <Callout kind="tip" title="An error page is a net, not a check">
+          Where you can say what a bad address means, say it in the page: <C>int(n) if n.isdigit() else 0</C>, or a
+          message such as &quot;No one called nobody&quot;. The error page is for the failures you didn&apos;t expect.
+        </Callout>
+      </Part>
+
       <Part id="online" kind="build" title="Putting it online">
         <H3>Why a host needs telling</H3>
         <P>
@@ -732,6 +818,10 @@ host = "github"`}
             <>
               Back and forward rebuild from the address and restore the scroll; a reload keeps only what the address
               holds.
+            </>,
+            <>
+              Coming in 0.7.0: <C>error=Oops</C> shows <C>Oops(message)</C> in place of a page that raised; the next
+              change of path builds its page afresh.
             </>,
             <>
               <C>spidder build --host</C> writes the host&apos;s rewrite, and <C>--base</C> serves the app from a folder.
