@@ -4,15 +4,20 @@
 # The output in public/live/ is committed, so the site builds without Rust.
 # Run this after changing anything in spidder/ or after a compiler change.
 #
-#   SPIDDER_REPO=~/Desktop/startup ./scripts/compile-demos.sh
+#   SPIDDER_REPO=/path/to/spidder ./scripts/compile-demos.sh
+#
+# SPIDDER_REPO is a checkout of github.com/spidder-dev/spidder, the compiler.
+# Without it, the script looks for one in a folder named spidder beside this
+# repository, where `git clone` puts it.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-repo="${SPIDDER_REPO:-$HOME/Desktop/startup}"
+repo="${SPIDDER_REPO:-$(cd "$here/../../.." && pwd)/spidder}"
 out="$here/public/live"
 
 if [[ ! -f "$repo/Cargo.toml" ]]; then
-  echo "error: spidder compiler repo not found at $repo (set SPIDDER_REPO)" >&2
+  echo "error: no spidder compiler checkout at $repo" >&2
+  echo "Set SPIDDER_REPO to a checkout of github.com/spidder-dev/spidder." >&2
   exit 1
 fi
 

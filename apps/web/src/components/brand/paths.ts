@@ -1,4 +1,4 @@
-// Vector paths traced from the spidder logo artwork (SpidderAssets).
+// Vector paths traced from the spidder logo artwork.
 // Regenerate from the source PNGs rather than editing by hand.
 
 export const MARK_VIEWBOX = "180 76 660 872";

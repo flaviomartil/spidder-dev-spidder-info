@@ -1,6 +1,7 @@
 {
   "name": "spidder-ui",
   "private": true,
+  "license": "MIT",
   "description": "Website for spidder: landing page, docs and examples.",
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
