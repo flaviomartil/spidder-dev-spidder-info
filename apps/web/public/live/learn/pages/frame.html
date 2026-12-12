@@ -7,7 +7,7 @@
         history.replaceState(null, "", base + (location.hash.slice(1) || "/"));
         function tell(kind, state) {
           var at = location.pathname.slice(base.length) + location.search + location.hash;
-          parent.dispatchEvent(new CustomEvent("pages-frame", { detail: { kind: kind, key: state && state.spidder, at: at } }));
+          parent.dispatchEvent(new CustomEvent("pages-frame", { detail: { base: base, kind: kind, key: state && state.spidder, at: at } }));
         }
         var push = history.pushState, replace = history.replaceState;
         history.pushState = function (state) { push.apply(history, arguments); tell("push", state); };

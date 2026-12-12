@@ -17,7 +17,9 @@ function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
 }
 
 export default async function Page() {
-  const [pages, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
+  const [first, hello, pages, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
+    readLearnDemo("pages_first"),
+    readLearnDemo("pages_hello"),
     readLearnDemo("pages"),
     readDemo("public/live/learn/build/pages.txt"),
     readDemo("public/live/learn/build/pages-index.html.txt"),
@@ -93,11 +95,156 @@ export default async function Page() {
         </P>
       </Part>
 
-      <Part id="build" kind="build" title="Build a team directory">
-        <Step n={1} title="The pages are ordinary components">
+      <Part id="first" kind="build" title="Your first router: two pages">
+        <P>
+          Start with the smallest app that has pages: a Home page and an About page, and a link to each.
+        </P>
+        <Step n={1} title="Write the pages">
           <P>
-            A page is a component like any other. Nothing about it says &quot;page&quot;: it becomes one by being in the
-            table. The app&apos;s data is a constant list of twelve people, and a helper finds one by id, or gives{" "}
+            A page is an <Strong>ordinary component</Strong>. Nothing about it says &quot;page&quot;. These two are as
+            plain as components get:
+          </P>
+          <CodeBlock
+            lang="python"
+            title="pages_first.py"
+            code={first.python.slice(0, first.python.indexOf("@component\ndef App")).trimEnd()}
+          />
+        </Step>
+        <Step n={2} title="Add links and a Router">
+          <CodeBlock lang="python" title="pages_first.py" code={first.python.slice(first.python.indexOf("@component\ndef App")).trimEnd()} />
+          <P>Two new things, and that is all a router needs:</P>
+          <List ordered>
+            <li>
+              <Strong>Links</Strong> are the plain <C>a(...)</C> you already know. <C>href=&quot;/about&quot;</C> is the
+              address of the About page.
+            </li>
+            <li>
+              <C>Router(...)</C> takes a <Strong>dict</Strong>: each key is a path, each value the component to show for
+              it. Read <C>{"{"}&quot;/&quot;: Home, &quot;/about&quot;: About{"}"}</C> as &quot;at <C>/</C> show{" "}
+              <C>Home</C>, at <C>/about</C> show <C>About</C>&quot;.
+            </li>
+          </List>
+          <P>
+            The <C>nav</C> is outside the <C>Router</C>, so it is always there. Only the part where the <C>Router</C>{" "}
+            sits changes from page to page.
+          </P>
+          <Callout kind="warning" title="Home, not Home()">
+            Write the page&apos;s name, without brackets. <C>Home()</C> would build the page once, straight away. The
+            router needs to build it itself, when its path is visited.
+          </Callout>
+        </Step>
+        <Step n={3} title="Run it">
+          <P>
+            The demos in this chapter run in a frame with a browser&apos;s controls around it: back, forward, reload, and
+            an address bar you can type in. Under the frame, the counts show what each change of address did to the page,
+            measured as it happens, and the history lists every visit.
+          </P>
+          <PagesFrame app="pages_first" title="pages_first.py, running in its own page" height={220} />
+          <List ordered>
+            <li>
+              Click <Strong>About</Strong>. The address becomes <C>/about</C>, the heading changes, and the history
+              shows a <Strong>push</Strong>: a new visit. The page didn&apos;t reload: only the part under the links was
+              swapped.
+            </li>
+            <li>
+              Press <Strong>←</Strong>. You are back on Home, and <C>/</C> is in the address.
+            </li>
+            <li>
+              Type <C>/contact</C> in the address bar and press Enter. The links show, but below them is nothing: no
+              page in the table has that path.
+            </li>
+          </List>
+        </Step>
+        <Step n={4} title="A page for every other address">
+          <P>
+            An address that matches nothing shows nothing. Give the router a page for those with <C>not_found=</C>:
+          </P>
+          <CodeBlock
+            lang="python"
+            code={`Router({"/": Home, "/about": About}, not_found=NotFound)`}
+          />
+          <P>
+            <C>NotFound</C> is another ordinary component, one that takes no props. The next example has one.
+          </P>
+        </Step>
+      </Part>
+
+      <Part id="params" kind="build" title="A page that reads the address">
+        <P>
+          Often many addresses show the same page with different content: <C>/hello/Ada</C>, <C>/hello/Grace</C>,{" "}
+          <C>/hello/Alan</C>. You don&apos;t write a page for each. You write one, and let the address fill in the part
+          that changes.
+        </P>
+        <Step n={1} title="A page with a prop">
+          <CodeBlock
+            lang="python"
+            title="pages_hello.py"
+            code={hello.python
+              .slice(hello.python.indexOf("@component\ndef Hello"), hello.python.indexOf("@component\ndef NotFound"))
+              .trimEnd()}
+          />
+          <P>
+            <C>Hello</C> is a component with a <C>name</C> prop, like the props in{" "}
+            <Ch slug="props">Components and props</Ch>. It doesn&apos;t know it is a page.
+          </P>
+        </Step>
+        <Step n={2} title="A param in the path">
+          <CodeBlock
+            lang="python"
+            code={`Router({"/": Home, "/hello/<name>": Hello}, not_found=NotFound)`}
+          />
+          <P>
+            <C>&lt;name&gt;</C> in angle brackets is a <Strong>param</Strong>: a part of the path that can be anything.
+            When the address is <C>/hello/Ada</C>, the router shows <C>Hello</C> and gives it <C>name=&quot;Ada&quot;</C>.
+            The param&apos;s name must be the prop&apos;s name, and the compiler checks that it is.
+          </P>
+          <Table
+            head={["Address", "Shows"]}
+            rows={[
+              [<C key="a">/</C>, <C key="b">Home()</C>],
+              [<C key="a">/hello/Ada</C>, <C key="b">Hello(name=&quot;Ada&quot;)</C>],
+              [<C key="a">/hello/Grace</C>, <C key="b">Hello(name=&quot;Grace&quot;)</C>],
+              [<C key="a">/hello</C>, <><C key="b">NotFound()</C>: the path needs a name after it</>],
+              [<C key="a">/hello/Ada/Lovelace</C>, <><C key="b">NotFound()</C>: one part too many</>],
+            ]}
+          />
+        </Step>
+        <Step n={3} title="Run it">
+          <PagesFrame app="pages_hello" title="pages_hello.py, running in its own page" height={220} />
+          <List ordered>
+            <li>
+              Click <Strong>Ada</Strong>. The page is built: look at <Strong>built</Strong> under the frame.
+            </li>
+            <li>
+              Now click <Strong>Grace</Strong>. Nothing is built or removed: <Strong>2</Strong> texts are written, the
+              heading and the line under it. Both addresses show the same page, <C>Hello</C>, so the router keeps it and
+              only changes its <C>name</C>.
+            </li>
+            <li>
+              Type <C>/hello/your-name</C> in the address bar. Then try <C>/hello</C> and <C>/nope</C>, which show{" "}
+              <C>NotFound</C>.
+            </li>
+          </List>
+        </Step>
+        <Step n={4} title="Read its wires">
+          <WireMap explain={hello.explain} />
+          <P>
+            The router is a wire like any other. <Strong>The URL&apos;s path</Strong> decides which page shows, and
+            feeds <C>name</C> while <C>/hello/&lt;name&gt;</C> is the page shown. <C>name</C> has two wires: those are
+            the two texts you saw written.
+          </P>
+        </Step>
+      </Part>
+
+      <Part id="build" kind="build" title="Put it together: a team directory">
+        <P>
+          Now a fuller app, with the things real apps need: a list that links to a page for each item, a fixed path
+          beside a param, a search, and a nav bar that marks the current page. The rest of the chapter explains each
+          part of it.
+        </P>
+        <Step n={1} title="The data and the person page">
+          <P>
+            The app&apos;s data is a constant list of twelve people, and a helper finds one by id, or gives{" "}
             <C>None</C>:
           </P>
           <CodeBlock lang="python" title="pages.py" code={dataSource} />
@@ -113,8 +260,8 @@ export default async function Page() {
         </Step>
         <Step n={2} title="The table">
           <P>
-            The app puts a navigation bar above a <C>Router</C>. The bar is outside the router, so it stays put while the
-            pages change beneath it:
+            As in the first example, a navigation bar sits above the <C>Router</C>, and the table has a param, as in the
+            second:
           </P>
           <CodeBlock lang="python" title="pages.py" code={appSource} />
           <Table
@@ -135,11 +282,9 @@ export default async function Page() {
         </Step>
         <Step n={3} title="Run it">
           <P>
-            This is the app, built with <C>spidder build</C> and running in a frame, with a browser&apos;s controls
-            around it. The address bar is the frame&apos;s. Under it, the counts show what each change of address did to
-            the page, measured as it happens, and the history lists every visit.
+            The same frame as before, around the whole directory.
           </P>
-          <PagesFrame title="pages.py, built and running in its own page" />
+          <PagesFrame app="pages" title="pages.py, running in its own page" />
           <P>Try these, in order, and watch the address, the counts and the history:</P>
           <List ordered>
             <li>

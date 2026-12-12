@@ -14,16 +14,27 @@ import { useEffect, useRef, useState } from "react";
  * MutationObserver, so the numbers are measured.
  */
 
-const FRAME = "/live/learn/pages/frame.html";
-
-type Detail = { kind: "load" | "push" | "replace" | "pop"; key?: string | null; at: string };
+type Detail = { base: string; kind: "load" | "push" | "replace" | "pop"; key?: string | null; at: string };
 type Entry = { key: string | null; at: string };
 type LogLine = { id: number; kind: string; at: string };
 type Counts = { built: number; removed: number; written: number };
 
 const NONE: Counts = { built: 0, removed: 0, written: 0 };
 
-export function PagesFrame({ start = "/", title }: { start?: string; title: string }) {
+export function PagesFrame({
+  app,
+  start = "/",
+  title,
+  height = 440,
+}: {
+  /** The app's folder under /live/learn/, as compile-demos.sh builds it, such as "pages_first". */
+  app: string;
+  start?: string;
+  title: string;
+  height?: number;
+}) {
+  const base = `/live/learn/${app}`;
+  const FRAME = `${base}/frame.html`;
   const frame = useRef<HTMLIFrameElement>(null);
   const [address, setAddress] = useState(start);
   const [typed, setTyped] = useState<string | null>(null);
@@ -70,7 +81,9 @@ export function PagesFrame({ start = "/", title }: { start?: string; title: stri
     };
 
     const onChange = (event: Event) => {
-      const { kind, key, at } = (event as CustomEvent<Detail>).detail;
+      const { base: from, kind, key, at } = (event as CustomEvent<Detail>).detail;
+      // Every frame on the page tells this window; listen only to this one's.
+      if (from !== base) return;
       if (kind === "load") observe();
       // The app sets its own key on the entry it starts in; that is bookkeeping, not a change of address.
       const quiet = kind === "replace" && at === addressRef.current;
@@ -102,7 +115,7 @@ export function PagesFrame({ start = "/", title }: { start?: string; title: stri
       removeEventListener("pages-frame", onChange);
       state.observer?.disconnect();
     };
-  }, [start]);
+  }, [start, base, FRAME]);
 
   /** Open the frame at a path afresh, as typing an address or reloading does. `replace`, so it adds no visit here. */
   const open = (at: string) => {
@@ -152,7 +165,7 @@ export function PagesFrame({ start = "/", title }: { start?: string; title: stri
           />
         </form>
       </div>
-      <iframe ref={frame} title={title} className="block h-[440px] w-full bg-zinc-950" />
+      <iframe ref={frame} title={title} className="block w-full bg-zinc-950" style={{ height }} />
       <div className="grid gap-px border-t border-white/[0.07] bg-white/[0.07] sm:grid-cols-[1fr_1.1fr]">
         <div className="bg-ink-900 px-4 py-3">
           <p className="text-[11.5px] font-medium tracking-wide text-silk-3 uppercase">Since the address last changed</p>

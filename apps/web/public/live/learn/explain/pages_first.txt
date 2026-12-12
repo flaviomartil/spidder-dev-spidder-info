@@ -1,0 +1,15 @@
+pages_first.py
+
+Home (line 5)
+  no live values: built once, never written again
+
+About (line 13)
+  no live values: built once, never written again
+
+App (line 21)
+  the URL's path  changes on navigation, line 30
+    → which page the Router shows              line 30
+
+3 components · 1 live value · 1 wire
+10 elements and 6 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

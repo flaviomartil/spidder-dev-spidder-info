@@ -159,7 +159,7 @@ export const chapters = [
     title: "Pages",
     summary: "Give an app several pages with a Router, pass part of the address as a prop, and put it online on any static host.",
     concepts: ["Router", "param", "navigate", "location()", "rewrite"],
-    minutes: 20,
+    minutes: 25,
   },
   {
     slug: "recap",
