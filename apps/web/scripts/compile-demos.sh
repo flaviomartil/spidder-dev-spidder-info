@@ -133,3 +133,32 @@ if ! grep -q "^warning:" "$build/warning.txt"; then
   echo "error: spidder/warnings/status.py gave no warning" >&2
   exit 1
 fi
+
+# The examples page: the compiler repo's examples/, copied in as they are, so the site shows exactly
+# what the repo has. Edit them there, not here. Each one is compiled with the files it imports, and
+# its release bundle is measured.
+examples=(counter toggle todos tasks cart dashboard team gallery projects)
+src="$repo/examples"
+dest="$here/spidder/examples"
+rm -rf "$dest" "$out/examples"
+mkdir -p "$dest/widgets" "$out/examples"
+for name in "${examples[@]}"; do cp "$src/$name.py" "$dest/"; done
+cp "$src/ui.py" "$dest/"                       # dashboard.py imports it
+cp "$src/widgets/stat.py" "$dest/widgets/"     # and this
+# team.py fetches /team.json and /team/<id>.json, which spidder dev serves from examples/public/.
+# The site serves them from its own public/ at the same paths.
+rm -rf "$here/public/team"
+cp -r "$src/public/team" "$src/public/team.json" "$here/public/"
+sizes="$out/examples/sizes.json"
+echo "{" >"$sizes"
+first=1
+for name in "${examples[@]}"; do
+  spidderc "$dest/$name.py" --out-dir "$out/examples" >/dev/null
+  scratch="$(mktemp -d)"
+  spidderc "$dest/$name.py" --release --out-dir "$scratch" >/dev/null
+  [[ $first -eq 1 ]] || echo "," >>"$sizes"
+  first=0
+  printf '  "%s": %s' "$name" "$(gz "$scratch/$name.js")" >>"$sizes"
+  rm -rf "$scratch"
+done
+printf '\n}\n' >>"$sizes"

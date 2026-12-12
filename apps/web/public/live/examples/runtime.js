@@ -1,0 +1,1559 @@
+// spidder runtime — fine-grained reactivity with ownership.
+//
+// A signal holds a value and the set of effects that read it. Setting a signal
+// notifies only those effects, and each one writes a single DOM node. There is
+// no virtual tree and nothing is diffed.
+//
+// Effects belong to the scope that created them. When a conditional branch or
+// a list row is removed, its scope is disposed, which stops every effect
+// inside it — so nodes that have left the page are never written to again.
+//
+// Where Python and JavaScript disagree (truthiness, ==, +, sorting), the
+// helpers at the bottom implement Python's rules. The compiler only calls
+// them where its kind inference cannot prove JavaScript already agrees.
+
+/** The effect currently running. Signal reads during a run subscribe to it. */
+let CURRENT = null;
+
+/** Cleanups for the scope currently being built, or null at the top level. */
+let OWNER = null;
+
+/** Effects queued for the next microtask, deduplicated. Computed values
+ * have their own queue, which always runs first (see `flush`). */
+const PENDING = new Set();
+const PENDING_COMPUTED = new Set();
+let flushing = false;
+
+/** Create a reactive value. */
+export function signal(initial) {
+  let value = initial;
+  const subscribers = new Set();
+
+  return {
+    get() {
+      // Reading inside an effect is what wires the dependency. This is why
+      // there are no dependency arrays.
+      if (CURRENT) {
+        subscribers.add(CURRENT);
+        CURRENT.sources.add(subscribers);
+      }
+      return value;
+    },
+    set(next) {
+      if (Object.is(value, next)) return; // Equal values change nothing.
+      value = next;
+      for (const sub of subscribers) schedule(sub);
+    },
+  };
+}
+
+/** Run `fn` now, and again whenever a signal it read changes. */
+export function effect(fn) {
+  const node = { fn, sources: new Set(), disposed: false };
+  if (OWNER) OWNER.push(() => dispose(node));
+  run(node);
+  return () => dispose(node);
+}
+
+/**
+ * A value worked out from other values: `total = sum(...)` in a component.
+ * It is recalculated once when something it read changes, and the places
+ * that show it update only if the result is different, so an unrelated
+ * change costs nothing.
+ */
+export function computed(fn) {
+  const value = signal(undefined);
+  let last;
+  let first = true;
+  const node = {
+    fn() {
+      const next = fn();
+      // A list or dict that comes out equal changes nothing either.
+      if (first || !eq(last, next)) value.set(next);
+      first = false;
+      last = next;
+    },
+    sources: new Set(),
+    disposed: false,
+    derived: true, // Not `computed`: the release build would then ship `computed()`.
+  };
+  if (OWNER) OWNER.push(() => dispose(node));
+  run(node);
+  return { get: value.get };
+}
+
+/** Run `fn` without subscribing the current effect to anything it reads. */
+export function untrack(fn) {
+  const previous = CURRENT;
+  CURRENT = null;
+  try {
+    return fn();
+  } finally {
+    CURRENT = previous;
+  }
+}
+
+/**
+ * Conditional rendering.
+ *
+ * Renders `buildThen()` while `test()` is truthy and `buildElse()` otherwise
+ * (either may be null, meaning nothing). Only truthiness is tracked: if
+ * `count > 0` stays true as count goes 1 -> 2, the branch is left untouched.
+ *
+ * Returns a fragment holding the current branch followed by an empty comment
+ * used as a position marker, so the parent can append it like any node.
+ */
+export function when(test, buildThen, buildElse) {
+  const anchor = document.createComment("");
+  const fragment = document.createDocumentFragment();
+  fragment.appendChild(anchor);
+
+  let shown; // undefined until the first run, then true or false
+  let nodes = []; // top-level DOM nodes of the mounted branch
+  let disposeBranch = null; // tears down the branch's effects
+
+  const clear = () => {
+    if (disposeBranch) disposeBranch();
+    for (const node of nodes) node.remove();
+    nodes = [];
+    disposeBranch = null;
+  };
+
+  // If the scope containing this conditional is torn down, remove our nodes
+  // too. A nested conditional relies on this when its parent branch closes.
+  if (OWNER) {
+    OWNER.push(() => {
+      clear();
+      anchor.remove();
+    });
+  }
+
+  effect(() => {
+    // The compiler has already applied Python truthiness where needed.
+    const next = Boolean(test());
+    if (next === shown) return;
+    shown = next;
+
+    untrack(() => {
+      clear();
+      const build = next ? buildThen : buildElse;
+      if (!build) return;
+
+      const [node, dispose] = scope(build);
+      // A branch can itself be a fragment (a nested conditional); record its
+      // children before insertion empties it.
+      nodes = node.nodeType === 11 ? [...node.childNodes] : [node];
+      disposeBranch = dispose;
+      anchor.parentNode.insertBefore(node, anchor);
+    });
+  });
+
+  return fragment;
+}
+
+/**
+ * Keyed list rendering.
+ *
+ * `source()` yields the list. `keyOf(item)` gives each item's identity (or
+ * `keyOf` is null to key by the item itself). `buildRow(item)` builds one row
+ * from a signal holding that row's item, and returns a single DOM node.
+ *
+ * On every change: rows whose key survives are kept and given their new item;
+ * rows whose key vanished are disposed and removed; new keys get new rows.
+ * Kept rows that are already in the right relative order stay put; only the
+ * rest are moved.
+ */
+export function each(source, keyOf, buildRow) {
+  const anchor = document.createComment("");
+  const fragment = document.createDocumentFragment();
+  fragment.appendChild(anchor);
+
+  let rows = []; // { key, item, node, dispose }, in DOM order
+  let warned = false;
+
+  const removeRow = (row) => {
+    row.dispose();
+    row.node.remove();
+  };
+
+  // If the scope containing this list is torn down, remove every row.
+  if (OWNER) {
+    OWNER.push(() => {
+      for (const row of rows) removeRow(row);
+      rows = [];
+      anchor.remove();
+    });
+  }
+
+  const reconcile = (items) => {
+    const parent = anchor.parentNode;
+
+    // Fast path: everything removed.
+    if (items.length === 0) {
+      for (const row of rows) removeRow(row);
+      return [];
+    }
+
+    // Index surviving rows by key. A key can repeat (e.g. a list of equal
+    // strings), so each key holds a queue matched in order.
+    const pool = new Map();
+    rows.forEach((row, position) => {
+      row.position = position;
+      const queue = pool.get(row.key);
+      if (queue) queue.push(row);
+      else pool.set(row.key, [row]);
+    });
+
+    const seen = keyOf ? new Set() : null;
+    const next = items.map((item) => {
+      const key = keyOf ? keyOf(item) : item;
+      if (seen) {
+        if (seen.has(key) && !warned) {
+          warned = true;
+          console.warn(`spidder: duplicate list key ${str(key)}; keys should be unique.`);
+        }
+        seen.add(key);
+      }
+      const reused = pool.get(key)?.shift();
+      if (reused) {
+        reused.item.set(item); // Equal items cost nothing (Object.is).
+        return reused;
+      }
+      return { key, item, node: null, dispose: null, position: -1 };
+    });
+
+    for (const queue of pool.values()) for (const row of queue) removeRow(row);
+
+    for (const row of next) {
+      if (row.node) continue;
+      const item = signal(row.item);
+      const [node, dispose] = scope(() => buildRow(item));
+      Object.assign(row, { item, node, dispose });
+    }
+
+    // Fast path: first render. Build off-page, then insert once.
+    if (rows.length === 0) {
+      const batch = document.createDocumentFragment();
+      for (const row of next) batch.appendChild(row.node);
+      parent.insertBefore(batch, anchor);
+      return next;
+    }
+
+    // Walk backwards, placing each row before its successor. Rows on the
+    // longest already-ordered run are left where they are.
+    const stays = longestIncreasing(next.map((row) => row.position));
+    let successor = anchor;
+    for (let i = next.length - 1; i >= 0; i--) {
+      const row = next[i];
+      if (!stays[i]) parent.insertBefore(row.node, successor);
+      successor = row.node;
+    }
+    return next;
+  };
+
+  effect(() => {
+    const items = toList(source());
+    untrack(() => {
+      rows = reconcile(items);
+    });
+  });
+
+  return fragment;
+}
+
+/**
+ * Put a component on the page.
+ *
+ * Builds `component(props)` inside its own scope and appends it to `target`.
+ * Returns a function that unmounts it: every effect inside stops, and its
+ * nodes are removed. Props are getters (`{ label: () => "Hi" }`), as the
+ * compiler passes them; callbacks and `children` are plain functions.
+ */
+export function mount(component, target, props = {}) {
+  const [node, dispose] = scope(() => untrack(() => component(props)));
+  // A component can render a fragment (a conditional, a list); record its
+  // nodes before appending empties it.
+  const nodes = node.nodeType === 11 ? [...node.childNodes] : [node];
+  target.appendChild(node);
+  return () => {
+    dispose();
+    for (const child of nodes) child.remove();
+  };
+}
+
+/**
+ * Set an attribute the way Python values read: `None` and `False` remove it,
+ * `True` sets it empty (as HTML boolean attributes expect), and anything else
+ * is written as Python's `str()` would print it.
+ *
+ * `checked` and `value` are written as properties, which is what an input
+ * shows once the user has touched it.
+ *
+ * Skips the write when the attribute already holds that value. An effect
+ * re-runs whenever anything it reads changes: with 1,000 rows reading a
+ * shared `selected` prop, all 1,000 re-run, and this keeps the DOM writes
+ * to the two rows whose class actually changed.
+ */
+export function attr(el, name, value) {
+  // A form control's live state is a property. Once the user has typed or
+  // clicked, the browser ignores later changes to these attributes.
+  if (name === "checked") {
+    const next = truthy(value);
+    if (el.checked !== next) el.checked = next;
+    return;
+  }
+  if (name === "value") {
+    const next = value === null || value === undefined ? "" : str(value);
+    if (el.value !== next) el.value = next;
+    return;
+  }
+  if (value === null || value === undefined || value === false) {
+    if (el.hasAttribute(name)) el.removeAttribute(name);
+    return;
+  }
+  const next = value === true ? "" : str(value);
+  if (el.getAttribute(name) !== next) el.setAttribute(name, next);
+}
+
+// --- Merging classes -------------------------------------------------------
+
+/**
+ * Python `merge_classes(ours, yours)`: a component's own Tailwind classes
+ * with the caller's `className=` on top. Where one of yours sets what one of
+ * ours sets (the same property, under the same variants such as `hover:`),
+ * ours is dropped, so yours wins whatever order Tailwind wrote the CSS in.
+ * A broader class also drops the narrower ones it covers: `p-4` drops
+ * `px-3`, `size-10` drops `w-9`, `rounded-xl` drops `rounded-t-lg`.
+ */
+export function mergeClasses(ours, yours) {
+  const theirs = String(yours ?? "").split(/\s+/).filter(Boolean);
+  if (!theirs.length) return String(ours ?? "");
+  const taken = new Set();
+  for (const cls of theirs) {
+    const [variants, group] = classGroup(cls);
+    if (!group) continue;
+    taken.add(variants + group);
+    for (const narrower of CLASS_COVERS[group] ?? []) taken.add(variants + narrower);
+  }
+  const kept = String(ours ?? "").split(/\s+/).filter((cls) => {
+    if (!cls) return false;
+    const [variants, group] = classGroup(cls);
+    return !group || !taken.has(variants + group);
+  });
+  return [...kept, ...theirs].join(" ");
+}
+
+// The settings a broader one includes.
+const CLASS_COVERS = {
+  p: ["px", "py", "pt", "pr", "pb", "pl", "ps", "pe"],
+  px: ["pl", "pr", "ps", "pe"],
+  py: ["pt", "pb"],
+  m: ["mx", "my", "mt", "mr", "mb", "ml", "ms", "me"],
+  mx: ["ml", "mr", "ms", "me"],
+  my: ["mt", "mb"],
+  size: ["w", "h"],
+  inset: ["inset-x", "inset-y", "top", "right", "bottom", "left"],
+  "inset-x": ["left", "right"],
+  "inset-y": ["top", "bottom"],
+  gap: ["gap-x", "gap-y"],
+  rounded: ["rounded-t", "rounded-r", "rounded-b", "rounded-l", "rounded-tl", "rounded-tr", "rounded-br", "rounded-bl"],
+  "border-w": ["border-x-w", "border-y-w", "border-t-w", "border-r-w", "border-b-w", "border-l-w"],
+};
+
+const SINGLE_CLASSES = {
+  display: "block inline-block inline flex inline-flex grid inline-grid hidden contents table table-row table-cell flow-root",
+  position: "static fixed absolute relative sticky",
+  "text-transform": "uppercase lowercase capitalize normal-case",
+  "font-style": "italic not-italic",
+  "text-decoration": "underline overline line-through no-underline",
+  visibility: "visible invisible collapse",
+  "flex-direction": "flex-row flex-row-reverse flex-col flex-col-reverse",
+  "flex-wrap": "flex-wrap flex-wrap-reverse flex-nowrap",
+  "sr-only": "sr-only not-sr-only",
+};
+const SINGLE = new Map(
+  Object.entries(SINGLE_CLASSES).flatMap(([group, names]) => names.split(" ").map((name) => [name, group])),
+);
+
+// Families whose classes set either a colour or something else.
+const COLOURED = ["inset-shadow", "inset-ring", "from", "via", "to", "text", "bg", "border", "ring", "shadow", "outline", "divide", "fill", "stroke", "decoration", "accent", "caret", "placeholder"];
+const HUES = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const COLOUR = new RegExp(`^(inherit|current|transparent|black|white|(${HUES})-\\d+|accent(-[a-z]+)?)(/.+)?$|^\\[(#|rgb|hsl|oklch|oklab|color|var\\(--color)`);
+const TEXT_SIZE = /^(xs|sm|base|lg|[2-9]?xl|\[\d.*(px|rem|em)\])(\/.+)?$/;
+const FONT_WEIGHT = /^(thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])$/;
+
+/** `[variants, group]` for a class, e.g. `hover:bg-red-500` → `["hover:", "bg-color"]`. */
+function classGroup(cls) {
+  // Variants end at the last `:` outside brackets.
+  let depth = 0;
+  let cut = 0;
+  for (let i = 0; i < cls.length; i++) {
+    if (cls[i] === "[") depth++;
+    else if (cls[i] === "]") depth--;
+    else if (cls[i] === ":" && depth === 0) cut = i + 1;
+  }
+  const variants = cls.slice(0, cut);
+  const utility = cls.slice(cut).replace(/^!|!$/g, "").replace(/^-/, "");
+  if (!utility) return [variants, null];
+  if (SINGLE.has(utility)) return [variants, SINGLE.get(utility)];
+  for (const family of COLOURED) {
+    if (utility !== family && !utility.startsWith(family + "-")) continue;
+    const value = utility.slice(family.length + 1);
+    if (COLOUR.test(value)) return [variants, `${family}-color`];
+    if (family === "text") {
+      if (TEXT_SIZE.test(value)) return [variants, "text-size"];
+      if (/^(left|center|right|justify|start|end)$/.test(value)) return [variants, "text-align"];
+      return [variants, `text-${value.split("-")[0]}`];
+    }
+    if (family === "bg") {
+      if (/^(linear|radial|conic|none)|^\[.*gradient/.test(value)) return [variants, "bg-image"];
+      if (/^(size|cover|contain|auto)/.test(value)) return [variants, "bg-size"];
+      if (/^(fixed|local|scroll|clip|origin|repeat|no-repeat|center|top|bottom|left|right)/.test(value)) {
+        return [variants, `bg-${value.split("-")[0]}`];
+      }
+      return [variants, "bg-color"];
+    }
+    if (family === "border" || family === "outline") {
+      if (/^(solid|dashed|dotted|double|hidden|none)$/.test(value)) return [variants, `${family}-style`];
+      if (family === "outline" && value.startsWith("offset")) return [variants, "outline-offset"];
+      const side = family === "border" ? value.match(/^([xytrblse])(-|$)/) : null;
+      return [variants, side ? `border-${side[1]}-w` : `${family}-w`];
+    }
+    if (family === "ring" || family === "inset-ring") {
+      if (value === "inset") return [variants, "ring-inset"];
+      if (value.startsWith("offset")) return [variants, `${family}-offset`];
+      return [variants, `${family}-w`];
+    }
+    if (family === "shadow" || family === "inset-shadow") return [variants, `${family}-size`];
+    return [variants, `${family}-${value.split("-")[0]}`];
+  }
+  if (utility.startsWith("font-")) {
+    return [variants, FONT_WEIGHT.test(utility.slice(5)) ? "font-weight" : "font-family"];
+  }
+  // Everything else: the class without its value, so `w-9` and `w-full`
+  // are both `w`, and `rounded-t-lg` is `rounded-t`. Values: a number, a
+  // fraction, a size word, or `[...]`.
+  const name = utility
+    .replace(/-\[.*\]$/, "")
+    .replace(/-(\d+(\.\d+)?|\d+\/\d+|px|full|screen|auto|fit|min|max|dvh|svh|lvh|none|xs|sm|md|lg|[2-9]?xl|base|prose)$/, "")
+    .replace(/-(normal|tight|tighter|snug|relaxed|loose|wide|wider|widest|nowrap|pre|pre-line|pre-wrap|break-spaces|hidden|visible|scroll|clip|pointer|default|wait|text|move|not-allowed|in|out|in-out|linear|start|end|center|between|around|evenly|stretch|baseline)$/, "");
+  return [variants, name];
+}
+
+// --- Focus and dialogs ---------------------------------------------------
+
+/**
+ * Show a `dialog(modal=True)` with `showModal()` once it is on the page: the
+ * browser then keeps focus inside it, makes the rest of the page inert, and
+ * closes it on Escape (firing `close`). When it leaves, focus goes back to
+ * where it was.
+ */
+export function modal(el) {
+  const previous = document.activeElement;
+  queueMicrotask(() => {
+    if (el.isConnected && !el.open) el.showModal();
+  });
+  // After it has left: while an open modal is on the page, everything else
+  // is inert and cannot take focus.
+  if (OWNER) OWNER.push(() => queueMicrotask(() => giveFocusBack(previous, el)));
+}
+
+/**
+ * Focus an `autofocus` element once it is on the page (browsers only honour
+ * the attribute while the page loads), and give focus back when it leaves.
+ */
+export function focusSoon(el) {
+  const previous = document.activeElement;
+  queueMicrotask(() => {
+    if (el.isConnected) el.focus();
+  });
+  if (OWNER) OWNER.push(() => giveFocusBack(previous, el));
+}
+
+function giveFocusBack(previous, el) {
+  const active = document.activeElement;
+  // Only if focus is still in what is leaving: never steal it from elsewhere.
+  const lost = !active || active === document.body || el.contains(active);
+  if (lost && previous && previous !== document.body && previous.isConnected) previous.focus();
+}
+
+const NAV_KEYS = new Set([
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", " ",
+]);
+
+/** Keep navigation keys pressed on a custom widget from scrolling the page. */
+export function widgetKeys(event) {
+  if (event.target === event.currentTarget && NAV_KEYS.has(event.key)) event.preventDefault();
+}
+
+// --- Lifetime -----------------------------------------------------------
+
+/**
+ * Run `fn` once the component being built is on the page. Mounting finishes
+ * within the current task, so a microtask runs after it; if the component
+ * has already left by then, `fn` does not run.
+ */
+export function onMount(fn) {
+  const alive = lifetime();
+  queueMicrotask(() => {
+    if (alive()) untrack(fn);
+  });
+}
+
+/** Run `fn` when the component being built leaves the page. */
+export function onCleanup(fn) {
+  if (OWNER) OWNER.push(() => untrack(fn));
+}
+
+/**
+ * Run `fn` every `seconds()` seconds while the component is on the page.
+ * Starts when it is mounted and stops by itself when it leaves, so a timer
+ * can never outlive its component.
+ */
+export function every(seconds, fn) {
+  let id = null;
+  const alive = lifetime(() => clearInterval(id));
+  queueMicrotask(() => {
+    if (alive()) id = setInterval(() => untrack(fn), untrack(seconds) * 1000);
+  });
+}
+
+/** Run `fn` once, `seconds()` seconds after mounting, unless it left first. */
+export function after(seconds, fn) {
+  let id = null;
+  const alive = lifetime(() => clearTimeout(id));
+  queueMicrotask(() => {
+    if (alive()) id = setTimeout(() => untrack(fn), untrack(seconds) * 1000);
+  });
+}
+
+/**
+ * Whether the component being built is still on the page, as a function;
+ * `stop` runs when it leaves.
+ */
+function lifetime(stop) {
+  let alive = true;
+  if (OWNER) {
+    OWNER.push(() => {
+      alive = false;
+      if (stop) stop();
+    });
+  }
+  return () => alive;
+}
+
+/**
+ * `data, loading, error = fetch(url)`. Fetches `url()` and fills the three
+ * signals: `data` with the parsed JSON (or text), `loading` while a request
+ * is out, `error` with a message when one fails.
+ *
+ * `url()` is read inside an effect, so when what it reads changes, the old
+ * request is cancelled and a new one made: no dependency list. A response
+ * that arrives after a newer request was made is ignored, so a slow old
+ * answer can never overwrite a fresh one. A URL of None fetches nothing.
+ * Leaving the page cancels the request. Returns a function that fetches the
+ * current URL again (`reload`).
+ */
+export function fetchJson(url, data, loading, error, options) {
+  let controller = null;
+  let latest = 0; // which request may still write its answer
+  let current = null;
+
+  const load = (target) => {
+    const request = ++latest;
+    if (controller) controller.abort();
+    controller = null;
+    if (target === null || target === undefined) {
+      loading.set(false);
+      return;
+    }
+    controller = new AbortController();
+    loading.set(true);
+    error.set(null);
+    fetch(target, requestInit(null, options, controller.signal))
+      .then(readResponse)
+      .then((value) => {
+        if (request !== latest) return;
+        data.set(value);
+        loading.set(false);
+      })
+      .catch((failure) => {
+        if (request !== latest || failure.name === "AbortError") return;
+        error.set(String(failure.message || failure));
+        loading.set(false);
+      });
+  };
+
+  effect(() => {
+    current = url();
+    // Headers that read state (a sign-in token) are read here too, so a
+    // change fetches again with the new ones.
+    if (options && options.headers) options.headers();
+    untrack(() => load(current));
+  });
+  lifetime(() => {
+    latest++;
+    if (controller) controller.abort();
+  });
+  return () => load(current);
+}
+
+/**
+ * `create, creating, error = post(url)` (and put, patch, delete). Returns
+ * the function that sends: calling it with an optional body sends `method`
+ * to `url()`, read at that moment. A dict or list body is sent as JSON, a
+ * string as text.
+ *
+ * While a request is out, `pending` is True and further calls are ignored,
+ * so a double-clicked Submit sends once. On success, `result` (if asked for)
+ * holds the answer and `then(answer)` runs; on failure, `error` holds the
+ * message and `then` does not run. Leaving the page cancels the request.
+ */
+export function send(method, url, pending, error, result, then, options) {
+  let controller = null;
+  const alive = lifetime(() => {
+    if (controller) controller.abort();
+  });
+  return (body) => {
+    if (!alive() || untrack(() => pending.get())) return;
+    controller = new AbortController();
+    pending.set(true);
+    error.set(null);
+    fetch(untrack(url), requestInit({ method, body }, options, controller.signal))
+      .then(readResponse)
+      .then((value) => {
+        if (!alive()) return;
+        if (result) result.set(value);
+        pending.set(false);
+        if (then) untrack(() => then(value));
+      })
+      .catch((failure) => {
+        if (!alive() || failure.name === "AbortError") return;
+        error.set(String(failure.message || failure));
+        pending.set(false);
+      });
+  };
+}
+
+/**
+ * The options for `fetch()`: the method and body to send, if any, plus the
+ * `headers` and `credentials` a component asked for.
+ */
+function requestInit(sending, options, signal) {
+  const init = { signal, headers: {} };
+  if (options && options.headers) Object.assign(init.headers, untrack(options.headers) || {});
+  if (options && options.credentials) init.credentials = options.credentials;
+  if (sending) {
+    init.method = sending.method;
+    const body = sending.body;
+    if (body !== undefined && body !== null) {
+      const text = typeof body === "string";
+      init.body = text ? body : JSON.stringify(body);
+      const named = Object.keys(init.headers).some((key) => key.toLowerCase() === "content-type");
+      if (!named) init.headers["Content-Type"] = text ? "text/plain; charset=utf-8" : "application/json";
+    }
+  }
+  return init;
+}
+
+/**
+ * A response's answer: parsed JSON, or text, or None for an empty answer
+ * (such as 204 No Content). An HTTP error status becomes an Error with
+ * a message like "404 Not Found".
+ */
+function readResponse(response) {
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText}`.trim());
+  }
+  const type = response.headers.get("content-type") || "";
+  return response.text().then((text) => {
+    if (text === "") return null;
+    return type.includes("json") ? JSON.parse(text) : text;
+  });
+}
+
+/**
+ * The value an event gives a handler that takes a parameter: the key for a
+ * key event; `checked` for a checkbox or radio; a number (or `None` when
+ * empty) for a number or range input; otherwise the text typed or picked.
+ * The event object itself never reaches Python code.
+ */
+export function value(event) {
+  if (event.type === "keydown" || event.type === "keyup") return event.key;
+  const el = event.target;
+  if (el.type === "checkbox" || el.type === "radio") return el.checked;
+  if (el.type === "number" || el.type === "range") return el.value === "" ? null : Number(el.value);
+  return el.value;
+}
+
+/**
+ * Mark the positions forming a longest strictly increasing subsequence of
+ * `values`, ignoring negative entries (new rows). O(n log n).
+ */
+function longestIncreasing(values) {
+  const tails = []; // tails[k]: position ending the best run of length k+1
+  const previous = new Int32Array(values.length).fill(-1);
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (value < 0) continue;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (values[tails[mid]] < value) low = mid + 1;
+      else high = mid;
+    }
+    if (low > 0) previous[i] = tails[low - 1];
+    tails[low] = i;
+  }
+  const marks = new Uint8Array(values.length);
+  for (let k = tails.length ? tails[tails.length - 1] : -1; k >= 0; k = previous[k]) {
+    marks[k] = 1;
+  }
+  return marks;
+}
+
+// --- Python semantics ---------------------------------------------------
+
+const isDict = (value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const typeName = (value) =>
+  value === null || value === undefined
+    ? "NoneType"
+    : Array.isArray(value)
+      ? "list"
+      : isDict(value)
+        ? "dict"
+        : { string: "str", number: "int", boolean: "bool" }[typeof value] ?? typeof value;
+
+/** Python truthiness: empty strings, lists and dicts are falsy. */
+export function truthy(value) {
+  if (Array.isArray(value) || typeof value === "string") return value.length > 0;
+  if (isDict(value)) return Object.keys(value).length > 0;
+  return Boolean(value);
+}
+
+/** Python `a and b`, short-circuiting: `rest` runs only if `a` is truthy. */
+export function and(value, rest) {
+  return truthy(value) ? rest() : value;
+}
+
+/** Python `a or b`, short-circuiting. */
+export function or(value, rest) {
+  return truthy(value) ? value : rest();
+}
+
+/** Python `==`: lists and dicts compare by value, not by reference. */
+export function eq(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((x, i) => eq(x, b[i]));
+  }
+  if (isDict(a)) {
+    if (!isDict(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every((key) => Object.hasOwn(b, key) && eq(a[key], b[key]));
+  }
+  return false;
+}
+
+/** Python `len()`. */
+export function len(value) {
+  if (Array.isArray(value) || typeof value === "string") return value.length;
+  if (isDict(value)) return Object.keys(value).length;
+  throw new TypeError(`object of type '${typeName(value)}' has no len()`);
+}
+
+/** Python `item in container`. */
+export function contains(container, item) {
+  if (typeof container === "string") return container.includes(item);
+  if (Array.isArray(container)) return container.some((x) => eq(x, item));
+  if (isDict(container)) return Object.hasOwn(container, item);
+  throw new TypeError(`argument of type '${typeName(container)}' is not iterable`);
+}
+
+/** Python `list(x)`: a shallow copy, iterating strings and dicts like Python. */
+export function list(value) {
+  return [...toList(value)];
+}
+
+/** Python `reversed(x)`, as a list. */
+export function reversed(value) {
+  return list(value).reverse();
+}
+
+/**
+ * Python `sorted(x)`. JavaScript's default sort compares as strings, so
+ * `[10, 9]` would stay `[10, 9]`; this orders numbers numerically.
+ */
+export function sorted(value, key = null, reverse = false) {
+  const items = list(value);
+  const keys = key ? items.map(key) : items;
+  const flip = truthy(reverse) ? -1 : 1;
+  // Sort positions, so equal keys keep their order (Python's sort is stable,
+  // with or without `reverse`).
+  const order = items.map((_, i) => i);
+  order.sort((i, j) => flip * Math.sign(compare(keys[i], keys[j])) || i - j);
+  return order.map((i) => items[i]);
+}
+
+/** The items of an iterable, without copying a list that already is one. */
+function toList(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") return [...value];
+  if (isDict(value)) return Object.keys(value);
+  throw new TypeError(`'${typeName(value)}' object is not iterable`);
+}
+
+/**
+ * Format a value for display the way Python's `str()` would.
+ * JavaScript would print `true`, `null`, and `a,b` for a list.
+ */
+export function str(value) {
+  if (value === true) return "True";
+  if (value === false) return "False";
+  if (value === null || value === undefined) return "None";
+  if (Array.isArray(value) || isDict(value)) return repr(value);
+  return String(value);
+}
+
+/** Python `repr()`, used for the contents of lists and dicts. */
+function repr(value) {
+  if (typeof value === "string") {
+    // Python's rule: single quotes, unless the text contains ' but no ",
+    // in which case double quotes avoid escaping.
+    const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+    let body = value
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/\r/g, "\\r")
+      .replace(/\t/g, "\\t");
+    if (quote === "'") body = body.replace(/'/g, "\\'");
+    return quote + body + quote;
+  }
+  if (Array.isArray(value)) return "[" + value.map(repr).join(", ") + "]";
+  if (isDict(value)) {
+    return "{" + Object.entries(value).map(([k, v]) => `${repr(k)}: ${repr(v)}`).join(", ") + "}";
+  }
+  return str(value);
+}
+
+// --- Python arithmetic, builtins and methods --------------------------------
+//
+// Each helper behaves like the Python it stands for, including its errors:
+// a failure throws an Error whose `name` is the Python exception's name.
+// JavaScript has one number type, so a whole-valued float shows as `2`, not
+// `2.0`; format it (`f"{x:.1f}"`) when the decimal point matters.
+
+function pyError(name, message) {
+  const error = new Error(message);
+  error.name = name;
+  return error;
+}
+
+/** Python ints and floats; `True` and `False` count as 1 and 0. */
+const isNum = (value) => typeof value === "number" || typeof value === "boolean";
+const isInt = (value) => typeof value === "boolean" || Number.isInteger(value);
+const typeOf = (value) =>
+  typeof value === "number" && !Number.isInteger(value) ? "float" : typeName(value);
+
+function operands(symbol, a, b) {
+  if (!isNum(a) || !isNum(b)) {
+    throw pyError(
+      "TypeError",
+      `unsupported operand type(s) for ${symbol}: '${typeOf(a)}' and '${typeOf(b)}'`,
+    );
+  }
+  return [Number(a), Number(b)];
+}
+
+/** Python `a - b`. */
+export function pySub(a, b) {
+  const [x, y] = operands("-", a, b);
+  return x - y;
+}
+
+/** Python `a * b`: numbers multiply, and a string or list repeats. */
+export function pyMul(a, b) {
+  if (isNum(a) && isNum(b)) return Number(a) * Number(b);
+  const [sequence, times] = isNum(a) ? [b, a] : [a, b];
+  if (typeof sequence === "string" || Array.isArray(sequence)) {
+    if (!isInt(times)) {
+      throw pyError("TypeError", `can't multiply sequence by non-int of type '${typeOf(times)}'`);
+    }
+    const count = Math.max(0, Number(times));
+    if (typeof sequence === "string") return sequence.repeat(count);
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(...sequence);
+    return out;
+  }
+  throw pyError(
+    "TypeError",
+    `unsupported operand type(s) for *: '${typeOf(a)}' and '${typeOf(b)}'`,
+  );
+}
+
+/** Python `a / b`: always true division, and dividing by zero raises. */
+export function pyDiv(a, b) {
+  const [x, y] = operands("/", a, b);
+  if (y === 0) throw pyError("ZeroDivisionError", "division by zero");
+  return x / y;
+}
+
+/** Python `a // b`: rounds toward negative infinity, so `-7 // 2` is `-4`. */
+export function pyFloordiv(a, b) {
+  const [x, y] = operands("//", a, b);
+  if (y === 0) {
+    const message = isInt(a) && isInt(b)
+      ? "integer division or modulo by zero"
+      : "float floor division by zero";
+    throw pyError("ZeroDivisionError", message);
+  }
+  return Math.floor(x / y);
+}
+
+/** Python `a % b`: the result takes the divisor's sign, so `-7 % 3` is `2`. */
+export function pyMod(a, b) {
+  if (typeof a === "string") {
+    throw pyError("TypeError", "`%` formatting of strings is not supported: use an f-string");
+  }
+  const [x, y] = operands("%", a, b);
+  if (y === 0) {
+    const message = isInt(a) && isInt(b) ? "integer modulo by zero" : "float modulo";
+    throw pyError("ZeroDivisionError", message);
+  }
+  let r = x % y;
+  if (r !== 0 && r < 0 !== y < 0) r += y;
+  return r;
+}
+
+/** Python `a ** b`. */
+export function pyPow(a, b) {
+  const [x, y] = operands("**", a, b);
+  if (x === 0 && y < 0) {
+    throw pyError("ZeroDivisionError", "zero to a negative power");
+  }
+  return x ** y;
+}
+
+function unary(symbol, value) {
+  if (!isNum(value)) {
+    throw pyError("TypeError", `bad operand type for unary ${symbol}: '${typeOf(value)}'`);
+  }
+  return Number(value);
+}
+
+/** Python `-x`. */
+export function pyNeg(value) {
+  return -unary("-", value);
+}
+
+/** Python `+x`. */
+export function pyPos(value) {
+  return unary("+", value);
+}
+
+function integer(value) {
+  if (!isInt(value)) {
+    throw pyError("TypeError", `'${typeOf(value)}' object cannot be interpreted as an integer`);
+  }
+  return Number(value);
+}
+
+/** Python `range()`, as a list. */
+export function pyRange(start, stop, step = 1) {
+  if (stop === undefined) [start, stop] = [0, start];
+  start = integer(start);
+  stop = integer(stop);
+  step = integer(step);
+  if (step === 0) throw pyError("ValueError", "range() arg 3 must not be zero");
+  const out = [];
+  for (let i = start; step > 0 ? i < stop : i > stop; i += step) out.push(i);
+  return out;
+}
+
+/** Python `enumerate()`, as a list of `[index, item]` pairs. */
+export function pyEnumerate(iterable, start = 0) {
+  start = integer(start);
+  return toList(iterable).map((item, i) => [start + i, item]);
+}
+
+/** Python `zip()`, as a list; it stops at the shortest input. */
+export function pyZip(...iterables) {
+  const lists = iterables.map(toList);
+  const length = Math.min(...lists.map((items) => items.length));
+  return Array.from({ length }, (_, i) => lists.map((items) => items[i]));
+}
+
+/** Python ordering for `<`: numbers, strings, and lists item by item. */
+function compare(a, b) {
+  if (isNum(a) && isNum(b)) return Number(a) - Number(b);
+  if (typeof a === "string" && typeof b === "string") return a < b ? -1 : a > b ? 1 : 0;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (!eq(a[i], b[i])) return compare(a[i], b[i]);
+    }
+    return a.length - b.length;
+  }
+  throw pyError(
+    "TypeError",
+    `'<' not supported between instances of '${typeOf(a)}' and '${typeOf(b)}'`,
+  );
+}
+
+function extreme(name, args, better) {
+  const items = args.length === 1 ? toList(args[0]) : args;
+  if (items.length === 0) throw pyError("ValueError", `${name}() arg is an empty sequence`);
+  // The first of several equal items wins, as in Python.
+  return items.reduce((best, item) => (better(compare(item, best)) ? item : best));
+}
+
+/** Python `min()`: of one iterable, or of several arguments. */
+export function pyMin(...args) {
+  return extreme("min", args, (order) => order < 0);
+}
+
+/** Python `max()`: of one iterable, or of several arguments. */
+export function pyMax(...args) {
+  return extreme("max", args, (order) => order > 0);
+}
+
+/** Python `sum()`: numbers, or lists when `start` is a list. */
+export function pySum(iterable, start = 0) {
+  if (typeof start === "string") {
+    throw pyError("TypeError", "sum() can't sum strings [use ''.join(seq) instead]");
+  }
+  return toList(iterable).reduce((total, item) => {
+    if (Array.isArray(total) && Array.isArray(item)) return [...total, ...item];
+    const [x, y] = operands("+", total, item);
+    return x + y;
+  }, start);
+}
+
+/** Python `abs()`. */
+export function pyAbs(value) {
+  if (!isNum(value)) throw pyError("TypeError", `bad operand type for abs(): '${typeOf(value)}'`);
+  return Math.abs(Number(value));
+}
+
+/**
+ * `value` with `digits` decimals, rounded the way Python does: by the exact
+ * binary value, and to the even digit on an exact tie (`0.125` → `0.12`).
+ * JavaScript's `toFixed` rounds ties up instead.
+ */
+function fixed(value, digits) {
+  if (!Number.isFinite(value)) return String(value);
+  if (Math.abs(value) >= 1e21) {
+    // `toFixed` switches to exponent form here; every such value is whole.
+    return BigInt(value).toString() + (digits > 0 ? "." + "0".repeat(digits) : "");
+  }
+  // A tie needs at most `digits + 1` decimals, so this spelling is exact.
+  const exact = value.toFixed(Math.min(100, digits + 30));
+  const point = exact.indexOf(".");
+  const rest = exact.slice(point + 1 + digits);
+  if (/^50*$/.test(rest)) {
+    const kept = exact.slice(0, point + 1 + digits).replace(/\.$/, "");
+    const last = kept[kept.length - 1];
+    if (Number(last) % 2 === 0) return kept;
+    // Round away from zero: let `toFixed` add the one.
+  }
+  return value.toFixed(digits);
+}
+
+/** Python `round()`: ties go to the even neighbour, so `round(2.5)` is `2`. */
+export function pyRound(value, digits) {
+  if (!isNum(value)) {
+    throw pyError("TypeError", `type ${typeOf(value)} doesn't define __round__ method`);
+  }
+  value = Number(value);
+  const places = digits === undefined || digits === null ? 0 : integer(digits);
+  if (!Number.isFinite(value)) {
+    if (digits === undefined || digits === null) {
+      throw pyError(
+        Number.isNaN(value) ? "ValueError" : "OverflowError",
+        Number.isNaN(value)
+          ? "cannot convert float NaN to integer"
+          : "cannot convert float infinity to integer",
+      );
+    }
+    return value;
+  }
+  if (places < 0) {
+    const unit = 10 ** -places;
+    return Number(fixed(value / unit, 0)) * unit;
+  }
+  const rounded = Number(fixed(value, places));
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+/** Python `int()`: truncates numbers and parses whole-number text. */
+export function pyInt(value = 0) {
+  if (typeof value === "boolean") return Number(value);
+  if (typeof value === "number") {
+    if (Number.isNaN(value)) throw pyError("ValueError", "cannot convert float NaN to integer");
+    if (!Number.isFinite(value)) {
+      throw pyError("OverflowError", "cannot convert float infinity to integer");
+    }
+    return Math.trunc(value) || 0;
+  }
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (/^[+-]?\d+(_\d+)*$/.test(text)) return Number(text.replace(/_/g, "")) || 0;
+    throw pyError("ValueError", `invalid literal for int() with base 10: ${repr(value)}`);
+  }
+  throw pyError(
+    "TypeError",
+    `int() argument must be a string, a bytes-like object or a real number, not '${typeOf(value)}'`,
+  );
+}
+
+/** Python `float()`. */
+export function pyFloat(value = 0) {
+  if (isNum(value)) return Number(value);
+  if (typeof value === "string") {
+    const text = value.trim().toLowerCase().replace(/^([+-]?)infinity$/, "$1inf");
+    if (/^[+-]?inf$/.test(text)) return text.startsWith("-") ? -Infinity : Infinity;
+    if (/^[+-]?nan$/.test(text)) return NaN;
+    const digits = "\\d+(_\\d+)*";
+    const number = new RegExp(
+      `^[+-]?((${digits})(\\.(${digits})?)?|\\.(${digits}))(e[+-]?${digits})?$`,
+    );
+    if (number.test(text)) return Number(text.replace(/_/g, ""));
+    throw pyError("ValueError", `could not convert string to float: ${repr(value)}`);
+  }
+  throw pyError(
+    "TypeError",
+    `float() argument must be a string or a real number, not '${typeOf(value)}'`,
+  );
+}
+
+/** Python `any()`. */
+export function pyAny(iterable) {
+  return toList(iterable).some(truthy);
+}
+
+/** Python `all()`. */
+export function pyAll(iterable) {
+  return toList(iterable).every(truthy);
+}
+
+// Methods. The receiver comes first: `text.upper()` is `pyUpper(text)`.
+
+function receiver(value, kind, method) {
+  const ok = kind === "str" ? typeof value === "string" : isDict(value);
+  if (!ok) {
+    throw pyError("AttributeError", `'${typeOf(value)}' object has no attribute '${method}'`);
+  }
+  return value;
+}
+
+function strArg(value, method) {
+  if (typeof value !== "string") {
+    throw pyError("TypeError", `${method} arg must be None or str`);
+  }
+  return value;
+}
+
+/** `str.upper()`. */
+export function pyUpper(text) {
+  return receiver(text, "str", "upper").toUpperCase();
+}
+
+/** `str.lower()`. */
+export function pyLower(text) {
+  return receiver(text, "str", "lower").toLowerCase();
+}
+
+const WHITESPACE = " \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f\x85\xa0                　";
+
+function stripChars(text, chars, method, start, end) {
+  receiver(text, "str", method);
+  const set = chars === undefined || chars === null ? WHITESPACE : strArg(chars, method);
+  let i = 0;
+  let j = text.length;
+  if (start) while (i < j && set.includes(text[i])) i++;
+  if (end) while (j > i && set.includes(text[j - 1])) j--;
+  return text.slice(i, j);
+}
+
+/** `str.strip()`. */
+export function pyStrip(text, chars) {
+  return stripChars(text, chars, "strip", true, true);
+}
+
+/** `str.lstrip()`. */
+export function pyLstrip(text, chars) {
+  return stripChars(text, chars, "lstrip", true, false);
+}
+
+/** `str.rstrip()`. */
+export function pyRstrip(text, chars) {
+  return stripChars(text, chars, "rstrip", false, true);
+}
+
+/** `str.capitalize()`: the first letter upper case, the rest lower. */
+export function pyCapitalize(text) {
+  receiver(text, "str", "capitalize");
+  return text.slice(0, 1).toUpperCase() + text.slice(1).toLowerCase();
+}
+
+/** `str.title()`: each run of letters starts upper case, as in Python. */
+export function pyTitle(text) {
+  return receiver(text, "str", "title").replace(
+    /\p{L}+/gu,
+    (word) => word[0].toUpperCase() + word.slice(1).toLowerCase(),
+  );
+}
+
+/** `str.split()`: on whitespace by default, dropping empty parts. */
+export function pySplit(text, separator = null, limit = -1) {
+  receiver(text, "str", "split");
+  limit = integer(limit);
+  if (separator === null || separator === undefined) {
+    const parts = [];
+    let rest = text.replace(/^\s+/, "");
+    while (rest !== "") {
+      if (limit >= 0 && parts.length === limit) {
+        parts.push(rest);
+        break;
+      }
+      const match = /\s+/.exec(rest);
+      if (!match) {
+        parts.push(rest);
+        break;
+      }
+      parts.push(rest.slice(0, match.index));
+      rest = rest.slice(match.index + match[0].length);
+    }
+    return parts;
+  }
+  separator = strArg(separator, "split");
+  if (separator === "") throw pyError("ValueError", "empty separator");
+  const parts = text.split(separator);
+  if (limit < 0 || parts.length <= limit + 1) return parts;
+  return [...parts.slice(0, limit), parts.slice(limit).join(separator)];
+}
+
+/** `str.join()`: every item must already be a string. */
+export function pyJoin(separator, iterable) {
+  receiver(separator, "str", "join");
+  const items = toList(iterable);
+  items.forEach((item, i) => {
+    if (typeof item !== "string") {
+      throw pyError(
+        "TypeError",
+        `sequence item ${i}: expected str instance, ${typeOf(item)} found`,
+      );
+    }
+  });
+  return items.join(separator);
+}
+
+/** `str.replace()`, optionally only the first `count` times. */
+export function pyReplace(text, old, replacement, count = -1) {
+  receiver(text, "str", "replace");
+  strArg(old, "replace");
+  strArg(replacement, "replace");
+  count = integer(count);
+  const parts = text.split(old);
+  if (old === "") {
+    // Python inserts between every character, and at both ends.
+    const chars = [...text];
+    const slots = count < 0 ? chars.length + 1 : Math.min(count, chars.length + 1);
+    let out = "";
+    for (let i = 0; i <= chars.length; i++) {
+      if (i < slots) out += replacement;
+      if (i < chars.length) out += chars[i];
+    }
+    return out;
+  }
+  if (count < 0 || parts.length - 1 <= count) return parts.join(replacement);
+  return parts.slice(0, count + 1).join(replacement) + old + parts.slice(count + 1).join(old);
+}
+
+function affixes(value, method) {
+  const list = Array.isArray(value) ? value : [value];
+  return list.map((item) => {
+    if (typeof item !== "string") {
+      throw pyError(
+        "TypeError",
+        `${method} first arg must be str or a tuple of str, not ${typeOf(item)}`,
+      );
+    }
+    return item;
+  });
+}
+
+/** `str.startswith()`, with one prefix or a list of them. */
+export function pyStartswith(text, prefix) {
+  receiver(text, "str", "startswith");
+  return affixes(prefix, "startswith").some((item) => text.startsWith(item));
+}
+
+/** `str.endswith()`, with one suffix or a list of them. */
+export function pyEndswith(text, suffix) {
+  receiver(text, "str", "endswith");
+  return affixes(suffix, "endswith").some((item) => text.endsWith(item));
+}
+
+/** `str.find()`: the position, or -1. */
+export function pyFind(text, part) {
+  receiver(text, "str", "find");
+  return text.indexOf(strArg(part, "find"));
+}
+
+/** `str.zfill()`: pads with zeros after any sign. */
+export function pyZfill(text, width) {
+  receiver(text, "str", "zfill");
+  width = integer(width);
+  if (text.length >= width) return text;
+  const sign = text[0] === "+" || text[0] === "-" ? text[0] : "";
+  return sign + "0".repeat(width - text.length) + text.slice(sign.length);
+}
+
+/** `str.isdigit()`. */
+export function pyIsdigit(text) {
+  return /^\p{Nd}+$/u.test(receiver(text, "str", "isdigit"));
+}
+
+/** `dict.get()`: the value, or `default` (None) when the key is missing. */
+export function pyGet(dict, key, fallback = null) {
+  receiver(dict, "dict", "get");
+  return Object.hasOwn(dict, key) ? dict[key] : fallback;
+}
+
+/** `dict.keys()`, as a list. */
+export function pyKeys(dict) {
+  return Object.keys(receiver(dict, "dict", "keys"));
+}
+
+/** `dict.values()`, as a list. */
+export function pyValues(dict) {
+  return Object.values(receiver(dict, "dict", "values"));
+}
+
+/** `dict.items()`, as a list of `[key, value]` pairs. */
+export function pyItems(dict) {
+  return Object.entries(receiver(dict, "dict", "items"));
+}
+
+function sequence(value, what) {
+  if (typeof value === "string" || Array.isArray(value)) return value;
+  throw pyError("TypeError", `'${typeOf(value)}' object is not ${what}`);
+}
+
+/** Python `base[i]` for a position or key known only while running. */
+export function pyAt(base, index) {
+  if (isDict(base)) {
+    if (Object.hasOwn(base, index)) return base[index];
+    throw pyError("KeyError", repr(index));
+  }
+  sequence(base, "subscriptable");
+  const kind = typeof base === "string" ? "string" : "list";
+  if (!isInt(index)) {
+    throw pyError("TypeError", `${kind} indices must be integers, not '${typeOf(index)}'`);
+  }
+  const position = Number(index) < 0 ? base.length + Number(index) : Number(index);
+  if (position < 0 || position >= base.length) {
+    throw pyError("IndexError", `${kind} index out of range`);
+  }
+  return base[position];
+}
+
+/** Python `base[start:stop:step]`, for strings and lists. */
+export function pySlice(base, start, stop, step) {
+  sequence(base, "subscriptable");
+  const length = base.length;
+  const bound = (value) => {
+    if (value === null || value === undefined) return null;
+    if (!isInt(value)) {
+      throw pyError(
+        "TypeError",
+        "slice indices must be integers or None or have an __index__ method",
+      );
+    }
+    return Number(value);
+  };
+  step = bound(step) ?? 1;
+  if (step === 0) throw pyError("ValueError", "slice step cannot be zero");
+  // CPython's `slice.indices`: clamp into range, from either end.
+  const clamp = (value, fallback) => {
+    if (value === null) return fallback;
+    if (value < 0) value += length;
+    if (step > 0) return Math.min(Math.max(value, 0), length);
+    return Math.min(Math.max(value, -1), length - 1);
+  };
+  const from = clamp(bound(start), step > 0 ? 0 : length - 1);
+  const to = clamp(bound(stop), step > 0 ? length : -1);
+  const items = typeof base === "string" ? [...base] : base;
+  if (step === 1) {
+    const part = items.slice(from, Math.max(from, to));
+    return typeof base === "string" ? part.join("") : part;
+  }
+  const out = [];
+  for (let i = from; step > 0 ? i < to : i > to; i += step) out.push(items[i]);
+  return typeof base === "string" ? out.join("") : out;
+}
+
+function group(digits) {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** Python's exponent form: `1.5e+03`, with at least two exponent digits. */
+function exponent(value, digits) {
+  const [mantissa, power] = value.toExponential(digits).split("e");
+  const sign = power[0] === "-" ? "-" : "+";
+  return `${mantissa}e${sign}${power.replace(/^[+-]/, "").padStart(2, "0")}`;
+}
+
+/** Python's general form, used for a precision with no type: `{x:.3}`. */
+function general(value, precision) {
+  if (!Number.isFinite(value)) return String(value);
+  const p = precision === 0 ? 1 : precision;
+  const power = value === 0 ? 0 : Number(value.toExponential(p - 1).split("e")[1]);
+  const text = power >= -4 && power < p ? fixed(value, p - 1 - power) : exponent(value, p - 1);
+  // Trailing zeros go, as does a bare point.
+  return text.replace(/(\.\d*?)0+(?=$|e)/, "$1").replace(/\.(?=$|e)/, "");
+}
+
+const SPEC = /^(?:(.)?([<>^=]))?([+\- ])?(0)?(\d+)?(,)?(?:\.(\d+))?([dfes%])?$/;
+
+/**
+ * An f-string replacement field with a format spec: `f"{price:,.2f}"`.
+ * Supports fill and alignment, sign, width, `,` grouping, precision, and
+ * the types `d`, `f`, `e`, `%` and `s`. `!r` formats the `repr()` instead.
+ */
+export function pyFormat(value, spec, useRepr) {
+  if (useRepr) value = repr(value);
+  if (spec === "") return str(value);
+  const match = SPEC.exec(spec);
+  if (!match) throw pyError("ValueError", `Invalid format specifier '${spec}'`);
+  let [, fill, align, sign, zero, width, comma, precision, type] = match;
+  if (zero && !align) [fill, align] = ["0", "="];
+  fill ??= " ";
+  width = width === undefined ? 0 : Number(width);
+  precision = precision === undefined ? undefined : Number(precision);
+
+  let body;
+  let prefix = "";
+  if (typeof value === "string") {
+    if (type && type !== "s") {
+      throw pyError("ValueError", `Unknown format code '${type}' for object of type 'str'`);
+    }
+    if (sign) throw pyError("ValueError", "Sign not allowed in string format specifier");
+    if (comma) throw pyError("ValueError", "Cannot specify ',' with 's'.");
+    if (align === "=") {
+      throw pyError("ValueError", "'=' alignment not allowed in string format specifier");
+    }
+    body = precision === undefined ? value : [...value].slice(0, precision).join("");
+    align ??= "<";
+  } else if (isNum(value)) {
+    const number = Number(value);
+    if (type === "s") {
+      throw pyError("ValueError", `Unknown format code 's' for object of type '${typeOf(value)}'`);
+    }
+    if (type === "d") {
+      if (!isInt(value)) {
+        throw pyError("ValueError", `Unknown format code 'd' for object of type '${typeOf(value)}'`);
+      }
+      if (precision !== undefined) {
+        throw pyError("ValueError", "Precision not allowed in integer format specifier");
+      }
+    }
+    const negative = number < 0 || Object.is(number, -0);
+    const magnitude = Math.abs(number);
+    let digits;
+    if (type === "f") digits = fixed(magnitude, precision ?? 6);
+    else if (type === "%") digits = fixed(magnitude * 100, precision ?? 6) + "%";
+    else if (type === "e") digits = exponent(magnitude, precision ?? 6);
+    else if (type === "d" || (precision === undefined && isInt(value))) {
+      digits = String(magnitude);
+    } else if (precision !== undefined) digits = general(magnitude, precision);
+    else digits = str(magnitude);
+    if (!Number.isFinite(magnitude)) digits = Number.isNaN(magnitude) ? "nan" : "inf";
+    if (comma) {
+      const [whole, ...rest] = digits.split(/(?=[.e%])/);
+      digits = group(whole) + rest.join("");
+    }
+    prefix = negative && !Number.isNaN(number) ? "-" : sign === "+" ? "+" : sign === " " ? " " : "";
+    body = digits;
+    align ??= ">";
+  } else {
+    throw pyError("TypeError", `unsupported format string passed to ${typeOf(value)}.__format__`);
+  }
+
+  const padding = Math.max(0, width - prefix.length - [...body].length);
+  if (align === "=") return prefix + fill.repeat(padding) + body;
+  const text = prefix + body;
+  if (align === "<") return text + fill.repeat(padding);
+  if (align === ">") return fill.repeat(padding) + text;
+  const left = Math.floor(padding / 2);
+  return fill.repeat(left) + text + fill.repeat(padding - left);
+}
+
+/** Build `fn` inside a fresh scope. Returns its result and a disposer. */
+function scope(fn) {
+  const cleanups = [];
+  const previous = OWNER;
+  OWNER = cleanups;
+  try {
+    return [fn(), () => {
+      for (const cleanup of cleanups.splice(0)) cleanup();
+    }];
+  } finally {
+    OWNER = previous;
+  }
+}
+
+function run(node) {
+  if (node.disposed) return; // Queued before disposal; must not resurrect.
+  unsubscribe(node); // Drop stale edges so branches resubscribe correctly.
+  const previous = CURRENT;
+  CURRENT = node;
+  try {
+    node.fn();
+  } catch (error) {
+    // One failing effect must not abort the rest of the flush. Report it the
+    // way an uncaught error would be, and carry on.
+    (globalThis.reportError ?? console.error)(error);
+  } finally {
+    CURRENT = previous;
+  }
+}
+
+function unsubscribe(node) {
+  for (const subscribers of node.sources) subscribers.delete(node);
+  node.sources.clear();
+}
+
+function dispose(node) {
+  node.disposed = true;
+  unsubscribe(node);
+  PENDING.delete(node);
+  PENDING_COMPUTED.delete(node);
+}
+
+/** Coalesce updates so a burst of sets costs one flush. */
+function schedule(node) {
+  (node.derived ? PENDING_COMPUTED : PENDING).add(node);
+  if (flushing) return;
+  flushing = true;
+  queueMicrotask(flush);
+}
+
+/**
+ * Run everything queued, computed values first. A computed value that
+ * changes queues what reads it, which runs in this same flush, so a text
+ * that shows both `items` and `total` is written once, with both new.
+ */
+function flush() {
+  while (PENDING_COMPUTED.size || PENDING.size) {
+    const queue = PENDING_COMPUTED.size ? PENDING_COMPUTED : PENDING;
+    const node = queue.values().next().value;
+    queue.delete(node);
+    run(node);
+  }
+  flushing = false;
+}
