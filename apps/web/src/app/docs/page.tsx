@@ -5,6 +5,7 @@ import { CodeBlock } from "@/components/docs/CodeBlock";
 import { DocsMobileToc, DocsSidebar } from "@/components/docs/DocsToc";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, DocSection, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { SetupTabs } from "@/components/docs/SetupTabs";
 import { ErrorTerminal, type CapturedError } from "@/components/sections/ErrorTerminal";
 import { Footer } from "@/components/site/Footer";
 import { attributes, elements } from "@/lib/compiler";
@@ -258,14 +259,14 @@ def Counter():
                 <Table
                   head={["You need", "For"]}
                   rows={[
-                    [<>Python <C key="p">3.10+</C> and pip</>, <>Installing it. The compiler comes inside the wheel: no Rust, no Node</>],
+                    [<>Python <C key="p">3.10+</C> and pip, or uv</>, <>Installing it (uv can download Python for you). The compiler comes inside the wheel: no Rust, no Node</>],
                     ["A modern browser", "Running it. The output is an ES module."],
                     ["An internet connection, sometimes", <>The first <C key="b">spidder build</C> downloads Tailwind once (about 100 MB); the dev server loads Tailwind from a CDN</>],
                     ["Any static host", <>Serving the built <C key="d">dist/</C> folder</>],
                   ]}
                 />
                 <Callout kind="note" title="Installing">
-                  <C>pip install spidder</C> installs version {site.version} from PyPI, with ready-built wheels for Linux (x86-64
+                  <C>pip install spidder</C> (or <C>uv pip install spidder</C>) installs version {site.version} from PyPI, with ready-built wheels for Linux (x86-64
                   and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
                   <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
                 </Callout>
@@ -274,15 +275,21 @@ def Counter():
               {/* ---------------- Getting started ---------------- */}
 
               <DocSection id="quick-start" eyebrow="Getting started" title="Quick start">
-                <P>Install it, make a project, and run it. Three commands, about a minute:</P>
-                <CodeBlock
-                  lang="bash"
-                  title="Terminal"
-                  code={`pip install spidder      # the compiler is inside the wheel
-spidder new my-app       # make a project folder
+                <P>
+                  Set up, make a project, and run it: about a minute. Open a terminal in the folder where you keep your
+                  projects.
+                </P>
+                <SetupTabs
+                  thenTitle="Make a project and run it"
+                  then={`spidder new my-app             # makes the folder my-app
 cd my-app
-spidder dev              # http://127.0.0.1:8000/, reloads on save`}
+spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                 />
+                <P>
+                  With uv you can also skip activating, inside a project: <C>uv run spidder dev</C> makes a{" "}
+                  <C>.venv</C> in the project and installs spidder into it, because the <C>pyproject.toml</C> that{" "}
+                  <C>spidder new</C> writes lists spidder as a dependency.
+                </P>
                 <P>
                   Open <C>app.py</C>, change some text, save, and the browser reloads with it. A compile error replaces
                   the page with the compiler&apos;s report, pointing at your Python line, until you fix it.
@@ -339,8 +346,13 @@ spidder dev              # http://127.0.0.1:8000/, reloads on save`}
 │   └── greeting.py     a component app.py imports
 ├── public/             images and other files, copied into the build as they are
 ├── pyproject.toml      the project's settings, under [tool.spidder]
-└── .gitignore          ignores dist/`}
+└── .gitignore          keeps dist/ and __pycache__/ out of git`}
                 />
+                <P>
+                  If you made a virtual environment inside the project (<C>uv run</C> does), add a line{" "}
+                  <C>.venv/</C> to <C>.gitignore</C> so git leaves it out too. The next release of spidder writes that
+                  line for you.
+                </P>
                 <P>
                   The starter app already uses the <A href="#library">component library</A> and imports a component
                   from another file, so it shows both from the start.
@@ -1619,6 +1631,12 @@ spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
 spidder --version`}
                 />
+                <P>
+                  <C>spidder --help</C> prints this list. In the next release, <C>-h</C> or <C>--help</C> after any
+                  command prints it too. In {site.version}, use <C>spidder --help</C> on its own:{" "}
+                  <C>spidder new --help</C> there makes a project in a folder named <C>--help</C> (remove it with{" "}
+                  <C>rm -r ./--help</C>).
+                </P>
                 <P>
                   <C>spidderc</C> is the same program under its older name, so every command works with either. Where{" "}
                   <C>[app.py]</C> is optional, spidder reads <C>entry</C> from the project&apos;s{" "}

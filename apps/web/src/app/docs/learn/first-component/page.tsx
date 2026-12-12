@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { SetupTabs } from "@/components/docs/SetupTabs";
 import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/ChapterLayout";
 import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
@@ -32,17 +33,17 @@ export default async function Page() {
         <Table
           head={["You need", "Why"]}
           rows={[
-            [<>Python <C key="p">3.10</C> or newer, with pip</>, "To install spidder. The compiler comes inside the package, so there is nothing else to build."],
+            [<>Python <C key="p">3.10</C> or newer with pip, or uv</>, "To install spidder. The compiler comes inside the package, so there is nothing else to build. uv can download Python for you."],
             ["A browser", "To see what you build. Any recent one works."],
           ]}
         />
-        <P>Install it, ideally inside a virtual environment, and check that it runs:</P>
-        <CodeBlock
-          lang="bash"
-          title="Terminal"
-          code={`python3 -m venv .venv && source .venv/bin/activate   # optional, but tidy
-pip install spidder
-spidder --version
+        <P>
+          Make a folder for this course, such as <C>spidder-course</C>, and open a terminal in it. You&apos;ll install
+          spidder there and check that it runs.
+        </P>
+        <SetupTabs
+          thenTitle="Check that it works"
+          then={`spidder --version
 # spidder 0.4.0 (Tailwind 4.3.5)`}
         />
         <P>
