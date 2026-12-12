@@ -85,8 +85,8 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   },
   {
     phase: "Next",
-    title: "Custom table cells",
-    body: "A badge or a button in a Table row. Then a way to encode a value for a URL, so a link to /search?q=… can carry any text.",
+    title: "Error pages, then custom table cells",
+    body: "For 0.7.0. A page that raises an error is replaced by the Router's error page, and spidder dev shows the error on the page: this part is on main, not on PyPI yet. Then a badge or a button in a Table row, and a way to encode a value for a URL, so a link to /search?q=… can carry any text.",
     status: "next",
   },
   {

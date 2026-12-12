@@ -1,6 +1,8 @@
 const __rt=(()=>{
 let CURRENT=null;
 let OWNER=null;
+let CATCHER=null;
+const REPORTED=new WeakSet();
 const PENDING=new Set();
 const PENDING_COMPUTED=new Set();
 let flushing=false;
@@ -23,7 +25,7 @@ for(const sub of subscribers)schedule(sub);
 };
 }
 function effect(fn){
-const node={fn,sources:new Set(),disposed:false};
+const node={fn,sources:new Set(),disposed:false,catcher:CATCHER};
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
 return()=>dispose(node);
@@ -32,9 +34,19 @@ function computed(fn){
 const value=signal(undefined);
 let last;
 let first=true;
+let failure=null;
 const node={
 fn(){
-const next=fn();
+let next;
+try{
+next=fn();
+}catch(error){
+failure=error;
+first=true;
+value.set({});
+throw error;
+}
+failure=null;
 if(first||!eq(last,next))value.set(next);
 first=false;
 last=next;
@@ -42,10 +54,17 @@ last=next;
 sources:new Set(),
 disposed:false,
 derived:true,
+catcher:CATCHER,
 };
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
-return{get:value.get};
+return{
+get(){
+const current=value.get();
+if(failure)throw failure;
+return current;
+},
+};
 }
 function untrack(fn){
 const previous=CURRENT;
@@ -173,7 +192,8 @@ return{get:QUERY.get};
 }
 function appPath(){
 const folder=appBase();
-const pathname=location.pathname;
+let pathname=location.pathname;
+if(pathname.endsWith("/index.html"))pathname=pathname.slice(0,-"index.html".length);
 if(!folder)return pathname;
 if(pathname===folder)return"/";
 return pathname.startsWith(folder+"/")?pathname.slice(folder.length):null;
@@ -207,6 +227,8 @@ ENTRY=history.state?.spidder;
 if(!ENTRY){
 ENTRY=newEntry();
 history.replaceState({...history.state,spidder:ENTRY},"");
+}else if(SCROLLS.has(ENTRY)){
+restoreScroll(location.hash);
 }
 addEventListener("pagehide",()=>{
 leaveEntry();
@@ -274,7 +296,7 @@ history.pushState({spidder:ENTRY},"",next);
 readLocation();
 restoreScroll(target.hash,false);
 }
-function router(routes,notFound){
+function router(routes,notFound,failed=null){
 const table=routes.map(([pattern,build])=>[
 pattern.split("/").filter(Boolean).map((part)=>(part.startsWith("<")?{param:part.slice(1,-1)}:part)),
 build,
@@ -284,6 +306,7 @@ const fragment=document.createDocumentFragment();
 fragment.appendChild(anchor);
 let shown;
 let params={};
+const outer=CATCHER;
 let nodes=[];
 let disposePage=null;
 const clear=()=>{
@@ -298,27 +321,62 @@ clear();
 anchor.remove();
 });
 }
+const show=(build,values,catcher)=>{
+params={};
+for(const name in values)params[name]=signal(values[name]);
+const previous=CATCHER;
+CATCHER=catcher;
+let built;
+try{
+built=scope(()=>build((name)=>params[name].get()));
+}finally{
+CATCHER=previous;
+}
+const[node,dispose]=built;
+nodes=node.nodeType===11?[...node.childNodes]:[node];
+disposePage=dispose;
+anchor.parentNode.insertBefore(node,anchor);
+};
+let page=0;
+const fail=(error)=>{
+const which=page;
+queueMicrotask(()=>{
+if(which!==page||shown===-2)return;
+page++;
+shown=-2;
+untrack(()=>{
+clear();
+if(failed)show(failed,{message:errorMessage(error)},outer);
+});
+});
+};
 effect(()=>{
 const current=urlSignals().get();
 const[index,values]=current===null?[-1,{}]:matchRoute(table,current);
 if(index===shown){
+page++;
 for(const name in values)params[name].set(values[name]);
 return;
 }
 shown=index;
+page++;
 untrack(()=>{
 clear();
 const build=index===-1?notFound:table[index][1];
 if(!build)return;
-params={};
-for(const name in values)params[name]=signal(values[name]);
-const[node,dispose]=scope(()=>build((name)=>params[name].get()));
-nodes=node.nodeType===11?[...node.childNodes]:[node];
-disposePage=dispose;
-anchor.parentNode.insertBefore(node,anchor);
+try{
+show(build,values,fail);
+}catch(error){
+report(error);
+fail(error);
+}
 });
 });
 return fragment;
+}
+function errorMessage(error){
+if(error instanceof Error)return error.message?`${error.name}: ${error.message}`:error.name;
+return String(error);
 }
 function matchRoute(table,path){
 let parts;
@@ -379,23 +437,6 @@ return;
 const next=value===true?"":str(value);
 if(el.getAttribute(name)!==next)el.setAttribute(name,next);
 }
-function every(seconds,fn){
-let id=null;
-const alive=lifetime(()=>clearInterval(id));
-queueMicrotask(()=>{
-if(alive())id=setInterval(()=>untrack(fn),untrack(seconds)*1000);
-});
-}
-function lifetime(stop){
-let alive=true;
-if(OWNER){
-OWNER.push(()=>{
-alive=false;
-if(stop)stop();
-});
-}
-return()=>alive;
-}
 function value(event){
 if(event.type==="keydown"||event.type==="keyup")return event.key;
 const el=event.target;
@@ -440,9 +481,6 @@ if(Array.isArray(value)||typeof value==="string")return value.length>0;
 if(isDict(value))return Object.keys(value).length>0;
 return Boolean(value);
 }
-function or(value,rest){
-return truthy(value)?value:rest();
-}
 function eq(a,b){
 if(a===b)return true;
 if(Array.isArray(a)){
@@ -466,9 +504,6 @@ if(typeof container==="string")return container.includes(item);
 if(Array.isArray(container))return container.some((x)=>eq(x,item));
 if(isDict(container))return Object.hasOwn(container,item);
 throw new TypeError(`argument of type '${typeName(container)}' is not iterable`);
-}
-function list(value){
-return[...toList(value)];
 }
 function toList(value){
 if(Array.isArray(value))return value;
@@ -515,8 +550,8 @@ throw pyError("AttributeError",`'${typeOf(value)}' object has no attribute '${me
 return value;
 }
 function affixes(value,method){
-const list=Array.isArray(value)?value:[value];
-return list.map((item)=>{
+const wanted=Array.isArray(value)?value:[value];
+return wanted.map((item)=>{
 if(typeof item!=="string"){
 throw pyError(
 "TypeError",
@@ -538,10 +573,14 @@ function scope(fn){
 const cleanups=[];
 const previous=OWNER;
 OWNER=cleanups;
-try{
-return[fn(),()=>{
+const dispose=()=>{
 for(const cleanup of cleanups.splice(0))cleanup();
-}];
+};
+try{
+return[fn(),dispose];
+}catch(error){
+dispose();
+throw error;
 }finally{
 OWNER=previous;
 }
@@ -554,10 +593,17 @@ CURRENT=node;
 try{
 node.fn();
 }catch(error){
-(globalThis.reportError??console.error)(error);
+report(error);
+node.catcher?.(error);
 }finally{
 CURRENT=previous;
 }
+}
+function report(error){
+const object=typeof error==="object"&&error!==null;
+if(object&&REPORTED.has(error))return;
+if(object)REPORTED.add(error);
+(globalThis.reportError??console.error)(error);
 }
 function unsubscribe(node){
 for(const subscribers of node.sources)subscribers.delete(node);
@@ -823,16 +869,17 @@ return __el1;
 }
 return{PEOPLE,find,Home,People,Person,NewPerson,Search,NotFound,NavLink,App};
 })();
-export const PEOPLE=__m_pages.PEOPLE;
-export const find=__m_pages.find;
-export const Home=__m_pages.Home;
-export const People=__m_pages.People;
-export const Person=__m_pages.Person;
-export const NewPerson=__m_pages.NewPerson;
-export const Search=__m_pages.Search;
-export const NotFound=__m_pages.NotFound;
-export const NavLink=__m_pages.NavLink;
-export const App=__m_pages.App;
-export const mount=__rt.mount;
-export const signal=__rt.signal;
-export const effect=__rt.effect;
+const __x_PEOPLE=__m_pages.PEOPLE;
+const __x_find=__m_pages.find;
+const __x_Home=__m_pages.Home;
+const __x_People=__m_pages.People;
+const __x_Person=__m_pages.Person;
+const __x_NewPerson=__m_pages.NewPerson;
+const __x_Search=__m_pages.Search;
+const __x_NotFound=__m_pages.NotFound;
+const __x_NavLink=__m_pages.NavLink;
+const __x_App=__m_pages.App;
+const __x_mount=__rt.mount;
+const __x_signal=__rt.signal;
+const __x_effect=__rt.effect;
+export{__x_PEOPLE as PEOPLE,__x_find as find,__x_Home as Home,__x_People as People,__x_Person as Person,__x_NewPerson as NewPerson,__x_Search as Search,__x_NotFound as NotFound,__x_NavLink as NavLink,__x_App as App,__x_mount as mount,__x_signal as signal,__x_effect as effect};

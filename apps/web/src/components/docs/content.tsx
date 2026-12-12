@@ -1481,6 +1481,44 @@ def Person(id: str):
                   the same shape, such as <C>/people/&lt;id&gt;</C> and <C>/people/&lt;name&gt;</C>. Each mistake is
                   reported at its line, before anything runs.
                 </P>
+                <H3 id="errors">When a page raises an error</H3>
+                <Callout kind="note" title="Coming in 0.7.0">
+                  This part is on the compiler&apos;s main line, not on PyPI yet. In 0.6.1, an error in a page goes to the
+                  browser&apos;s console, and the page can be left showing an old or wrong value, such as{" "}
+                  <C>Number NaN</C>.
+                </Callout>
+                <P>
+                  A page can fail while it runs: <C>int(id)</C> at <C>/people/abc</C> raises <C>ValueError</C>, as in
+                  Python. The router takes that page away and shows the <C>error=</C> page in its place, given the error
+                  as <C>message</C>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Oops(message: str):
+    return p(f"Something went wrong: {message}")
+
+
+Router({"/people/<id>": Person}, not_found=NotFound, error=Oops)`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    [<C key="a">message</C>, <>The error&apos;s type and text: <C key="b">ValueError: invalid literal for int() with base 10: &apos;abc&apos;</C>. The compiler checks that the error page needs nothing else.</>],
+                    ["Built or later", <>The page is replaced whether it fails while it is built, or later, when a param or a state it reads changes.</>],
+                    ["Recovering", <>The next change of path builds its page afresh. Going back to the address that failed fails again.</>],
+                    [<>Without <C key="a">error=</C></>, <>Nothing is shown in the page&apos;s place, never a page left half-updated.</>],
+                    ["Event handlers", <>An error in an <C key="a">on_click</C> or another handler isn&apos;t the page&apos;s: the page stays, and the error is reported.</>],
+                    ["Timers and fetches", <>Errors in <C key="a">every</C>, <C key="b">after</C> and <C key="c">then=</C> callbacks are not treated as the page&apos;s.</>],
+                  ]}
+                />
+                <P>
+                  Outside a router too, a computed value whose calculation raises raises again wherever it is read, as in
+                  Python. What shows it keeps its last good text, or stays empty, and never shows a stand-in such as{" "}
+                  <C>NaN</C>; it recovers once the calculation succeeds. Each error is reported once, in the browser&apos;s
+                  console, and <C>spidder dev</C> also shows it in a panel on the page, with the component and the file it
+                  came from.
+                </P>
                 <H3>The URL as live values</H3>
                 <P>
                   <C>path, query = location()</C> gives any component the path within the app and the query string, as a
@@ -1910,7 +1948,10 @@ spidder --version`}
                   last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
                   the tab. An app with a <C>Router</C> is served at every path. A compile error
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
-                  state is not kept across saves.
+                  state is not kept across saves. Coming in 0.7.0, on main and not on PyPI yet: an error the app raises
+                  while it runs is shown in a panel on the page, such as &quot;ValueError: invalid literal for int() with
+                  base 10: &apos;abc&apos; in Num, app.py&quot;. It names the component and file, not the line yet. See{" "}
+                  <A href="/docs/pages#errors">Pages</A>.
                 </P>
                 <P>
                   <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
@@ -2092,6 +2133,7 @@ spidder --version`}
                     ["Query string", "The part of a URL after ?, such as ?q=ada. location() gives it as a dict."],
                     ["Base", "The folder an app is served from, such as /myapp/. The app's own paths are written without it."],
                     ["Rewrite", "A host's rule to send its index.html for a path that has no file of its own."],
+                    ["Error page", "The page a Router shows, given the error as message, in place of a page that raised. Set with error=; coming in 0.7.0."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

@@ -1,6 +1,8 @@
 const __rt=(()=>{
 let CURRENT=null;
 let OWNER=null;
+let CATCHER=null;
+const REPORTED=new WeakSet();
 const PENDING=new Set();
 const PENDING_COMPUTED=new Set();
 let flushing=false;
@@ -23,7 +25,7 @@ for(const sub of subscribers)schedule(sub);
 };
 }
 function effect(fn){
-const node={fn,sources:new Set(),disposed:false};
+const node={fn,sources:new Set(),disposed:false,catcher:CATCHER};
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
 return()=>dispose(node);
@@ -70,7 +72,8 @@ return PATH;
 }
 function appPath(){
 const folder=appBase();
-const pathname=location.pathname;
+let pathname=location.pathname;
+if(pathname.endsWith("/index.html"))pathname=pathname.slice(0,-"index.html".length);
 if(!folder)return pathname;
 if(pathname===folder)return"/";
 return pathname.startsWith(folder+"/")?pathname.slice(folder.length):null;
@@ -104,6 +107,8 @@ ENTRY=history.state?.spidder;
 if(!ENTRY){
 ENTRY=newEntry();
 history.replaceState({...history.state,spidder:ENTRY},"");
+}else if(SCROLLS.has(ENTRY)){
+restoreScroll(location.hash);
 }
 addEventListener("pagehide",()=>{
 leaveEntry();
@@ -163,7 +168,7 @@ history.pushState({spidder:ENTRY},"",next);
 readLocation();
 restoreScroll(target.hash,false);
 }
-function router(routes,notFound){
+function router(routes,notFound,failed=null){
 const table=routes.map(([pattern,build])=>[
 pattern.split("/").filter(Boolean).map((part)=>(part.startsWith("<")?{param:part.slice(1,-1)}:part)),
 build,
@@ -173,6 +178,7 @@ const fragment=document.createDocumentFragment();
 fragment.appendChild(anchor);
 let shown;
 let params={};
+const outer=CATCHER;
 let nodes=[];
 let disposePage=null;
 const clear=()=>{
@@ -187,27 +193,62 @@ clear();
 anchor.remove();
 });
 }
+const show=(build,values,catcher)=>{
+params={};
+for(const name in values)params[name]=signal(values[name]);
+const previous=CATCHER;
+CATCHER=catcher;
+let built;
+try{
+built=scope(()=>build((name)=>params[name].get()));
+}finally{
+CATCHER=previous;
+}
+const[node,dispose]=built;
+nodes=node.nodeType===11?[...node.childNodes]:[node];
+disposePage=dispose;
+anchor.parentNode.insertBefore(node,anchor);
+};
+let page=0;
+const fail=(error)=>{
+const which=page;
+queueMicrotask(()=>{
+if(which!==page||shown===-2)return;
+page++;
+shown=-2;
+untrack(()=>{
+clear();
+if(failed)show(failed,{message:errorMessage(error)},outer);
+});
+});
+};
 effect(()=>{
 const current=urlSignals().get();
 const[index,values]=current===null?[-1,{}]:matchRoute(table,current);
 if(index===shown){
+page++;
 for(const name in values)params[name].set(values[name]);
 return;
 }
 shown=index;
+page++;
 untrack(()=>{
 clear();
 const build=index===-1?notFound:table[index][1];
 if(!build)return;
-params={};
-for(const name in values)params[name]=signal(values[name]);
-const[node,dispose]=scope(()=>build((name)=>params[name].get()));
-nodes=node.nodeType===11?[...node.childNodes]:[node];
-disposePage=dispose;
-anchor.parentNode.insertBefore(node,anchor);
+try{
+show(build,values,fail);
+}catch(error){
+report(error);
+fail(error);
+}
 });
 });
 return fragment;
+}
+function errorMessage(error){
+if(error instanceof Error)return error.message?`${error.name}: ${error.message}`:error.name;
+return String(error);
 }
 function matchRoute(table,path){
 let parts;
@@ -250,23 +291,6 @@ dispose();
 for(const child of nodes)child.remove();
 };
 }
-function every(seconds,fn){
-let id=null;
-const alive=lifetime(()=>clearInterval(id));
-queueMicrotask(()=>{
-if(alive())id=setInterval(()=>untrack(fn),untrack(seconds)*1000);
-});
-}
-function lifetime(stop){
-let alive=true;
-if(OWNER){
-OWNER.push(()=>{
-alive=false;
-if(stop)stop();
-});
-}
-return()=>alive;
-}
 function value(event){
 if(event.type==="keydown"||event.type==="keyup")return event.key;
 const el=event.target;
@@ -296,21 +320,6 @@ return keys.length===Object.keys(b).length&&
 keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
 }
 return false;
-}
-function contains(container,item){
-if(typeof container==="string")return container.includes(item);
-if(Array.isArray(container))return container.some((x)=>eq(x,item));
-if(isDict(container))return Object.hasOwn(container,item);
-throw new TypeError(`argument of type '${typeName(container)}' is not iterable`);
-}
-function list(value){
-return[...toList(value)];
-}
-function toList(value){
-if(Array.isArray(value))return value;
-if(typeof value==="string")return[...value];
-if(isDict(value))return Object.keys(value);
-throw new TypeError(`'${typeName(value)}' object is not iterable`);
 }
 function str(value){
 if(value===true)return"True";
@@ -345,12 +354,6 @@ const isNum=(value)=>typeof value==="number"||typeof value==="boolean";
 const isInt=(value)=>typeof value==="boolean"||Number.isInteger(value);
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
-function integer(value){
-if(!isInt(value)){
-throw pyError("TypeError",`'${typeOf(value)}' object cannot be interpreted as an integer`);
-}
-return Number(value);
-}
 function fixed(value,digits){
 if(!Number.isFinite(value))return String(value);
 if(Math.abs(value)>=1e21){
@@ -451,10 +454,14 @@ function scope(fn){
 const cleanups=[];
 const previous=OWNER;
 OWNER=cleanups;
-try{
-return[fn(),()=>{
+const dispose=()=>{
 for(const cleanup of cleanups.splice(0))cleanup();
-}];
+};
+try{
+return[fn(),dispose];
+}catch(error){
+dispose();
+throw error;
 }finally{
 OWNER=previous;
 }
@@ -467,10 +474,17 @@ CURRENT=node;
 try{
 node.fn();
 }catch(error){
-(globalThis.reportError??console.error)(error);
+report(error);
+node.catcher?.(error);
 }finally{
 CURRENT=previous;
 }
+}
+function report(error){
+const object=typeof error==="object"&&error!==null;
+if(object&&REPORTED.has(error))return;
+if(object)REPORTED.add(error);
+(globalThis.reportError??console.error)(error);
 }
 function unsubscribe(node){
 for(const subscribers of node.sources)subscribers.delete(node);
@@ -584,10 +598,11 @@ return __el1;
 }
 return{Home,Hello,NotFound,App};
 })();
-export const Home=__m_pages_hello.Home;
-export const Hello=__m_pages_hello.Hello;
-export const NotFound=__m_pages_hello.NotFound;
-export const App=__m_pages_hello.App;
-export const mount=__rt.mount;
-export const signal=__rt.signal;
-export const effect=__rt.effect;
+const __x_Home=__m_pages_hello.Home;
+const __x_Hello=__m_pages_hello.Hello;
+const __x_NotFound=__m_pages_hello.NotFound;
+const __x_App=__m_pages_hello.App;
+const __x_mount=__rt.mount;
+const __x_signal=__rt.signal;
+const __x_effect=__rt.effect;
+export{__x_Home as Home,__x_Hello as Hello,__x_NotFound as NotFound,__x_App as App,__x_mount as mount,__x_signal as signal,__x_effect as effect};
