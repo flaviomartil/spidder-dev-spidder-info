@@ -47,6 +47,11 @@ them into `apps/web/spidder/examples/` and compiles them, so edit them in the co
 here. `team.py` fetches `/team.json` and `/team/<id>.json`, so those are copied to `apps/web/public/`.
 Which examples appear, and the notes beside them, are in `apps/web/src/lib/examples.ts`.
 
+The docs, the examples and the changelog are read a page at a time, with Previous and Next, as the
+tutorial is. The docs' sections, in order, are in `apps/web/src/lib/docs.ts` and their text in
+`apps/web/src/components/docs/content.tsx`; each one is its own page, `/docs/<id>`, and the first is
+`/docs`. Old links to the single pages (`/docs#state`, `/examples#team`) still land on the right page.
+
 The changelog page (`/changelog`) shows the compiler repo's `CHANGELOG.md`, which `pnpm demos`
 copies to `apps/web/spidder/CHANGELOG.md`. Write releases there, not here. The build fails if the
 newest release in it is not `site.version` in `apps/web/src/lib/site.ts`, so a release that reaches

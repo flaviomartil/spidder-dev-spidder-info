@@ -1,0 +1,1971 @@
+// The docs' sections, one per page. Split out of the old single docs page; the bodies are as they were.
+import type { ReactNode } from "react";
+import type { DocsSectionId } from "@/lib/docs";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { CodeBlock } from "@/components/docs/CodeBlock";
+import { LiveExample } from "@/components/docs/LiveExample";
+import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { SetupTabs } from "@/components/docs/SetupTabs";
+import { ErrorTerminal, type CapturedError } from "@/components/sections/ErrorTerminal";
+import { attributes, elements } from "@/lib/compiler";
+import { readDemo } from "@/lib/demos";
+import { lineOf } from "@/lib/highlight";
+import { site } from "@/lib/site";
+
+
+const errorCases = [
+  { id: "typo", label: "A typo", file: "typo.py" },
+  { id: "mutation", label: "Mutating state", file: "mutation.py" },
+  { id: "statement_if", label: "An if statement", file: "statement_if.py" },
+  { id: "unknown_prop", label: "An unknown prop", file: "unknown_prop.py" },
+  { id: "prop_type", label: "A prop of the wrong type", file: "prop_type.py" },
+  { id: "callback_arity", label: "A callback's arguments", file: "callback_arity.py" },
+  { id: "click_value", label: "A click with a value", file: "click_value.py" },
+  { id: "computed_prop", label: "Reusing a prop's name", file: "computed_prop.py" },
+  { id: "helper_args", label: "A helper's arguments", file: "helper_args.py" },
+  { id: "imports/typo", label: "A misspelled import", file: "app.py" },
+  { id: "imports/circular", label: "A circular import", file: "app.py" },
+];
+
+
+const features = [
+  ["Just Python", "Conditionals are `x if cond else y`, lists are comprehensions. No new syntax and no JSX."],
+  ["Surgical updates", "Each value is wired to the nodes it feeds at build time. A change writes only those nodes."],
+  ["No virtual DOM", "Your component body runs once. Nothing re-renders, so nothing needs diffing."],
+  ["Errors at build time", "Unsupported code is rejected with a file, line, column and a suggested fix."],
+  ["Python semantics", "`[]` is falsy, `==` compares lists by value, `sorted()` sorts numbers as numbers."],
+  ["Keyed lists", "Rows keep their identity across changes, and the runtime moves the fewest nodes it can."],
+  ["Readable output", "The generated JavaScript is plain code you can read and step through in DevTools."],
+  ["Bring your own CSS", "`className` takes any classes, fixed or computed. The examples use Tailwind CSS."],
+  ["Components and props", "A component is a function and its props are its parameters, with defaults and type hints."],
+  ["Checked calls", "A prop the component doesn't have, or a value of the wrong type, is a compile error at the call."],
+  ["Components across files", "`from ui import Button` is a plain Python import. Calls are checked against the other file's real signatures."],
+  ["Small release builds", "`--release` ships one minified file with only the runtime your app uses."],
+  ["Forms", "A handler receives what was typed, ticked, picked or pressed. Submitting never reloads the page."],
+  ["A component library", "`spidder.ui`: thirteen accessible components, written in spidder, checked like your own."],
+  ["Timers that clean up", "`every` and `after` belong to their component and stop when it leaves. There is no cleanup to forget."],
+  ["Loading data", "`fetch(url)` gives data, loading and error, and fetches again when state its URL reads changes. No dependency list."],
+  ["Sending data", "`post`, `put`, `patch` and `delete` give a function that sends, with no double submits, and `then=reload` to refresh."],
+  ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
+  ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
+];
+
+/** The text of one exported function in a compiled module. */
+function exportedFunction(code: string, name: string): string {
+  const start = code.indexOf(`export function ${name}(`);
+  if (start === -1) throw new Error(`exportedFunction: ${name} not found`);
+  const end = code.indexOf("\n}\n", start);
+  return code.slice(start, end + 2);
+}
+
+/** Render `code` spans in a short string. */
+function Inline({ text }: { text: string }) {
+  return <>{text.split(/(`[^`]+`)/).map((part, i) => (part.startsWith("`") ? <C key={i}>{part.slice(1, -1)}</C> : part))}</>;
+}
+
+/** What the sections show that is read from files: the demos, their sizes, the captured errors. */
+export async function loadDocsData() {
+  // The tutorial shows the exact files its live example runs.
+  const [tutorialPy, tutorialJs, tasksPy, tasksJs] = await Promise.all([
+    readDemo("spidder/docs_counter.py"),
+    readDemo("public/live/docs_counter.js"),
+    readDemo("spidder/docs_tasks.py"),
+    readDemo("public/live/docs_tasks.js"),
+  ]);
+  const badgeJs = exportedFunction(tasksJs, "Badge");
+  const sizes = JSON.parse(await readDemo("public/live/learn/release/sizes.json")) as Record<
+    "counter" | "tasks" | "list" | "tracker" | "runtime",
+    { development: number; release: number }
+  >;
+  const kb = (n: number) => `${(n / 1000).toFixed(1)} KB`;
+  const errors: CapturedError[] = await Promise.all(
+    errorCases.map(async (c) => ({ ...c, output: (await readDemo(`public/live/errors/${c.id}.txt`)).trimEnd() })),
+  );
+
+  return { tutorialPy, tutorialJs, tasksPy, tasksJs, badgeJs, sizes, kb, errors };
+}
+
+export type DocsData = Awaited<ReturnType<typeof loadDocsData>>;
+
+/** An old `/docs#id` link's page now: every section, and the headings inside them that have ids. */
+export const docsAnchors: Record<string, string> = {
+  "overview": "/docs",
+  "features": "/docs/features",
+  "mental-model": "/docs/mental-model",
+  "comparison": "/docs/comparison",
+  "status": "/docs/status",
+  "quick-start": "/docs/quick-start",
+  "projects": "/docs/projects",
+  "styling": "/docs/styling",
+  "tutorials": "/docs/tutorials",
+  "components": "/docs/components",
+  "state": "/docs/state",
+  "computed": "/docs/computed",
+  "elements": "/docs/elements",
+  "events": "/docs/events",
+  "forms": "/docs/forms",
+  "conditionals": "/docs/conditionals",
+  "lists": "/docs/lists",
+  "helpers": "/docs/helpers",
+  "props": "/docs/props",
+  "children": "/docs/children",
+  "callbacks": "/docs/callbacks",
+  "lifetime": "/docs/lifetime",
+  "fetching": "/docs/fetching",
+  "sending": "/docs/sending",
+  "imports": "/docs/imports",
+  "release": "/docs/release",
+  "library": "/docs/library",
+  "expressions": "/docs/expressions",
+  "python-semantics": "/docs/python-semantics",
+  "errors": "/docs/errors",
+  "cli": "/docs/cli",
+  "limitations": "/docs/limitations",
+  "glossary": "/docs/glossary",
+  "customising": "/docs/library#customising"
+};
+
+export const docsContent: Record<DocsSectionId, { title: string; body: (d: DocsData) => ReactNode }> = {
+  overview: {
+    title: "What is spidder?",
+    body: ({ sizes, kb }) => (
+      <>
+                <P>
+                  spidder is a <Strong>compiler for building web user interfaces in Python</Strong>. You write components
+                  as ordinary Python functions. Before anything reaches the browser, spidder turns them into small,
+                  readable JavaScript that builds the page and then updates{" "}
+                  <Strong>exactly the DOM node whose value changed</Strong>.
+                </P>
+                <P>
+                  There is no virtual DOM, no diffing, and no Python interpreter shipped to the browser. A release build
+                  is one file holding your components and only the part of the runtime they use: {kb(sizes.counter.release)}{" "}
+                  gzipped for a counter, {kb(sizes.tracker.release)} for a three-file app.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="counter.py"
+                  code={`from spidder import component, state, div, h1, button
+
+
+@component
+def Counter():
+    count, set_count = state(0)
+
+    return div(
+        h1(f"Clicks: {count}", className="text-4xl font-bold"),
+        button("Increment", on_click=lambda: set_count(count + 1)),
+    )`}
+                />
+                <P>
+                  That is a complete spidder app. When the button is clicked, the one text node inside the{" "}
+                  <C>&lt;h1&gt;</C> is rewritten. Nothing else on the page is touched or even looked at.
+                </P>
+                <H3>Who it is for</H3>
+                <List>
+                  <li>
+                    <Strong>Python developers</Strong> who want a fast front end without switching to JavaScript and its
+                    tooling.
+                  </li>
+                  <li>
+                    <Strong>Students</Strong> who know Python and are meeting the web for the first time.
+                  </li>
+                  <li>
+                    <Strong>Data and ML teams</Strong> whose back end is already Python and who want the UI in the same
+                    language.
+                  </li>
+                </List>
+      </>
+    ),
+  },
+  features: {
+    title: "Features",
+    body: () => (
+      <>
+                <div className="my-6 grid gap-3 sm:grid-cols-2">
+                  {features.map(([title, body]) => (
+                    <div key={title} className="rounded-xl border border-white/[0.07] bg-ink-900 p-5">
+                      <h3 className="text-[15px] font-semibold text-silk">{title}</h3>
+                      <p className="mt-1.5 text-[14px] leading-relaxed text-silk-2">
+                        <Inline text={body} />
+                      </p>
+                    </div>
+                  ))}
+                </div>
+      </>
+    ),
+  },
+  "mental-model": {
+    title: "How it works",
+    body: () => (
+      <>
+                <P>
+                  The one idea to hold on to: <Strong>a component body runs exactly once</Strong>, when the component is
+                  created. It builds real DOM nodes and connects each reactive value to the nodes that show it. It is
+                  never called again.
+                </P>
+                <P>
+                  React re-runs your component on every change, builds a new virtual tree, and compares it with the old
+                  one to find what to update. spidder works out those connections ahead of time instead, so at run time
+                  there is nothing to compare. This is the model Solid.js and Leptos use, reached from Python.
+                </P>
+                <H3>The compiler pipeline</H3>
+                <Table
+                  head={["Stage", "What happens"]}
+                  rows={[
+                    [<Strong key="a">1. Parse</Strong>, <>Your <C>.py</C> file is parsed by <C>ruff_python_parser</C>, the parser Ruff uses.</>],
+                    [<Strong key="b">2. Analyse</Strong>, <>spidder checks the code stays inside the supported subset, then records which DOM node every value feeds (the <C>ComponentIR</C>).</>],
+                    [<Strong key="c">3. Generate</Strong>, <>The IR becomes a JavaScript module. A WebAssembly back end is planned; it replaces only this stage.</>],
+                  ]}
+                />
+                <H3>What runs in the browser</H3>
+                <P>
+                  Each piece of state becomes a <Strong>signal</Strong>: a value that remembers who reads it. Each place a
+                  value is shown becomes an <Strong>effect</Strong>: a tiny function that writes one node. Setting a
+                  signal re-runs only the effects that read it. Static text gets no effect at all.
+                </P>
+                <P>
+                  To see why this matters, and how signals and effects work line by line, the tutorial has two chapters
+                  on it: <A href="/docs/learn/how-pages-update">How a page updates</A> compares rebuilding, the virtual
+                  DOM and surgical updates side by side, and{" "}
+                  <A href="/docs/learn/under-the-hood">Under the hood</A> walks through the real runtime.
+                </P>
+                <Callout kind="note" title="Your Python never runs">
+                  The <C>spidder</C> package you import from holds declarations only, so editors can autocomplete and
+                  type-check your components. Running the file with Python raises an error telling you to compile it
+                  instead.
+                </Callout>
+      </>
+    ),
+  },
+  comparison: {
+    title: "Compared with React",
+    body: () => (
+      <>
+                <P>If you have used React, most ideas map across directly.</P>
+                <Table
+                  head={["", "React", "spidder"]}
+                  rows={[
+                    ["Language", "JavaScript or TypeScript, plus JSX", "Python"],
+                    ["Component runs", "On every update", "Once"],
+                    ["Finding changes", "Virtual DOM diff at run time", "Worked out at build time"],
+                    ["State", <C key="s1">const [n, setN] = useState(0)</C>, <C key="s2">n, set_n = state(0)</C>],
+                    ["Props", <C key="p1">{'<Badge label="New" tone="green" />'}</C>, <C key="p2">{'Badge("New", tone="green")'}</C>],
+                    ["Children", <C key="h1">props.children</C>, <>a <C key="h2">children</C> parameter</>],
+                    ["Conditionals", <C key="c1">{"{ok ? <A/> : <B/>}"}</C>, <C key="c2">a() if ok else b()</C>],
+                    ["Lists", <C key="l1">{"items.map(i => <li key={i.id}>…</li>)"}</C>, <C key="l2">{'[li(…, key=i["id"]) for i in items]'}</C>],
+                    ["Effect dependencies", "Dependency arrays, written by hand", "Found by the compiler"],
+                    ["Mutating state in place", "Compiles, then the UI silently goes stale", "Rejected at build time"],
+                  ]}
+                />
+                <Callout kind="tip" title="Where the speed comes from">
+                  The win over React comes from skipping the virtual DOM, not from WebAssembly. WASM cannot touch the DOM
+                  directly; it goes through JavaScript either way. That is why version 1 emits JavaScript.
+                </Callout>
+      </>
+    ),
+  },
+  status: {
+    title: "Status and requirements",
+    body: () => (
+      <>
+                <P>
+                  spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
+                  for production. What it accepts is tested hard: 191 compiler tests, 869 checks in a real headless Chrome
+                  (every page run against both the development build and the release bundle), 374 answers checked
+                  against CPython itself, and a seeded stress test of 5,200 random list operations.
+                </P>
+                <Table
+                  head={["You need", "For"]}
+                  rows={[
+                    [<>Python <C key="p">3.10+</C> and pip, or uv</>, <>Installing it (uv can download Python for you). The compiler comes inside the wheel: no Rust, no Node</>],
+                    ["A modern browser", "Running it. The output is an ES module."],
+                    ["An internet connection, sometimes", <>The first <C key="b">spidder build</C> downloads Tailwind once (about 100 MB); the dev server loads Tailwind from a CDN</>],
+                    ["Any static host", <>Serving the built <C key="d">dist/</C> folder</>],
+                  ]}
+                />
+                <Callout kind="note" title="Installing">
+                  <C>pip install spidder</C> (or <C>uv pip install spidder</C>) installs version {site.version} from PyPI, with ready-built wheels for Linux (x86-64
+                  and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
+                  <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
+                </Callout>
+      </>
+    ),
+  },
+  "quick-start": {
+    title: "Quick start",
+    body: () => (
+      <>
+                <P>
+                  Set up, make a project, and run it: about a minute. Open a terminal in the folder where you keep your
+                  projects.
+                </P>
+                <SetupTabs
+                  thenTitle="Make a project and run it"
+                  then={`spidder new my-app             # makes the folder my-app
+cd my-app
+spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
+                />
+                <P>
+                  With uv you can also skip activating, inside a project: <C>uv run spidder dev</C> makes a{" "}
+                  <C>.venv</C> in the project and installs spidder into it, because the <C>pyproject.toml</C> that{" "}
+                  <C>spidder new</C> writes lists spidder as a dependency.
+                </P>
+                <P>
+                  Open <C>app.py</C>, change some text, save, and the browser reloads with it. A compile error replaces
+                  the page with the compiler&apos;s report, pointing at your Python line, until you fix it.
+                </P>
+                <P>When it&apos;s ready to ship:</P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`spidder build
+# Built dist/ from app.py:
+#   app.js (10.7 KB, 3.1 KB gzipped)
+#   styles.css (11.0 KB)
+#   index.html`}
+                />
+                <P>
+                  <C>dist/</C> is a finished static site: put it on any static host, or open it with{" "}
+                  <C>python3 -m http.server -d dist</C>. Nothing in it calls a CDN. <A href="/docs/projects">Projects and
+                  builds</A> explains each file.
+                </P>
+                <H3>Using a component in your own page</H3>
+                <P>
+                  A compiled file is an ES module that exports each component as a function. To put one in a page you
+                  already have, compile it and call the runtime&apos;s <C>mount</C>:
+                </P>
+                <CodeBlock lang="bash" title="Terminal" code={`spidder counter.py --out-dir dist    # dist/counter.js and dist/runtime.js`} />
+                <CodeBlock
+                  lang="tsx"
+                  title="dist/index.html"
+                  code={`<div id="app"></div>
+<script type="module">
+  import { mount } from "./runtime.js";
+  import { Counter } from "./counter.js";
+
+  const unmount = mount(Counter, document.getElementById("app"));
+</script>`}
+                />
+                <P>
+                  <C>mount</C> returns a function. Calling <C>unmount()</C> stops every effect in the app and removes
+                  its nodes. A <A href="/docs/release">release bundle</A> exports <C>mount</C> itself, so there it is{" "}
+                  <C>import {"{ mount, Counter }"} from &quot;./counter.js&quot;</C>.
+                </P>
+      </>
+    ),
+  },
+  projects: {
+    title: "Projects and builds",
+    body: () => (
+      <>
+                <P>
+                  <C>spidder new my-app</C> makes this folder. Everything in it is yours to change:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="my-app/"
+                  code={`my-app/
+├── app.py              the app: its last component is the one mounted
+├── components/
+│   └── greeting.py     a component app.py imports
+├── public/             images and other files, copied into the build as they are
+├── pyproject.toml      the project's settings, under [tool.spidder]
+└── .gitignore          keeps dist/ and __pycache__/ out of git`}
+                />
+                <P>
+                  If you made a virtual environment inside the project (<C>uv run</C> does), add a line{" "}
+                  <C>.venv/</C> to <C>.gitignore</C> so git leaves it out too. The next release of spidder writes that
+                  line for you.
+                </P>
+                <P>
+                  The starter app already uses the <A href="/docs/library">component library</A> and imports a component
+                  from another file, so it shows both from the start.
+                </P>
+                <Table
+                  head={["Command", "What it does"]}
+                  rows={[
+                    [<C key="a">spidder dev</C>, <>Serves the app at <C key="b">http://127.0.0.1:8000/</C>, and <C key="c">public/</C> beside it. Saving any file recompiles and reloads the tab.</>],
+                    [<C key="a">spidder build</C>, <>Writes <C key="b">dist/</C>: a page, one minified bundle, the CSS your classes use, and <C key="c">public/</C>.</>],
+                    [<C key="a">spidder explain</C>, "Prints each live value and the nodes it writes."],
+                  ]}
+                />
+                <P>
+                  Inside a project, these commands read the entry file from <C>pyproject.toml</C>. Outside one, name the
+                  file: <C>spidder dev counter.py</C> and <C>spidder build counter.py</C> work on a single file with no
+                  project at all.
+                </P>
+                <H3>Settings in pyproject.toml</H3>
+                <CodeBlock
+                  lang="bash"
+                  title="pyproject.toml"
+                  code={`[tool.spidder]
+entry = "app.py"                  # the file spidder dev and spidder build start from
+# api = "http://127.0.0.1:5000"   # spidder dev forwards /api/ here
+# accent = "blue-600"             # spidder.ui's accent colour`}
+                />
+                <Table
+                  head={["Setting", "Default", "What it does"]}
+                  rows={[
+                    [<C key="a">entry</C>, <C key="b">&quot;app.py&quot;</C>, "The file the commands start from, when you don't name one."],
+                    [<C key="a">api</C>, "none", <>Where <C key="b">spidder dev</C> forwards <C key="c">/api/</C> requests. See <A key="d" href="/docs/sending">Sending data</A>.</>],
+                    [<C key="a">accent</C>, "near-black", <>The colour of <C key="b">spidder.ui</C>: a Tailwind colour such as <C key="c">&quot;blue-600&quot;</C>, or any CSS colour such as <C key="e">&quot;#2563eb&quot;</C>. New in 0.4.0. See <A key="d" href="/docs/library#customising">Customising the library</A>.</>],
+                  ]}
+                />
+                <H3>What spidder build writes</H3>
+                <Table
+                  head={["File", "What it is"]}
+                  rows={[
+                    [<C key="a">index.html</C>, <>A page with a <C key="b">&lt;div id=&quot;app&quot;&gt;</C> that mounts the entry file&apos;s last component, or the one named by <C key="c">--component</C></>],
+                    [<C key="a">app.js</C>, <>The <A key="b" href="/docs/release">release bundle</A>: your app, the files it imports and the runtime it uses, in one file</>],
+                    [<C key="a">styles.css</C>, <>Only the Tailwind classes your files use. See <A key="b" href="/docs/styling">Styling</A>.</>],
+                    ["everything in public/", "Copied as it is"],
+                  ]}
+                />
+                <P>
+                  It prints each file&apos;s size, and the bundle&apos;s gzipped size, which is close to what a host
+                  sends. <C>--out-dir DIR</C> writes somewhere else, and <C>--no-css</C> skips the CSS when you style
+                  the app another way.
+                </P>
+                <Callout kind="warning" title="Old files stay in dist/">
+                  <C>spidder build</C> writes its files over the old ones but deletes nothing, so a file you removed from{" "}
+                  <C>public/</C> is still in <C>dist/</C>. Delete <C>dist/</C> before a build you&apos;re going to
+                  ship.
+                </Callout>
+      </>
+    ),
+  },
+  styling: {
+    title: "Styling with Tailwind",
+    body: () => (
+      <>
+                <P>
+                  spidder needs no CSS of its own. <C>className</C> takes any class names, and the examples and the{" "}
+                  <A href="/docs/library">component library</A> use Tailwind, so both commands set Tailwind up for you:
+                </P>
+                <Table
+                  head={["", "How Tailwind gets there"]}
+                  rows={[
+                    [<C key="a">spidder dev</C>, "Loaded from Tailwind's CDN into the page, so development needs a connection"],
+                    [<C key="a">spidder build</C>, <>The real Tailwind compiler reads your files and writes <C key="b">styles.css</C> with only the classes they use</>],
+                  ]}
+                />
+                <P>
+                  The first build downloads Tailwind 4.3.5 for your platform, about 100 MB, and says so. It checks the
+                  download&apos;s SHA-256 checksum, so a damaged or tampered file is refused, and keeps it in{" "}
+                  <C>~/.cache/spidder</C>. Every later build reuses it, offline, in a fraction of a second.
+                </P>
+                <Table
+                  head={["To", "Do"]}
+                  rows={[
+                    ["Use a Tailwind you already have", <C key="a">SPIDDER_TAILWIND=/path/to/tailwindcss spidder build</C>],
+                    ["Keep the download somewhere else", <C key="a">SPIDDER_CACHE_DIR=/some/folder spidder build</C>],
+                    ["Use no Tailwind at all", <C key="a">spidder build --no-css</C>],
+                  ]}
+                />
+                <H3>Write class names whole</H3>
+                <P>
+                  Tailwind finds classes by looking for complete names in your files. A name put together from pieces,
+                  like <C>f&quot;bg-{"{tone}"}-100&quot;</C>, isn&apos;t there to find, so the build would have no CSS
+                  for it. <C>spidder build</C> catches this and warns, with the line:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="spidder build status.py"
+                  code={`warning: status.py:7: a class name in \`Status\` is put together from pieces (\`bg-\`...), so Tailwind cannot find it and a production build will have no CSS for it. Write each class whole, e.g. \`"bg-green-100" if ok else "bg-red-100"\``}
+                />
+                <P>
+                  The dev server&apos;s CDN Tailwind does style those classes, because it looks at the page in the
+                  browser. So a class like that works in development and goes missing in production: read the warning.
+                </P>
+      </>
+    ),
+  },
+  tutorials: {
+    title: "Tutorial: your first component",
+    body: ({ tutorialPy, tutorialJs }) => (
+      <>
+                <P>
+                  Build a counter with an increment and a reset button, compile it, and read exactly what spidder
+                  generates. About five minutes. For the full course, with every concept explained in depth, start{" "}
+                  <A href="/docs/learn">the tutorial</A>.
+                </P>
+
+                <Step n={1} title="Write the component">
+                  <P>
+                    Create <C>counter.py</C>. A component is a function decorated with <C>@component</C> that returns one
+                    element.
+                  </P>
+                  <CodeBlock lang="python" title="counter.py" code={tutorialPy} />
+                  <List>
+                    <li>
+                      <C>state(0)</C> declares a reactive value and returns it with its setter.
+                    </li>
+                    <li>
+                      Positional arguments are children. <C>children=[...]</C> does the same, and reads better for long
+                      lists.
+                    </li>
+                    <li>
+                      <C>on_click</C> takes a <C>lambda</C> that calls a setter.
+                    </li>
+                  </List>
+                </Step>
+
+                <Step n={2} title="Run it">
+                  <CodeBlock
+                    lang="bash"
+                    title="Terminal"
+                    code={`spidder dev counter.py
+# serving counter.py at http://127.0.0.1:8000/`}
+                  />
+                  <P>
+                    The dev server compiles the file, makes a page for it and mounts <C>Counter</C>. Leave it running:
+                    every save recompiles and reloads.
+                  </P>
+                </Step>
+
+                <Step n={3} title="Compile it, to read the output">
+                  <CodeBlock
+                    lang="bash"
+                    title="Terminal"
+                    code={`spidder counter.py --out-dir out
+# compiled counter.py -> out/counter.js`}
+                  />
+                  <P>
+                    This writes the readable development build: <C>out/counter.js</C> and <C>out/runtime.js</C>.{" "}
+                    <C>spidder build counter.py</C> would write the small, minified one you ship.
+                  </P>
+                </Step>
+
+                <Step n={4} title="Try it">
+                  <P>
+                    Here is that exact file, compiled by spidder and running on this page. The count in the
+                    frame&apos;s header goes up by one per click: one text node written, nothing else.
+                  </P>
+                  <LiveExample src="/live/docs_counter.js" exportName="Counter" title="counter.py, compiled and running" />
+                </Step>
+
+                <Step n={5} title="Read what it generated">
+                  <P>
+                    The full output, unedited. The marked line is the only one that runs again when you click: one effect,
+                    writing one text node. The button labels get plain text nodes and no effect, because they never
+                    change. The function builds its element and returns it; <C>mount</C> is what puts it on the page.
+                  </P>
+                  <CodeBlock lang="javascript" title="out/counter.js" code={tutorialJs} mark={[lineOf(tutorialJs, "__rt.effect(")]} />
+                </Step>
+      </>
+    ),
+  },
+  components: {
+    title: "Components",
+    body: () => (
+      <>
+                <P>
+                  A component is a Python function decorated with <C>@component</C>. Its parameters are its{" "}
+                  <A href="/docs/props">props</A>. Its body holds <C>state(...)</C> declarations followed by one{" "}
+                  <C>return</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder import component, state, div, p
+
+
+@component
+def Greeting():
+    name, set_name = state("world")
+    return div(p(f"Hello, {name}!"))`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["The body runs once", <>Anything that changes belongs in the view, as an expression.</>],
+                    [<>State, computed values, then <C key="r">return</C></>, <>An assignment like <C key="t">total = n + 1</C> is a <A key="a" href="/docs/computed">computed value</A>. Other statements, like an <C key="i">if</C>, are rejected with an explanation.</>],
+                    ["Any number per file, in any order", <>A component can use one defined further down, as Python allows.</>],
+                    ["Export name = function name", <><C key="d">def Counter()</C> becomes <C key="e">export function Counter()</C>, which builds and returns its element.</>],
+                    ["Use one inside another by calling it", <><C key="f">Badge(&quot;New&quot;)</C> works anywhere an element does. See <A key="g" href="/docs/props">Props</A>.</>],
+                  ]}
+                />
+                <Callout kind="note" title="Components in other files">
+                  Import them with ordinary Python: <C>from ui import Badge</C>. See <A href="/docs/imports">Multiple files</A>.
+                </Callout>
+      </>
+    ),
+  },
+  state: {
+    title: "State",
+    body: () => (
+      <>
+                <P>
+                  <C>state(initial)</C> declares a reactive value. Unpack it into exactly two names: the value and its
+                  setter.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`count, set_count = state(0)          # number
+is_open, set_open = state(False)     # bool
+name, set_name = state("Ada")        # string
+todos, set_todos = state([])         # list
+user, set_user = state({"id": 1})    # dict`}
+                />
+                <List>
+                  <li>
+                    <Strong>Reading</Strong> a value in the view subscribes that one node to it. There are no dependency
+                    arrays.
+                  </li>
+                  <li>
+                    <Strong>Writing</Strong> happens only through the setter, called from an event handler:{" "}
+                    <C>set_count(count + 1)</C>.
+                  </li>
+                  <li>
+                    <Strong>The initial value decides the kind</Strong> (scalar, list or dict). The compiler uses it to
+                    apply Python&apos;s rules where JavaScript&apos;s differ. See{" "}
+                    <A href="/docs/python-semantics">Python semantics</A>.
+                  </li>
+                </List>
+                <H3>Treat state as immutable</H3>
+                <P>
+                  To change a list or dict, build a new one and pass it to the setter. Changing it in place, as in{" "}
+                  <C>todos.append(x)</C>, would never notify the UI, so the compiler rejects it.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`set_todos(todos + [new_todo])                                         # add
+set_todos([t for t in todos if t["id"] != todo["id"]])                # remove
+set_todos([{**t, "done": True} if t["id"] == todo["id"] else t
+           for t in todos])                                           # update one
+set_todos(list(reversed(todos)))                                      # reorder`}
+                />
+      </>
+    ),
+  },
+  computed: {
+    title: "Computed values",
+    body: () => (
+      <>
+                <P>
+                  A plain assignment in a component body is a <Strong>computed value</Strong>: a live value worked out from
+                  the values above it, kept up to date with no dependency list.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`TAX = 0.2
+
+
+@component
+def Cart():
+    items, set_items = state([{"id": 1, "name": "Tea", "price": 4.5, "qty": 2}])
+    count = sum([i["qty"] for i in items])
+    total = sum([i["price"] * i["qty"] for i in items])
+    tax = total * TAX
+    return div(
+        ul([li(f"{i['qty']} × {i['name']}", key=i["id"]) for i in items]),
+        p(f"{count} items: {total:.2f} + {tax:.2f} tax = {total + tax:.2f}"),
+    )`}
+                />
+                <P>Each assignment compiles to one line, a signal whose value comes from a function:</P>
+                <CodeBlock
+                  lang="javascript"
+                  code={`const total = __rt.computed(() => __rt.pySum(items.get().map((i) => __rt.pyMul(i["price"], i["qty"]))));
+const tax = __rt.computed(() => __rt.pyMul(total.get(), TAX));`}
+                />
+                <Table
+                  head={["Promise", "Detail"]}
+                  rows={[
+                    ["Worked out once per change", <>When <C key="a">items</C> changes, <C key="b">total</C> runs once, however many places show it.</>],
+                    ["Before anything that shows it", <>A text showing <C key="a">count</C> and <C key="b">total</C> is written once per change, with both new values.</>],
+                    ["An equal result writes nothing", "Including lists and dicts: a computed list that comes out equal doesn't touch the page."],
+                    ["Unrelated changes cost nothing", "A value that isn't read isn't recalculated."],
+                    ["It stops with its component", "After unmounting, a change to its inputs recalculates nothing."],
+                  ]}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["It can read", "State, props, fetched data, computed values above it, constants and helpers. Only names defined above it."],
+                    ["It can be used", "Anywhere a value can: text, classes, attributes, conditions, a list's source, props, and handlers."],
+                    ["One name, set once", <><C key="a">total = ...</C> or <C key="b">total: float = ...</C>. Not twice, not a prop&apos;s or state&apos;s name, and no <C key="c">a, b = ...</C>: index instead.</>],
+                    ["Not an element", <><C key="a">header = h1(title)</C> is rejected. A part of a view goes in the view, or becomes a component.</>],
+                    ["Eager", "It is recalculated when its inputs change, even inside a hidden branch. For something expensive, call a helper where it is shown."],
+                  ]}
+                />
+                <P>
+                  <C>spidder explain</C> labels them <Strong>computed</Strong>, with a wire from each value they read. The
+                  tutorial&apos;s <A href="/docs/learn/computed">Computed values</A> chapter builds a cart, and shows the write
+                  counts live.
+                </P>
+      </>
+    ),
+  },
+  elements: {
+    title: "Elements and attributes",
+    body: () => (
+      <>
+                <P>
+                  Import an element by its HTML tag name. Positional arguments are children. Keyword arguments are{" "}
+                  <C>className</C>, attributes, <C>on_*</C> handlers, <C>key</C>, or <C>children</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`div(
+    h2("Sign up", className="text-xl font-semibold"),
+    label("Name", for_="name"),                        # for_ becomes for
+    input(id="name", type="text", placeholder="Your name"),
+    a("Read the docs", href="/docs", className="underline"),
+    button("Close", aria_label="Close dialog"),        # aria_label becomes aria-label
+    className="flex flex-col gap-3",
+)`}
+                />
+                <H3>Children</H3>
+                <P>
+                  A child can be a string, an f-string or other text expression, an element, a conditional, or a list
+                  comprehension. These three lines are the same:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`div(h1("Title"), p("Body"))
+div([h1("Title"), p("Body")])           # a list passed by position is several children
+div(children=[h1("Title"), p("Body")])`}
+                />
+                <H3>Elements</H3>
+                <div className="my-4 flex flex-wrap gap-1.5">
+                  {elements.map((e) => (
+                    <C key={e}>{e}</C>
+                  ))}
+                </div>
+                <H3>Attributes</H3>
+                <div className="my-4 flex flex-wrap gap-1.5">
+                  {attributes.map((a) => (
+                    <C key={a}>{a}</C>
+                  ))}
+                </div>
+                <P>
+                  <C>for_</C> has a trailing underscore because <C>for</C> is a Python keyword. Any name starting with{" "}
+                  <C>aria_</C> or <C>data_</C> is accepted too, with the underscore turned into a dash:{" "}
+                  <C>aria_checked</C> becomes <C>aria-checked</C>. Any other attribute name is a compile error.
+                </P>
+                <H3>Dialogs, focus and icons</H3>
+                <P>
+                  New in 0.4.0, and the reason <C>spidder.ui</C> could gain <C>Dialog</C> and <C>Menu</C>. Any
+                  app can use them:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`dialog(h2("Saved"), modal=True, on_close=lambda: set_open(False)) if is_open else None
+input(value=name, on_input=set_name, autofocus=True)
+svg(path(d="M5 12h14"), view_box="0 0 24 24", stroke="currentColor", stroke_width="2")`}
+                />
+                <Table
+                  head={["You write", "What happens"]}
+                  rows={[
+                    [<C key="a">dialog(modal=True)</C>, <>Shown with the browser&apos;s <C key="b">showModal()</C>: focus stays inside, the rest of the page is inert, and Escape closes it. Only a <C key="c">dialog</C> can be modal, and only with the literal <C key="d">True</C>.</>],
+                    [<><C key="a">autofocus=True</C>, on any element</>, "Focuses it when it appears, not only on page load, and gives focus back to where it was when it leaves."],
+                    [<><C key="a">on_keydown</C> on an element that isn&apos;t a form control</>, "The arrow keys, Home, End and Space no longer scroll the page while it has focus, so a custom widget can use them."],
+                    [<><C key="a">svg</C>, <C key="b">path</C>, <C key="c">circle</C></>, <>Made in the SVG namespace. <C key="d">view_box</C> becomes <C key="e">viewBox</C>, and <C key="f">stroke_width</C> becomes <C key="g">stroke-width</C>.</>],
+                  ]}
+                />
+                <H3>Dynamic attributes</H3>
+                <P>
+                  <C>className</C> and every attribute take any expression. A constant is written once. An expression
+                  that reads state gets one effect, which writes only when the value actually changes.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`span(t["text"], className="line-through" if t["done"] else "")
+a("Profile", href=f"/users/{user['id']}")
+button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
+                />
+                <Table
+                  head={["Value", "Result"]}
+                  rows={[
+                    [<><C key="n">None</C> or <C key="f">False</C></>, "The attribute is left off"],
+                    [<C key="t">True</C>, <>The attribute is set, empty, as HTML boolean attributes like <C key="d">disabled</C> expect</>],
+                    ["Anything else", "Written as Python would print it"],
+                  ]}
+                />
+                <Callout kind="warning" title="Tailwind needs whole class names">
+                  Tailwind finds classes by scanning your files for complete names, so a name built in pieces, like{" "}
+                  <C>f&quot;bg-{"{tone}"}-100&quot;</C>, is never generated. Choose between whole names instead:{" "}
+                  <C>&quot;bg-green-100&quot; if ok else &quot;bg-amber-100&quot;</C>. <C>spidder build</C> warns when
+                  it finds one; see <A href="/docs/styling">Styling</A>.
+                </Callout>
+      </>
+    ),
+  },
+  events: {
+    title: "Events",
+    body: () => (
+      <>
+                <P>
+                  A keyword starting with <C>on_</C> binds the DOM event of that name: <C>on_click</C> listens for{" "}
+                  <C>click</C>, <C>on_submit</C> for <C>submit</C>, and so on.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`button("+1", on_click=lambda: set_count(count + 1))
+button("Reset", on_click=lambda: set_count(0))
+button("Toggle", on_click=lambda: set_open(not is_open))`}
+                />
+                <P>
+                  A handler is a <C>lambda</C> whose body is one expression: a call to a setter or a{" "}
+                  <A href="/docs/callbacks">callback prop</A>, a tuple of calls, or a conditional. A callback prop can also be
+                  passed straight through: <C>button(&quot;Delete&quot;, on_click=on_delete)</C>. Handlers on form
+                  controls may take one parameter; see <A href="/docs/forms">Forms and input</A>.
+                </P>
+                <Table
+                  head={["Handler", "Result"]}
+                  rows={[
+                    [<C key="1">lambda: set_count(count + 1)</C>, "OK"],
+                    [<C key="1b">lambda: on_delete(task[&quot;id&quot;])</C>, "OK, calls a callback prop"],
+                    [<C key="2">lambda: (set_a(1), set_b(2))</C>, "OK: both calls in order, applied together"],
+                    [<C key="2b">lambda: add() if text else None</C>, <>OK: the call only when <C key="t">text</C> is truthy</>],
+                    [<C key="3">lambda: todos.append(x)</C>, "Rejected: changes state in place (the error shows the fix)"],
+                    [<C key="4">lambda e: set_count(1)</C>, <>Rejected on <C key="c">on_click</C>: a click gives no value</>],
+                  ]}
+                />
+      </>
+    ),
+  },
+  forms: {
+    title: "Forms and input",
+    body: () => (
+      <>
+                <P>
+                  A handler on a form control may take <Strong>one parameter</Strong>. It receives the event&apos;s value,
+                  never a browser event object:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`input(value=name, on_input=lambda text: set_name(text))
+input(type="checkbox", checked=done, on_change=lambda ticked: set_done(ticked))
+select(value=size, on_change=lambda s: set_size(s), children=[option("Small", value="S"), option("Large", value="L")])
+input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
+                />
+                <Table
+                  head={["Event", "The parameter is"]}
+                  rows={[
+                    [<><C key="a">on_input</C>, <C key="b">on_change</C> on a text input or textarea</>, <>the text, a <C key="c">str</C></>],
+                    [<>the same on a <C key="a">select</C></>, <>the picked option&apos;s <C key="b">value</C>, a <C key="c">str</C></>],
+                    ["the same on a checkbox or radio", <>whether it is ticked, a <C key="a">bool</C></>],
+                    [<>the same on a <C key="a">type=&quot;number&quot;</C> or range input</>, <>a number, or <C key="b">None</C> when empty</>],
+                    [<><C key="a">on_keydown</C>, <C key="b">on_keyup</C></>, <>the key&apos;s name, such as <C key="c">&quot;Enter&quot;</C></>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>A setter can be the handler.</Strong> <C>on_input=set_name</C> is short for{" "}
+                    <C>on_input=lambda text: set_name(text)</C>. It works wherever a value is given, including callback
+                    props and <C>then=</C>; on <C>on_click</C>, which gives none, write the lambda.
+                  </li>
+                  <li>
+                    <Strong>Only these events give a value.</Strong> A parameter on <C>on_click</C> or any other event is a
+                    compile error, and so is <C>on_input</C> or <C>on_change</C> on an element that isn&apos;t an{" "}
+                    <C>input</C>, <C>textarea</C> or <C>select</C>.
+                  </li>
+                  <li>
+                    <Strong>At most one parameter.</Strong> Its name is yours to choose.
+                  </li>
+                  <li>
+                    <Strong>Fields follow state.</Strong> <C>value</C> and <C>checked</C> are written as live properties,
+                    so <C>set_text(&quot;&quot;)</C> empties a field even after someone typed in it.
+                  </li>
+                  <li>
+                    <Strong>Submitting never reloads.</Strong> <C>form(on_submit=...)</C> runs the handler and stops the
+                    browser&apos;s default reload. Enter in a field submits its form, and a <C>button</C> with{" "}
+                    <C>type=&quot;submit&quot;</C> does too.
+                  </li>
+                </List>
+                <CodeBlock
+                  lang="python"
+                  title="A form that adds a task and clears itself"
+                  code={`form(
+    on_submit=lambda: (set_todos(todos + [text]), set_text("")) if text else None,
+    children=[
+        input(value=text, on_input=lambda t: set_text(t)),
+        button("Add", type="submit"),
+    ],
+)`}
+                />
+                <P>
+                  Not covered yet: mouse position, drag and drop, files from a file input, and stopping an event from
+                  bubbling. The tutorial&apos;s <A href="/docs/learn/forms">Forms and input</A> chapter builds forms step
+                  by step.
+                </P>
+      </>
+    ),
+  },
+  conditionals: {
+    title: "Conditional rendering",
+    body: () => (
+      <>
+                <P>Use Python&apos;s conditional expression. There is no separate API.</P>
+                <CodeBlock
+                  lang="python"
+                  code={`div(
+    p("Details") if is_open else p("Hidden"),          # swap subtrees
+    span("Too many clicks") if count >= 3 else None,   # None renders nothing
+    button("Hide" if is_open else "Show"),             # text only: one node, rewritten
+)`}
+                />
+                <List>
+                  <li>
+                    <Strong>Only truthiness is tracked.</Strong> When <C>count</C> goes from 3 to 4,{" "}
+                    <C>count &gt;= 3</C> stays true and the branch is left alone.
+                  </li>
+                  <li>
+                    <Strong>A hidden branch is never built.</Strong> It costs nothing until it is shown.
+                  </li>
+                  <li>
+                    <Strong>A removed branch is disposed.</Strong> Its effects stop, so it never updates off screen.
+                  </li>
+                  <li>When both sides are text, no elements are swapped: the one text node is rewritten.</li>
+                  <li>Conditionals nest, and a branch can hold lists and other conditionals.</li>
+                </List>
+                <Callout kind="tip" title="Why not an if statement?">
+                  The body runs once, so an <C>if</C> before <C>return</C> would be decided once and never again. The
+                  compiler rejects it and suggests the expression form.
+                </Callout>
+      </>
+    ),
+  },
+  lists: {
+    title: "Lists and keys",
+    body: () => (
+      <>
+                <P>A list comprehension in child position renders one row per item.</P>
+                <CodeBlock
+                  lang="python"
+                  code={`ul([li(todo["text"], key=todo["id"]) for todo in todos])
+
+# Filtered
+ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
+                />
+                <H3>Keys</H3>
+                <P>
+                  <C>key=</C> on the row element gives each row a stable identity, so spidder can tell a moved row from a
+                  new one. Without <C>key</C>, rows are keyed by the item itself, which suits lists of plain strings or
+                  numbers.
+                </P>
+                <List>
+                  <li>Use a stable, unique value such as an id, never the position in the list.</li>
+                  <li>
+                    <C>key</C> is allowed only on the row element of a list comprehension.
+                  </li>
+                  <li>Duplicate explicit keys still render, and the runtime warns once in the console.</li>
+                </List>
+                <H3>What happens when the list changes</H3>
+                <List ordered>
+                  <li>Rows whose keys still exist are kept and given their new item.</li>
+                  <li>Rows whose keys are gone are disposed.</li>
+                  <li>Rows are built only for new keys.</li>
+                  <li>
+                    Rows already in order stay put, and only the rest move (a longest-increasing-subsequence pass, as in
+                    Vue 3 and Inferno).
+                  </li>
+                </List>
+                <P>Measured on 1,000 rows:</P>
+                <Table
+                  head={["Change", "Nodes moved", "Elements created"]}
+                  rows={[
+                    ["Swap two rows", "2", "0"],
+                    ["Append one row", "1 inserted", "1"],
+                    ["Edit one row's text", "0", "0"],
+                    ["Move last row to front", "1", "0"],
+                    ["Reverse all", "999 (the minimum)", "0"],
+                  ]}
+                />
+                <P>
+                  Each row&apos;s item is reactive. Replace one dict with an edited copy that has the same key, and the
+                  row is kept while only its changed text is rewritten.
+                </P>
+                <H3>Components as rows</H3>
+                <P>A component can be a row, keyed like an element:</P>
+                <CodeBlock lang="python" code={`ul([TaskRow(task, key=task["id"], on_toggle=toggle) for task in tasks])`} />
+                <P>
+                  The list moves each row as one DOM node, so a component used as a row must return exactly one element.
+                  The compiler checks this and reports it at the call.
+                </P>
+      </>
+    ),
+  },
+  helpers: {
+    title: "Helpers and constants",
+    body: () => (
+      <>
+                <P>
+                  Constants and plain functions at the top of a file keep logic out of the view. They compile to a
+                  JavaScript <C>const</C> and a JavaScript function:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`TAX = 0.2
+
+
+def money(amount, places=2):
+    rounded = round(amount, places)
+    return "$" + f"{rounded:,.2f}"
+
+
+@component
+def Total():
+    price, set_price = state(19.99)
+    return p(f"With tax: {money(price * (1 + TAX))}")`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["A helper is expressions with names", <>Its body can assign names and must end in <C key="a">return</C>. No <C key="b">if</C>, loops or <C key="c">try</C>: use <C key="d">a if test else b</C> and comprehensions.</>],
+                    ["Calls are checked", "A missing, extra, unknown or repeated argument is a compile error at the call, as for components."],
+                    ["Live values flow through", <><C key="a">p(money(price))</C> updates when <C key="b">price</C> changes. A helper can&apos;t read state, so it depends only on its arguments.</>],
+                    ["Order matters for constants", <>A constant can use only what is defined above it. A helper&apos;s body can call helpers defined anywhere in the file.</>],
+                    ["They import", <><C key="a">from lib.money import money, TAX</C>. A file may hold only helpers; the file you compile still needs a component.</>],
+                    ["Taken names stay taken", <>A helper can&apos;t be called <C key="a">span</C> or <C key="b">max</C>. A prop or state with a constant&apos;s name shadows it.</>],
+                  ]}
+                />
+                <Callout kind="note" title="A helper or a computed value?">
+                  Both name a calculation. A <A href="/docs/computed">computed value</A> lives in one component and is worked out
+                  once per change. A helper can be shared and imported, and runs wherever it is called.
+                </Callout>
+      </>
+    ),
+  },
+  props: {
+    title: "Props",
+    body: ({ tasksPy, badgeJs }) => (
+      <>
+                <P>
+                  A component&apos;s parameters are its props. Pass them by calling it, exactly as you would call the
+                  function: positionally, by keyword, or not at all when there is a default.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Badge(label: str, tone: str = "slate", *, large: bool = False):
+    return span(label, className="text-lg" if large else "text-xs")
+
+
+Badge("New")                                   # tone="slate", large=False
+Badge("New", "green")                          # positional
+Badge(label="New", tone="green", large=True)   # by keyword (large must be)
+Badge(f"Count {count}")                        # updates when count changes`}
+                />
+                <P>
+                  Python&apos;s own binding rules decide which argument goes where, including keyword-only parameters
+                  after <C>*</C>. Not supported yet: <C>*args</C>, <C>**kwargs</C> and positional-only parameters.
+                </P>
+
+                <H3>Try it: a list of components</H3>
+                <P>
+                  Three components in one file: <C>Tasks</C> owns the list, each <C>TaskRow</C> is a keyed row, and{" "}
+                  <C>Badge</C> shows the status. Toggle a task and the counter goes up by four: the class on its text, the
+                  badge&apos;s text and the badge&apos;s class, plus the task&apos;s text written again with the same
+                  words. Nothing is rebuilt and no other row is touched. (That last write is a known gap, listed
+                  under <A href="/docs/limitations">Limitations</A>.)
+                </P>
+                <CodeBlock lang="python" title="tasks.py" code={tasksPy} />
+                <LiveExample src="/live/docs_tasks.js" exportName="Tasks" title="tasks.py, compiled and running" />
+
+                <H3>Props stay surgical</H3>
+                <P>
+                  A component&apos;s body still runs once, so a prop can&apos;t be handed over as a plain value: the
+                  badge would show &quot;open&quot; forever. Instead each prop is passed as a <Strong>getter</Strong>, a
+                  function that returns its current value. Here is <C>Badge</C>, compiled:
+                </P>
+                <CodeBlock lang="javascript" title="tasks.js (Badge)" code={badgeJs} mark={[lineOf(badgeJs, "label()")]} />
+                <P>
+                  <C>label()</C> is called inside the effect that writes the text, so the effect subscribes to whatever
+                  the caller&apos;s expression reads. When a task is toggled, the parent&apos;s state notifies the
+                  badge&apos;s effect directly. Neither <C>TaskRow</C> nor <C>Badge</C> runs again: at run time the
+                  component boundary disappears. This is the approach Solid.js takes.
+                </P>
+
+                <H3>Type hints are used</H3>
+                <P>A prop&apos;s hint tells the compiler how to apply Python&apos;s rules to it, and what a call must pass.</P>
+                <Table
+                  head={["Hint", "What the compiler does with it"]}
+                  rows={[
+                    [<><C key="a">str</C>, <C key="b">int</C>, <C key="c">float</C>, <C key="d">bool</C>, <C key="e">Optional[str]</C></>, "Nothing extra: JavaScript already agrees with Python here"],
+                    [<><C key="a">list</C>, <C key="b">list[dict]</C></>, <><C key="c">not items</C> uses Python&apos;s truthiness, so an empty list is falsy</>],
+                    [<C key="a">dict</C>, <>Python truthiness, and <C key="b">==</C> compares by value</>],
+                    [<C key="a">Callable[[int], None]</C>, "A callback taking exactly one argument"],
+                    ["None, or anything else", "Python's rules are applied at run time, to be safe"],
+                  ]}
+                />
+                <P>
+                  <C>str | None</C> means the same as <C>Optional[str]</C>. With no hint, a default does the same job:{" "}
+                  <C>names=[]</C> is a list.
+                </P>
+
+                <H3>Calls are checked</H3>
+                <P>
+                  Every component in the file is known before any is compiled, so each call is checked against the
+                  signature it calls. Each of these is a compile error with a line number:
+                </P>
+                <List>
+                  <li>a prop the component doesn&apos;t have, or a missing required one</li>
+                  <li>too many positional arguments, or the same prop given twice</li>
+                  <li>
+                    a value whose type contradicts the hint, such as a list for <C>label: str</C>
+                  </li>
+                  <li>
+                    elements passed to any parameter other than <C>children</C>, or a lambda to a value prop
+                  </li>
+                  <li>a state value with the same name as a prop</li>
+                </List>
+                <P>
+                  See them in <A href="/docs/errors">Compiler errors</A>.
+                </P>
+      </>
+    ),
+  },
+  children: {
+    title: "Children",
+    body: () => (
+      <>
+                <P>
+                  A parameter named <C>children</C> holds elements instead of a value. The component places it wherever
+                  it likes in its view.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Card(title: str, children=None):
+    return div(h2(title), children, className="rounded-xl border p-6")
+
+
+Card("Counter", children=[
+    p(f"Clicked {count} times"),
+    button("+1", on_click=lambda: set_count(count + 1)),
+])`}
+                />
+                <List>
+                  <li>
+                    <Strong>Built where it is placed.</Strong> If the card shows <C>children</C> only under a condition, a
+                    hidden slot is never built, and it is disposed when hidden again.
+                  </li>
+                  <li>
+                    <Strong>Still the caller&apos;s code.</Strong> The children read the caller&apos;s state, so{" "}
+                    <C>{'p(f"Clicked {count} times")'}</C> updates in place when the caller&apos;s <C>count</C> changes.
+                  </li>
+                  <li>
+                    <Strong>Only <C>children</C> takes elements.</Strong> Passing elements to any other parameter is a
+                    compile error that says so.
+                  </li>
+                </List>
+      </>
+    ),
+  },
+  callbacks: {
+    title: "Callbacks",
+    body: () => (
+      <>
+                <P>
+                  A callback is how a child tells its parent something. A parameter is a callback when its name starts
+                  with <C>on_</C> or its hint is <C>Callable</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Picker(on_pick: Callable[[str], None]):
+    return div(
+        button("Red", on_click=lambda: on_pick("red")),
+        button("Blue", on_click=lambda: on_pick("blue")),
+    )
+
+
+@component
+def Toolbar(on_pick: Callable[[str], None]):
+    return Picker(on_pick=on_pick)           # passed on unchanged
+
+
+Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
+                />
+                <List>
+                  <li>
+                    The caller passes a <C>lambda</C>, which can take parameters, or another component&apos;s callback,
+                    unchanged.
+                  </li>
+                  <li>
+                    With a <C>Callable[[...], None]</C> hint, calling it with the wrong number of arguments is a compile
+                    error.
+                  </li>
+                  <li>
+                    State read inside a callback is read when it is called, so it always sees the current value.
+                  </li>
+                  <li>
+                    A callback passed straight to an element&apos;s handler receives what that event gives: nothing for{" "}
+                    <C>button(on_click=on_delete)</C>, the text for <C>input(on_input=on_text)</C>. That is how{" "}
+                    <C>spidder.ui</C>&apos;s <C>TextField</C> passes typing up to you.
+                  </li>
+                </List>
+      </>
+    ),
+  },
+  lifetime: {
+    title: "Lifetime",
+    body: () => (
+      <>
+                <P>
+                  A component&apos;s <Strong>lifetime</Strong> runs from when it appears on the page to when it leaves: hidden
+                  by a conditional, its list row removed, or the app unmounted. Four functions run code over that span. Each
+                  is a statement in the component&apos;s body, and takes a lambda with no parameters:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def Clock():
+    seconds, set_seconds = state(0)
+    ready, set_ready = state(False)
+    every(1, lambda: set_seconds(seconds + 1))   # stops by itself when the clock leaves
+    on_mount(lambda: set_ready(True))           # once, after it is on the page
+    return p(f"{seconds}s" if ready else "Starting...")`}
+                />
+                <Table
+                  head={["Function", "Runs"]}
+                  rows={[
+                    [<C key="a">on_mount(lambda: ...)</C>, "once, after the component is built and inserted in the page"],
+                    [<C key="a">on_cleanup(lambda: ...)</C>, "once, when it leaves; also for a component removed before it was mounted"],
+                    [<C key="a">every(seconds, lambda: ...)</C>, "repeatedly, while it is on the page"],
+                    [<C key="a">after(seconds, lambda: ...)</C>, "once, seconds after it appears, unless it left first"],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>Nothing to clean up.</Strong> Timers belong to their component, through the same ownership that
+                    disposes its wires, and stop when it leaves. A component removed before it finishes mounting runs
+                    neither <C>on_mount</C> nor its timers.
+                  </li>
+                  <li>
+                    <Strong>No dependency list.</Strong> The body runs once, and each lambda reads live values when it runs,
+                    so it always sees the current ones.
+                  </li>
+                  <li>
+                    The lambda&apos;s body is like a handler&apos;s: a call, a tuple of calls, or a call in a conditional.
+                  </li>
+                </List>
+                <Callout kind="note" title="Timing">
+                  Timers use the browser&apos;s. <C>every(1, ...)</C> asks for once a second; a background tab may run it
+                  less often.
+                </Callout>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/lifetime">Lifetime</A> chapter builds a stopwatch and a
+                  self-closing notice.
+                </P>
+      </>
+    ),
+  },
+  fetching: {
+    title: "Fetching data",
+    body: () => (
+      <>
+                <P>
+                  <C>fetch(url)</C> loads data from a server and gives three live values, or four with <C>reload</C>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`users, loading, error = fetch("/api/users")
+user, loading, error, reload = fetch(f"/api/users/{user_id}")`}
+                />
+                <Table
+                  head={["Value", "Holds"]}
+                  rows={[
+                    ["data (first name)", <>The parsed JSON, or the text for a text response. <C key="a">None</C> until it arrives.</>],
+                    [<C key="a">loading</C>, <><C key="b">True</C> while a request is out</>],
+                    [<C key="a">error</C>, <>A message when it fails, such as <C key="b">&quot;404 Not Found&quot;</C>; otherwise <C key="c">None</C></>],
+                    [<C key="a">reload</C>, <>Optional. Fetches again: <C key="b">lambda: reload()</C>, or <C key="c">on_click=reload</C></>],
+                  ]}
+                />
+                <H3>Fetching again</H3>
+                <P>
+                  The URL is a live value. When it reads state, as <C>f&quot;/api/users/{"{user_id}"}&quot;</C> reads{" "}
+                  <C>user_id</C>, changing that state fetches again. There is no dependency list: the dependency is read
+                  from the code, and <C>spidder explain</C> shows it as a wire to &quot;the URL <C>user</C> fetches&quot;.
+                  Two changes in one handler make one request, for the final URL.
+                </P>
+                <H3>What spidder handles</H3>
+                <Table
+                  head={["Problem", "What happens"]}
+                  rows={[
+                    ["Answers out of order", "A superseded request is cancelled, and any answer to it is ignored. Only the newest request can write."],
+                    ["Leaving mid-request", "The request is cancelled when its component leaves, and nothing is written afterwards."],
+                    ["Nothing to fetch yet", <>A URL of <C key="a">None</C> fetches nothing: <C key="b">fetch(f&quot;/u/{"{id}"}&quot; if id else None)</C></>],
+                  ]}
+                />
+                <P>
+                  Show the three states with a conditional, or with <C>AsyncView</C> from the{" "}
+                  <A href="/docs/library">component library</A>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`AsyncView(loading, error, children=ul([li(u["name"], key=u["id"]) for u in users]))`}
+                />
+                <Callout kind="note" title="Reads only">
+                  <C>fetch</C> makes GET requests, with no caching or retries. To change data, see{" "}
+                  <A href="/docs/sending">Sending data</A>. Browsers refuse <C>fetch</C> from a page opened as a{" "}
+                  <C>file://</C> path: use <C>spidder dev</C> or serve <C>dist/</C>.
+                </Callout>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/fetching">Loading data</A> chapter builds a team list with
+                  details, running live.
+                </P>
+      </>
+    ),
+  },
+  sending: {
+    title: "Sending data",
+    body: () => (
+      <>
+                <P>
+                  <C>post</C>, <C>put</C>, <C>patch</C> and <C>delete</C> give a <Strong>function that sends</Strong>, and
+                  the values that follow it. Nothing is sent until you call the function, usually from a click or a
+                  submit:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`todos, loading, error, reload = fetch("/api/todos")
+create, creating, create_error = post("/api/todos", then=reload)
+
+form(
+    on_submit=lambda: create({"text": text}),
+    children=[input(value=text, on_input=lambda t: set_text(t)), button("Add", type="submit", disabled=creating)],
+)`}
+                />
+                <Table
+                  head={["Name or keyword", "Is"]}
+                  rows={[
+                    [<C key="a">create(body)</C>, <>sends. A dict or list goes as JSON, a string as text, no argument as no body.</>],
+                    [<C key="a">creating</C>, <><C key="b">True</C> while its request is out. Calls made meanwhile are ignored, so a double click sends once.</>],
+                    [<C key="a">create_error</C>, <>a message such as <C key="b">&quot;500 Internal Server Error&quot;</C>, or <C key="c">None</C></>],
+                    ["a fourth name", "optional: the server's answer. An empty answer (204) is None."],
+                    [<C key="a">then=</C>, <>runs after a success: <C key="b">reload</C>, a callback prop, or a lambda that receives the answer. Not after a failure.</>],
+                    [<C key="a">headers=</C>, <>a dict of headers. <C key="b">fetch</C> takes it too; a header that reads state refetches when it changes.</>],
+                    [<C key="a">credentials=</C>, <><C key="b">&quot;omit&quot;</C>, <C key="c">&quot;same-origin&quot;</C> or <C key="d">&quot;include&quot;</C>. <C key="e">fetch</C> takes it too.</>],
+                  ]}
+                />
+                <P>
+                  The URL is read when the function is called, so a list row can declare its own{" "}
+                  <C>delete(f&quot;/api/todos/{"{"}todo[&apos;id&apos;]{"}"}&quot;)</C>. Leaving the component cancels its request.
+                </P>
+                <H3>Your backend in development</H3>
+                <P>
+                  <C>spidder dev --api http://127.0.0.1:5000</C>, or <C>api = &quot;...&quot;</C> under{" "}
+                  <C>[tool.spidder]</C> in <C>pyproject.toml</C>, forwards every request under <C>/api/</C> to your
+                  backend, with its method, headers and body, so the browser&apos;s cross-origin rules don&apos;t get in the
+                  way. In production, serve <C>dist/</C> and the API from the same origin, or allow the site&apos;s origin
+                  in the backend.
+                </P>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/sending">Sending data</A> chapter builds a to-do list that saves,
+                  running live against a stand-in server.
+                </P>
+      </>
+    ),
+  },
+  imports: {
+    title: "Multiple files",
+    body: () => (
+      <>
+                <P>
+                  Components can live in other files. Import them with ordinary Python, and give <C>spidder</C> only the{" "}
+                  <Strong>entry file</Strong>: it follows the imports itself, compiles each file once, and compiles
+                  dependencies first.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`from spidder import component, state, div
+
+from ui import Button, Card              # ui.py, beside app.py
+from widgets.stat import Stat           # widgets/stat.py`}
+                />
+                <H3>How files are found</H3>
+                <P>As Python finds modules, starting from the entry file&apos;s folder:</P>
+                <Table
+                  head={["Import line", "File"]}
+                  rows={[
+                    [<C key="a">from ui import Badge</C>, <><C key="b">ui.py</C> beside the entry file</>],
+                    [<C key="a">from widgets.stat import Stat</C>, <C key="b">widgets/stat.py</C>],
+                    [<C key="a">from .ui import Badge</C>, <><C key="b">ui.py</C> beside the importing file</>],
+                    [<C key="a">from ..ui import Badge</C>, <><C key="b">ui.py</C> one folder up from the importing file</>],
+                    [<C key="a">from ui import Badge as Label</C>, <>the same component, called <C key="b">Label</C> here</>],
+                  ]}
+                />
+                <P>
+                  A module that isn&apos;t a file in the project, such as <C>typing</C> or <C>spidder</C>, is left alone.
+                </P>
+                <H3>Checked across files</H3>
+                <P>
+                  Each file is checked against the real signatures of what it imports, so an unknown prop, a missing prop,
+                  a wrong type or a callback&apos;s arity is caught at the call, exactly as in one file. Also reported: a
+                  name the imported file doesn&apos;t define (with the names it does), circular imports (with the chain,
+                  such as <C>a.py → b.py → a.py</C>), and an import that clashes with a local component.
+                </P>
+                <H3>What a build writes</H3>
+                <P>
+                  A development build writes one module per file, in the same folders, with real <C>import</C> lines, so
+                  developer tools show each file separately. <C>spidder dev</C> reloads when any of the files is saved,
+                  and <C>spidder explain</C> follows prop wires into components from other files.
+                </P>
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["Components, constants and helpers cross files", <><C key="a">from lib.money import money, TAX</C> works like a component import.</>],
+                    ["No packages", <><C key="a">widgets/__init__.py</C> and <C key="b">from widgets import X</C> aren&apos;t understood; <C key="c">from widgets.stat import Stat</C> is.</>],
+                    ["Stay inside the entry folder", <>An import that reaches above the entry file&apos;s folder isn&apos;t followed.</>],
+                    ["Compile through the entry file", <>A file in a subfolder that imports <C key="a">from ui</C> can&apos;t be compiled or explained on its own: from its folder, <C key="b">ui</C> isn&apos;t found.</>],
+                  ]}
+                />
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/files">Splitting an app into files</A> chapter walks through a
+                  three-file app.
+                </P>
+      </>
+    ),
+  },
+  release: {
+    title: "Release builds",
+    body: ({ sizes, kb }) => (
+      <>
+                <P>
+                  A release build compiles an app into <Strong>one file</Strong> to ship: the entry file, everything it
+                  imports, and only the parts of the runtime they use. <C>spidder build</C> makes one for you, as{" "}
+                  <C>dist/app.js</C>. To make only the bundle, with no page or CSS, use <C>--release</C>:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`spidder app.py --release --out-dir dist/release`}
+                />
+                <Table
+                  head={["", "Development (default)", <C key="a">--release</C>]}
+                  rows={[
+                    ["Output", <>one <C key="a">.js</C> per <C key="b">.py</C>, plus <C key="c">runtime.js</C></>, "one file"],
+                    ["Runtime", "all of it, with comments", "only what the app uses"],
+                    ["Readable", "yes, line for line", "one statement per line, no comments"],
+                    ["Imports", "real imports between files", "none"],
+                  ]}
+                />
+                <H3>What happens</H3>
+                <List ordered>
+                  <li>
+                    <Strong>Tree-shaking.</Strong> The runtime&apos;s top-level declarations are kept only if the generated
+                    code, or something kept, refers to them.
+                  </li>
+                  <li>
+                    <Strong>Scoping.</Strong> The runtime and each file become a function that runs once and returns its
+                    exports, so names never collide between files.
+                  </li>
+                  <li>
+                    <Strong>Minifying.</Strong> Comments and indentation are removed, and nothing else: no renaming, no
+                    rewriting. Every line break stays, so statements split exactly as before, and strings, template
+                    literals and regular expressions are copied byte for byte.
+                  </li>
+                </List>
+                <P>
+                  A bundle imports nothing and exports the entry file&apos;s components plus <C>mount</C>,{" "}
+                  <C>signal</C> and <C>effect</C>:
+                </P>
+                <CodeBlock
+                  lang="tsx"
+                  title="dist/release/index.html"
+                  code={`<script type="module">
+  import { mount, App } from "./app.js";
+  mount(App, document.getElementById("app"));
+</script>`}
+                />
+                <H3>Sizes</H3>
+                <P>The tutorial&apos;s apps, gzipped, measured when this site was built:</P>
+                <Table
+                  head={["App", "Development", "Release"]}
+                  rows={[
+                    [<C key="a">counter.py</C>, kb(sizes.counter.development), <Strong key="b">{kb(sizes.counter.release)}</Strong>],
+                    [<C key="a">tasks.py</C>, kb(sizes.tasks.development), <Strong key="b">{kb(sizes.tasks.release)}</Strong>],
+                    ["habit tracker (3 files)", kb(sizes.tracker.development), <Strong key="b">{kb(sizes.tracker.release)}</Strong>],
+                    ["the whole runtime, minified only", kb(sizes.runtime.development), <Strong key="b">{kb(sizes.runtime.release)}</Strong>],
+                  ]}
+                />
+                <Callout kind="warning" title="Give --release its own folder">
+                  The one-file form defaults to <C>dist/</C> for both builds, with the same file names. A release build there replaces the
+                  development entry module and leaves the old <C>runtime.js</C> and imported modules beside it. Use{" "}
+                  <C>--out-dir dist/release</C>.
+                </Callout>
+                <P>
+                  Every browser test in the compiler&apos;s suite runs against both builds and must count the same DOM
+                  operations. Each bundle carries its own runtime, which suits one app per page. The tutorial&apos;s{" "}
+                  <A href="/docs/learn/release">Shipping a release build</A> chapter covers it step by step.
+                </P>
+      </>
+    ),
+  },
+  library: {
+    title: "Component library",
+    body: () => (
+      <>
+                <P>
+                  <C>spidder.ui</C> is a library of thirteen components that look good with no styling of your own. It is one
+                  file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
+                  call is checked like your own components&apos; and a release build keeps only the ones you use.
+                </P>
+                <Callout kind="tip" title="Every component, with live previews">
+                  <P>
+                    The <A href="/components">Components</A> page shows each one live, with code to copy and every prop&apos;s
+                    type and default.
+                  </P>
+                </Callout>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder.ui import Button, Card, TextField
+
+Card("Profile", children=[
+    TextField(name, on_input=lambda v: set_name(v), label="Name"),
+    Button("Save", on_click=lambda: set_saved(True)),
+])`}
+                />
+                <Table
+                  head={["Component", "Props", "Notes"]}
+                  rows={[
+                    [<C key="a">Button</C>, "label, on_click, variant, size, disabled, type, icon, loading, end_icon", <><C key="b">variant</C>: primary, secondary, soft, danger, ghost, beam. <C key="c">size</C>: sm, md, lg</>],
+                    [<C key="a">Badge</C>, "label, tone, dot", <><C key="b">tone</C>: slate, green, amber, red, blue, indigo</>],
+                    [<C key="a">Avatar</C>, "name, size", "Initials in a circle; the same name always gets the same colour"],
+                    [<C key="a">Card</C>, "title, children, description, icon, highlight", <>All optional. <C key="b">highlight</C> sends light round the border</>],
+                    [<C key="a">Stack</C>, "children, gap, horizontal, justify", <><C key="b">gap</C>: sm, md, lg. <C key="c">justify</C>: start, center, end, between</>],
+                    [<C key="a">Icon</C>, "name, size", "24 icons, drawn in the current text colour"],
+                    [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
+                    [<C key="a">Checkbox</C>, "checked, on_change, label, description", "Clicking anywhere on it toggles it"],
+                    [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
+                    [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
+                    [<C key="a">Tabs</C>, "tabs, selected, on_select, variant", <>Shows the tabs; you show the content. <C key="b">variant</C>: pills, underline</>],
+                    [<C key="a">Dialog</C>, "title, on_close, children, description, size, icon, tone", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
+                    [<C key="a">Menu</C>, "label, items, on_select, align, variant, icon", "A list of actions, driven by the arrow keys, Home, End, Enter and Escape"],
+                    [<C key="a">Table</C>, "columns, rows, empty, striped", "Click a header to sort, reverse, then restore. Stable, as Python sorts. Avatar and badge columns"],
+                    [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
+                    [<C key="a">Spinner</C>, "label, size, variant", <>A ring, or bouncing dots with <C key="b">variant=&quot;dots&quot;</C>; screen readers announce the label</>],
+                    [<C key="a">Progress</C>, "value, label, tone", "A bar from 0 to 100, with the percentage"],
+                    [<C key="a">Skeleton</C>, "width, height, round", "A shimmering placeholder for content still loading"],
+                    [<C key="a">Toast</C>, "message, on_close, seconds, tone, title", <>Closes itself after <C key="b">seconds</C> (default 3). <C key="c">tone</C>: info, success, error</>],
+                    [<C key="a">AsyncView</C>, "loading, error, children, label, on_retry", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values. <C key="c">on_retry</C> adds a Try again button</>],
+                  ]}
+                />
+                <Callout kind="note" title="New in 0.4.0">
+                  <C>Avatar</C>, <C>Icon</C>, <C>Dialog</C>, <C>Menu</C>, <C>Table</C>, <C>Progress</C> and{" "}
+                  <C>Skeleton</C>, every prop after the ones 0.3.0 has (such as <C>icon</C>, <C>loading</C>,{" "}
+                  <C>error</C>, <C>description</C>, <C>highlight</C>, <C>on_retry</C> and <C>className</C>), and a new look: an
+                  accent you choose (near-black by default), soft layered shadows, tinted icon tiles, dark glass toasts,
+                  and short motion that stops when the system asks for reduced motion. Upgrade with{" "}
+                  <C>pip install -U spidder</C>.
+                </Callout>
+                <List>
+                  <li>
+                    <Strong>Styled with Tailwind.</Strong> <C>spidder dev</C> and <C>spidder build</C> set it up for
+                    you; <A href="/docs/styling">Styling</A> explains how.
+                  </li>
+                  <li>
+                    <Strong>Yours to restyle.</Strong> One accent colour for the whole library, and <C>className=</C> on
+                    any component; see <A href="/docs/library#customising">below</A>. Made for a light page: no dark mode yet.
+                  </li>
+                  <li>
+                    <Strong>Accessible by default.</Strong> Visible focus rings, ARIA roles and states on{" "}
+                    <C>Switch</C>, <C>Tabs</C>, <C>Alert</C>, <C>Menu</C> and <C>Table</C> (<C>aria-sort</C>), and
+                    keyboard support: a <C>Dialog</C> keeps focus inside and gives it back, and a <C>Menu</C> works
+                    without a mouse.
+                  </li>
+                </List>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/library">component library</A> chapter builds a settings page
+                  from it.
+                </P>
+                <H3 id="customising">Customising the library</H3>
+                <P>
+                  New in 0.4.0. Two settings, neither needing a stylesheet:
+                </P>
+                <Table
+                  head={["To change", "Write", "Where"]}
+                  rows={[
+                    ["Every component's accent", <C key="a">accent = &quot;blue-600&quot;</C>, <>Under <C key="b">[tool.spidder]</C> in <C key="c">pyproject.toml</C></>],
+                    ["One call's look", <C key="a">Button(&quot;Save&quot;, className=&quot;bg-emerald-600 rounded-full&quot;)</C>, "On any component"],
+                    ["Your own component, the same way", <C key="a">merge_classes(ours, className)</C>, <>Imported from <C key="b">spidder</C></>],
+                  ]}
+                />
+                <P>
+                  The accent colours primary buttons, ticked checkboxes, switches that are on, focus rings, progress bars
+                  and the loading dots. The library mixes its lighter, darker and soft shades from it, so one setting
+                  changes them all. A value that isn&apos;t a colour is refused: <C>spidder build</C> stops with an
+                  error, and <C>spidder dev</C> warns and keeps the default.
+                </P>
+                <P>
+                  <C>className</C> goes on the element you would restyle: the outer element of most components, the
+                  text box of a <C>TextField</C> or <C>Select</C>, the panel of a <C>Dialog</C>, the button of a{" "}
+                  <C>Menu</C>. Your classes are <Strong>merged</Strong> over the component&apos;s, not just added: where
+                  one of yours sets what one of theirs sets, under the same variants, theirs is dropped, so yours win
+                  whatever order Tailwind wrote its CSS in.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`merge_classes("px-3 py-2 bg-zinc-900 text-white", "p-4 bg-blue-600")
+# 'text-white p-4 bg-blue-600': p-4 covers px-3 and py-2, and bg-blue-600 replaces bg-zinc-900
+
+merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
+# 'hover:bg-zinc-50 bg-black': hover: is a different variant, so it stays`}
+                />
+                <P>
+                  Merging costs about 2 KB gzipped in a release build, and only an app that restyles something pays
+                  it. If no component is given a <C>className</C>, and no component in your entry file takes one (a
+                  page can mount those with any props), <C>spidder build</C> compiles each <C>merge_classes</C> to the
+                  component&apos;s own classes and leaves the merging out.
+                </P>
+                <P>
+                  Try both live, and see every rule, on the <A href="/components#customise">Components page</A>.
+                </P>
+      </>
+    ),
+  },
+  expressions: {
+    title: "Supported Python",
+    body: () => (
+      <>
+                <P>
+                  Everything the compiler accepts in a component today. Anything else is a compile error with a line
+                  number.
+                </P>
+                <Table
+                  head={["Category", "Supported"]}
+                  rows={[
+                    ["Literals", <>strings, f-strings, numbers, <C key="b">True</C>, <C key="f">False</C>, <C key="n">None</C>, lists, dicts, <C key="s">{"{**d}"}</C></>],
+                    ["Arithmetic", <><C key="p">+</C> on strings, numbers and lists. <C key="m">-</C> <C key="t">*</C> <C key="d">/</C> <C key="f">{"//"}</C> <C key="r">%</C> <C key="e">**</C>, unary <C key="n">-</C> and <C key="q">+</C>; <C key="x">*</C> repeats strings and lists</>],
+                    ["Comparisons", <><C key="1">==</C> <C key="2">!=</C> <C key="3">&lt;</C> <C key="4">&lt;=</C> <C key="5">&gt;</C> <C key="6">&gt;=</C> <C key="7">in</C>, and chains like <C key="8">0 &lt; n &lt; 10</C></>],
+                    ["Logic", <><C key="n">not</C>, <C key="a">and</C>, <C key="o">or</C>, <C key="c">a if cond else b</C></>],
+                    ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
+                    ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
+                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from 0.4.0, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
+                    [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
+                    [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
+                    [<>Top of a file </>, <>constants and helper functions; see <A key="a" href="/docs/helpers">Helpers and constants</A></>],
+                    ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks</>],
+                  ]}
+                />
+                <P>
+                  Not yet: statements in helpers, <C>map</C>, <C>filter</C>,{" "}
+                  <C>isinstance</C>, <C>str.format</C>, <C>%</C>-formatting, sets, and tuples as a separate type. Format
+                  types <C>x</C>, <C>b</C> and <C>g</C> aren&apos;t supported. An unsupported method lists the ones that are.
+                </P>
+      </>
+    ),
+  },
+  "python-semantics": {
+    title: "Python semantics",
+    body: () => (
+      <>
+                <P>
+                  Your code behaves as Python, not as the JavaScript it compiles to. Where the two languages disagree,
+                  spidder follows Python:
+                </P>
+                <Table
+                  head={["Python code", "spidder (like Python)", "Plain JavaScript"]}
+                  rows={[
+                    [<C key="1">not []</C>, <C key="1b">True</C>, <><C key="1c">false</C>: arrays are truthy</>],
+                    [<C key="2">[1] == [1]</C>, <C key="2b">True</C>, <><C key="2c">false</C>: compared by reference</>],
+                    [<C key="3">[] or &quot;default&quot;</C>, <C key="3b">&quot;default&quot;</C>, <C key="3c">[]</C>],
+                    [<C key="4">sorted([10, 9, 100])</C>, <C key="4b">[9, 10, 100]</C>, <><C key="4c">[10, 100, 9]</C>: sorted as text</>],
+                    [<C key="5">{'f"{flag}"'}</C>, <C key="5b">True</C>, <C key="5c">true</C>],
+                    [<C key="6">{'f"{[\'a\', 1, None]}"'}</C>, <C key="6b">{"['a', 1, None]"}</C>, <C key="6c">a,1,</C>],
+                    [<C key="7">xs[-1]</C>, "the last item", <C key="7c">undefined</C>],
+                  ]}
+                />
+                <P>Arithmetic and formatting follow Python too:</P>
+                <Table
+                  head={["Python code", "spidder (like Python)", "Plain JavaScript"]}
+                  rows={[
+                    [<C key="1">-7 // 2</C>, <C key="1b">-4</C>, <><C key="1c">-3</C> with <C key="1d">Math.trunc</C></>],
+                    [<C key="2">-7 % 3</C>, <C key="2b">2</C>, <C key="2c">-1</C>],
+                    [<C key="3">round(0.125, 2)</C>, <><C key="3b">0.12</C>: ties go to the even digit</>, <><C key="3c">0.13</C> with <C key="3d">toFixed</C></>],
+                    [<C key="4">{'f"{0.125:.2f}"'}</C>, <C key="4b">&apos;0.12&apos;</C>, <C key="4c">&apos;0.13&apos;</C>],
+                    [<C key="5">&quot;a b &quot;.split()</C>, <C key="5b">[&apos;a&apos;, &apos;b&apos;]</C>, <C key="5c">[&apos;a&apos;, &apos;b&apos;, &apos;&apos;]</C>],
+                    [<C key="6">1 / 0</C>, <>raises <C key="6b">ZeroDivisionError</C></>, <C key="6c">Infinity</C>],
+                  ]}
+                />
+                <P>
+                  This is checked against CPython itself: a script asks CPython for 187 cases with the awkward inputs, and
+                  the runtime, both as written and minified, must give the same value or raise the same exception.{" "}
+                  <Strong>374 of 374</Strong> match CPython 3.14.
+                </P>
+                <P>
+                  One difference remains: JavaScript has one number type, so a whole-valued float displays without{" "}
+                  <C>.0</C>. <C>str(8 / 2)</C> is <C>&apos;4&apos;</C>, not <C>&apos;4.0&apos;</C>; format it with{" "}
+                  <C>{'f"{x:.1f}"'}</C> when it matters. Integers beyond 2<sup>53</sup> lose precision.
+                </P>
+                <P>
+                  Where JavaScript already agrees, as for booleans, numbers and strings, the compiler emits plain
+                  JavaScript and skips the helpers, so the output stays fast and readable.
+                </P>
+      </>
+    ),
+  },
+  errors: {
+    title: "Compiler errors",
+    body: ({ errors }) => (
+      <>
+                <P>
+                  Every rejection names the file, line and column, points at the code, and usually suggests the fix. These
+                  are real compiler outputs, captured when this site was built:
+                </P>
+                <div className="my-6">
+                  <ErrorTerminal errors={errors} />
+                </div>
+                <Table
+                  head={["You wrote", "Do this instead"]}
+                  rows={[
+                    ["A name that isn't defined", <>Fix the spelling, or declare it with <C key="s">state(...)</C></>],
+                    [<><C key="a">todos.append(x)</C> or another in-place change</>, <>Build a new value: <C key="b">set_todos(todos + [x])</C></>],
+                    [<>An <C key="c">if</C> statement in the body</>, <>Use an expression: <C key="d">a() if ok else b()</C></>],
+                    [<>An assignment other than <C key="e">state(...)</C></>, "Write the expression inline, or move it to a helper function"],
+                    [<>An <C key="i">if</C> or loop in a helper</>, <>Use <C key="j">a if test else b</C> and comprehensions</>],
+                    ["An unknown element or attribute", <>Use one from <A key="l" href="/docs/elements">the supported lists</A></>],
+                    ["A prop the component doesn't have", "The error lists the parameters it does take"],
+                    ["Two files that import each other", "Move what they share into a third file"],
+                    [<>Elements passed to a prop other than <C key="g">children</C></>, <>Rename that parameter <C key="h">children</C></>],
+                  ]}
+                />
+      </>
+    ),
+  },
+  cli: {
+    title: "CLI: spidder",
+    body: () => (
+      <>
+                <CodeBlock
+                  lang="bash"
+                  title="spidder --help"
+                  code={`spidder new <folder>                                   # start a project
+spidder dev [app.py] [--port N] [--component NAME] [--api URL]
+                                                       # serve with live reload
+spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
+                                                       # build dist/ for production
+spidder explain [app.py]                               # show what each value updates
+spidder <app.py> [--out-dir DIR] [--release]           # compile one file
+spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
+spidder --version`}
+                />
+                <P>
+                  <C>spidder --help</C> prints this list. In the next release, <C>-h</C> or <C>--help</C> after any
+                  command prints it too. In {site.version}, use <C>spidder --help</C> on its own:{" "}
+                  <C>spidder new --help</C> there makes a project in a folder named <C>--help</C> (remove it with{" "}
+                  <C>rm -r ./--help</C>).
+                </P>
+                <P>
+                  <C>spidderc</C> is the same program under its older name, so every command works with either. Where{" "}
+                  <C>[app.py]</C> is optional, spidder reads <C>entry</C> from the project&apos;s{" "}
+                  <C>pyproject.toml</C>, and otherwise looks for <C>app.py</C>.
+                </P>
+                <H3>spidder new</H3>
+                <P>
+                  Makes a folder with a starter app and prints the next two commands. See{" "}
+                  <A href="/docs/projects">Projects and builds</A>.
+                </P>
+                <H3>spidder build</H3>
+                <P>
+                  Writes a static site to <C>dist/</C>, or <C>--out-dir</C>: <C>index.html</C>, one minified bundle,{" "}
+                  <C>styles.css</C> unless <C>--no-css</C>, and the files in <C>public/</C>. It warns about class names
+                  Tailwind can&apos;t find. See <A href="/docs/styling">Styling</A>.
+                </P>
+                <H3>spidder dev</H3>
+                <P>
+                  Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
+                  last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
+                  the tab. A compile error
+                  replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
+                  state is not kept across saves.
+                </P>
+                <P>
+                  <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
+                  headers and body. Set it for the project with <C>api = &quot;http://127.0.0.1:5000&quot;</C> under{" "}
+                  <C>[tool.spidder]</C>. If the backend isn&apos;t running, the request fails with &quot;spidder dev could not
+                  reach the API&quot;.
+                </P>
+                <H3>spidder explain</H3>
+                <P>
+                  Prints every live value in the file and the wires it writes, with line numbers. A prop wire into a
+                  component from another file is shown at the call. The tutorial&apos;s{" "}
+                  <A href="/docs/learn/wires">Wires chapter</A> shows how to read it.
+                </P>
+                <H3>Compiling one file</H3>
+                <Table
+                  head={["Argument", "Meaning"]}
+                  rows={[
+                    [<C key="a">component.py</C>, <>The entry file. Every <C key="c">@component</C> in it is compiled and exported, and the files it imports are compiled with it.</>],
+                    [<C key="b">--out-dir DIR</C>, <>Where to write the output. Default: <C key="d">dist</C>.</>],
+                    [<C key="e">--release</C>, <>Write one minified bundle instead. See <A key="f" href="/docs/release">Release builds</A>.</>],
+                  ]}
+                />
+                <P>A development build writes:</P>
+                <List>
+                  <li>
+                    <C>DIR/&lt;name&gt;.js</C>: an ES module named after the input file, exporting one function per component.
+                  </li>
+                  <li>
+                    One module per imported file, at the same path below <C>DIR</C>.
+                  </li>
+                  <li>
+                    <C>DIR/runtime.js</C>: the shared runtime they import (signals, effects, conditionals, lists, attributes, and <C>mount</C>).
+                  </li>
+                </List>
+                <P>
+                  A release build writes only <C>DIR/&lt;name&gt;.js</C>. <C>spidder runtime</C> writes the runtime by
+                  itself, minified with <C>--release</C>.
+                </P>
+                <Table
+                  head={["Exit status", "Meaning"]}
+                  rows={[
+                    [<C key="0">0</C>, "Compiled"],
+                    [<C key="1">1</C>, "A compile error or a file error; the report is on stderr"],
+                    [<C key="2">2</C>, "Bad arguments"],
+                  ]}
+                />
+      </>
+    ),
+  },
+  limitations: {
+    title: "Limitations",
+    body: () => (
+      <>
+                <H3>Not supported yet</H3>
+                <P>The next milestones, roughly in order:</P>
+                <List ordered>
+                  <li>A router</li>
+                  <li>Custom table cells, such as a badge or a button in a row</li>
+                  <li>File uploads and form data</li>
+                  <li>The WebAssembly back end</li>
+                </List>
+                <H3>Known gaps</H3>
+                <List>
+                  <li>
+                    <Strong>The dev server needs a connection.</Strong> It loads Tailwind from a CDN, which also styles
+                    class names built from pieces that a real build leaves out. <C>spidder build</C> warns about those.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>spidder build</C> deletes nothing.
+                    </Strong>{" "}
+                    Files left in <C>dist/</C> from earlier builds stay there.
+                  </li>
+                  <li>
+                    <Strong>No retries, uploads or optimistic updates.</Strong> A failed request stays failed, bodies
+                    are JSON or text, and lists change after the server answers.
+                  </li>
+                  <li>
+                    <Strong>No deploy command.</Strong> <C>dist/</C> is a static folder; upload it to your host yourself.
+                  </li>
+                  <li>
+                    <Strong>Light minification.</Strong> Release builds remove comments and indentation but don&apos;t
+                    rename, by design. Each bundle carries its own runtime, so two apps on one page ship it twice.
+                  </li>
+                  <li>
+                    <Strong>Packages and imports.</Strong> <C>__init__.py</C> packages aren&apos;t understood, and imports
+                    can&apos;t reach above the entry file&apos;s folder. Both give a &quot;no file was compiled&quot;
+                    error at the first use of the name.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>+</C> on two values of unknown type
+                    </Strong>
+                    , such as <C>a[&quot;tags&quot;] + b[&quot;tags&quot;]</C>, uses JavaScript&apos;s <C>+</C>, which
+                    is wrong if both are lists. Literals and <C>state([])</C> values are handled.
+                  </li>
+                  <li>
+                    <Strong>A prop read always costs an effect</Strong>, even when the caller passes a constant, because a
+                    component is compiled once for every caller. It costs memory, not time.
+                  </li>
+                  <li>
+                    <Strong>Unchanged text is rewritten.</Strong> When a value changes, every text node that reads it is
+                    written again, even if its own text comes out the same. Attributes already skip these writes.
+                  </li>
+                  <li>
+                    <Strong>Shared props wake every row.</Strong> With 1,000 rows reading a shared <C>selected</C> prop,
+                    changing it writes to the page once or twice, but all 1,000 row effects recompute.
+                  </li>
+                  <li>
+                    <Strong>Whole floats</Strong> display without <C>.0</C>: <C>str(8 / 2)</C> is <C>&apos;4&apos;</C>.
+                    Format them with <C>{'f"{x:.1f}"'}</C> when it matters.
+                  </li>
+                  <li>
+                    <Strong>Missing dict keys</Strong> with a literal key, <C>d[&quot;missing&quot;]</C>, give <C>None</C>{" "}
+                    instead of raising <C>KeyError</C>. A key known only at run time, <C>d[key]</C>, raises as in Python.
+                  </li>
+                </List>
+                <H3>By design</H3>
+                <List>
+                  <li>The UI layer is a typed subset of Python, not the whole dynamic language.</li>
+                  <li>
+                    <C>pandas</C>, <C>numpy</C> and PyTorch are C-backed and cannot run in the browser. Run them on your
+                    server and call them from the UI.
+                  </li>
+                  <li>
+                    A small generated JavaScript layer ships. The promise is no JavaScript <em>you</em> write, not no
+                    JavaScript at all.
+                  </li>
+                </List>
+      </>
+    ),
+  },
+  glossary: {
+    title: "Glossary",
+    body: () => (
+      <>
+                <Table
+                  head={["Term", "Meaning"]}
+                  rows={[
+                    ["Signal", "A reactive value that remembers which effects read it. Each state(...) becomes one."],
+                    ["Effect", "A small function that writes one DOM node, re-run when a signal it reads changes."],
+                    ["Surgical update", "Writing only the node whose value changed, with no diffing."],
+                    ["Branch", "One side of a conditional: what shows when the condition is true, or false."],
+                    ["Ownership", "Every effect belongs to the part of the page that made it, and stops when that part is removed."],
+                    ["Key", "A row's identity, used to tell a moved row from a new one."],
+                    ["Reconciliation", "Working out which rows to keep, move, remove and build when a list changes."],
+                    ["Truthiness", "Whether a value counts as true. Python and JavaScript disagree for empty lists and dicts."],
+                    ["Prop", "A value passed into a component: one of its parameters."],
+                    ["Getter", "A function that returns the current value. Props are passed as getters so a child always reads the latest one."],
+                    ["Callback", "A function a parent hands to a child, so the child can report back."],
+                    ["Computed value", "A plain assignment in a component: a live value worked out from others, recalculated once per change."],
+                    ["Children", "The parameter that holds the caller's elements, placed where the component chooses."],
+                    ["Mount", "Putting a component on the page. Unmounting takes it off and stops its effects."],
+                    ["Entry file", "The file spidder starts from: the one you name, or entry in pyproject.toml. The files it imports are compiled with it."],
+                    ["Release build", "The version you ship: one small file. spidder build makes one."],
+                    ["Bundle", "Several files of code combined into one."],
+                    ["Tree-shaking", "Leaving out code nothing uses."],
+                    ["Minifying", "Removing what only people need, such as comments and indentation, to make code smaller."],
+                    ["Event value", "What an event means for its element: the text typed, the box ticked, the option picked, the key pressed."],
+                    ["Lifetime", "From when a component appears on the page to when it leaves."],
+                    ["Fetch", "Asking a server for data over HTTP. fetch(url) gives data, loading and error as live values."],
+                    ["Stale response", "An answer to a request that has since been replaced by a newer one. spidder never shows one."],
+                    ["POST, PUT, PATCH, DELETE", "Ways to send a change to a server: create, replace, change part of, remove."],
+                    ["Headers", "Extra information sent with a request, such as a sign-in token."],
+                    ["Proxy", "A server in the middle that forwards requests. spidder dev --api forwards /api/ to your backend."],
+                    ["CPython", "The standard Python. spidder's arithmetic, builtins and formatting give CPython's answers."],
+                    ["Helper function", "A plain def at the top of a file that computes a value. It compiles to a JavaScript function."],
+                    ["Format spec", "The part after : in an f-string, such as .2f or >10, that says how to show a value."],
+                    ["Abort", "Cancelling a request that is still out, as spidder does when its component leaves."],
+                    ["Form control", "An element someone types into or picks from: input, textarea or select."],
+                    ["Component library", "Ready-made components you import instead of styling your own: spidder.ui."],
+                    ["ARIA", "Attributes that tell screen readers what an element is and its state."],
+                    ["PyPI", "The Python Package Index, where pip installs packages from."],
+                    ["Wheel", "A ready-built Python package for one platform. spidder's wheels carry the compiled compiler."],
+                    ["Project", "A folder made by spidder new: app.py, components/, public/ and pyproject.toml."],
+                    ["Static host", "Any server that sends files as they are, with no code running on it."],
+                    ["Checksum", "A fingerprint of a file (SHA-256). A changed file has a different one."],
+                  ]}
+                />
+                <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-[16px] font-semibold text-silk">Want to hear when the next phase ships?</p>
+                    <p className="mt-1 text-[14px] text-silk-2">Get updates by email: what changed, and how to upgrade.</p>
+                  </div>
+                  <Link
+                    href="/#waitlist"
+                    className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom hover:bg-[#f0182a]"
+                  >
+                    Get updates
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+      </>
+    ),
+  },
+};

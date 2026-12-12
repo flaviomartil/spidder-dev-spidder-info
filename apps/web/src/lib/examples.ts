@@ -153,7 +153,8 @@ export const exampleGroups: { group: string; intro: string; examples: Example[] 
 
 export const allExamples = exampleGroups.flatMap((g) => g.examples);
 
-export const examplesToc = [
-  { group: "Introduction", items: [{ id: "start", label: "How to use these" }] },
-  ...exampleGroups.map((g) => ({ group: g.group, items: g.examples.map((e) => ({ id: e.id, label: e.title })) })),
-] as const;
+/** The examples as pages: the introduction at /examples, then one page each. */
+export const examplesPagedToc = [
+  { group: "Introduction", items: [{ href: "/examples", label: "How to use these" }] },
+  ...exampleGroups.map((g) => ({ group: g.group, items: g.examples.map((e) => ({ href: `/examples/${e.id}`, label: e.title })) })),
+];

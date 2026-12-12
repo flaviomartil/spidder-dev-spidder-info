@@ -112,7 +112,7 @@ tax = total * TAX`}
             line shows three computed values, yet it is written <Strong>once</Strong>. The other two are Tea&apos;s row:
             its quantity, and its name, which is rewritten with the same text because the row&apos;s item is a new dict
             (spidder doesn&apos;t yet skip text that comes out the same; see the docs&apos;{" "}
-            <A href="/docs#limitations">limitations</A>).
+            <A href="/docs/limitations">limitations</A>).
           </P>
           <P>
             Then click <Strong>Rename the first item</Strong>: <Strong>2 writes</Strong>, both in that row. <C>items</C>{" "}

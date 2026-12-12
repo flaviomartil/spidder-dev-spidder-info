@@ -16,6 +16,7 @@ export type Block =
 export type Release = {
   /** "Unreleased", or a version such as "0.4.0". */
   version: string;
+  /** Its page is /changelog/<id>: "unreleased", or the version. */
   id: string;
   /** The paragraph under the heading that sums the release up. */
   summary: Block[];
@@ -91,7 +92,7 @@ export function parseChangelog(markdown: string): { intro: Block[]; releases: Re
         }))
       : splitLead(blocks(body));
     if (!kindStarts.length) summary.push(...sections.shift()!.blocks);
-    return { version, id: version === "Unreleased" ? "unreleased" : `v${version}`, summary, sections };
+    return { version, id: version.toLowerCase(), summary, sections };
   });
 
   return { intro: blocks(head), releases };
@@ -117,4 +118,27 @@ export async function readChangelog() {
     );
   }
   return changelog;
+}
+
+export function releaseHref(release: Release): string {
+  return `/changelog/${release.id}`;
+}
+
+/** The changelog as pages: all releases at /changelog, then each release, newest first. */
+export function changelogToc(releases: Release[]) {
+  const unreleased = releases.filter((r) => r.version === "Unreleased");
+  const shipped = releases.filter((r) => r.version !== "Unreleased");
+  return [
+    { group: "Changelog", items: [{ href: "/changelog", label: "All releases" }] },
+    ...(unreleased.length ? [{ group: "Coming next", items: unreleased.map((r) => ({ href: releaseHref(r), label: "Unreleased" })) }] : []),
+    { group: "Releases", items: shipped.map((r) => ({ href: releaseHref(r), label: r.version })) },
+  ];
+}
+
+/** How many list items each kind of change has, for the overview: { Added: 12, Changed: 5 }. */
+export function changeCounts(release: Release): [string, number][] {
+  return release.sections.flatMap((s) => {
+    const count = s.blocks.reduce((n, b) => n + (b.kind === "list" ? b.items.length : 0), 0);
+    return s.title && count ? [[s.title, count] as [string, number]] : [];
+  });
 }

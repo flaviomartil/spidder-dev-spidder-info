@@ -1,25 +1,7 @@
 import clsx from "clsx";
 import { AlertTriangle, Info, Lightbulb } from "lucide-react";
 import type { ReactNode } from "react";
-import type { DocsSectionId } from "@/lib/docs";
-
-/** A top-level docs section. Its id must be in the sidebar's table of contents. */
-export function DocSection({ id, eyebrow, title, children }: { id: DocsSectionId; eyebrow?: string; title: string; children: ReactNode }) {
-  return (
-    <section id={id} data-doc-section className="scroll-mt-28 border-t border-white/[0.06] pt-14 pb-4 first-of-type:border-t-0 first-of-type:pt-0">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h2 className="group mt-3 text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-semibold tracking-[-0.03em]">
-        <a href={`#${id}`} className="no-underline">
-          {title}
-          <span aria-hidden className="ml-2 text-silk-3 opacity-0 transition-opacity group-hover:opacity-100">
-            #
-          </span>
-        </a>
-      </h2>
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
+import Link from "next/link";
 
 export function H3({ children, id }: { children: ReactNode; id?: string }) {
   return (
@@ -35,8 +17,15 @@ export function P({ children, className }: { children: ReactNode; className?: st
 
 /** Inline code. */
 export function C({ children }: { children: ReactNode }) {
+  // Short code stays on one line; long code may still wrap at its spaces on a narrow screen.
+  const short = typeof children === "string" && children.length <= 24;
   return (
-    <code className="rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-px font-mono text-[0.86em] text-silk">
+    <code
+      className={clsx(
+        "rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-px font-mono text-[0.86em] text-silk",
+        short && "whitespace-nowrap",
+      )}
+    >
       {children}
     </code>
   );
@@ -125,9 +114,9 @@ export function Step({ n, title, children }: { n: number; title: string; childre
 /** An in-page or site link inside body text. */
 export function A({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className="text-silk underline decoration-white/25 underline-offset-4 transition-colors hover:decoration-venom-bright">
+    <Link href={href} className="text-silk underline decoration-white/25 underline-offset-4 transition-colors hover:decoration-venom-bright">
       {children}
-    </a>
+    </Link>
   );
 }
 

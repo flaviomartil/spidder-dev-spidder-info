@@ -58,7 +58,7 @@ export async function Hero() {
 
           <Reveal delay={0.24} className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
             <Link
-              href="/docs#quick-start"
+              href="/docs/quick-start"
               className="group flex h-11 items-center gap-2 rounded-xl bg-venom px-5 text-[14px] font-medium text-on-venom shadow-[0_0_0_1px_rgba(255,255,255,0.08)_inset,0_10px_30px_-10px_rgba(228,12,28,0.7)] transition-colors hover:bg-[#f0182a]"
             >
               Get started

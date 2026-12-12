@@ -134,7 +134,7 @@ export default async function Page() {
             <A href="/#roadmap">The roadmap</A>: what is coming, in order.
           </li>
           <li>
-            <A href="/docs#projects">Start a project</A>: <C>spidder new my-app</C>, then <C>spidder dev</C>, for an
+            <A href="/docs/projects">Start a project</A>: <C>spidder new my-app</C>, then <C>spidder dev</C>, for an
             app of your own.
           </li>
           <li>

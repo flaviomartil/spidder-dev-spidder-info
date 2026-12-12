@@ -110,7 +110,7 @@ export default function ComponentsPage() {
 
   return (
     <>
-      <main className="relative isolate pt-32 pb-24 sm:pt-36">
+      <main className="relative isolate overflow-x-clip pt-32 pb-24 sm:pt-36">
         <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[520px] bg-grid [mask-image:radial-gradient(60%_70%_at_50%_0%,black,transparent)]" />
         <div aria-hidden className="absolute top-[-280px] left-1/2 -z-10 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-venom/[0.10] blur-[130px]" />
 
@@ -230,7 +230,7 @@ def Signup():
                 <P>
                   <Strong>Styles.</Strong> The components are styled with Tailwind classes. <C>spidder dev</C> and{" "}
                   <C>spidder build</C> handle that for you, and a build includes only the CSS the components you use
-                  need. See <A href="/docs#styling">Styling with Tailwind</A>.
+                  need. See <A href="/docs/styling">Styling with Tailwind</A>.
                 </P>
                 <P>
                   <Strong>Learn more.</Strong> The tutorial&apos;s <A href="/docs/learn/library">component library</A>{" "}
