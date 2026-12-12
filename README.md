@@ -54,7 +54,7 @@ The components pages (`/components/<id>`) show each `spidder.ui` component's pre
 The previews are not kept here: they are developed with the components in the public repository
 [spidder-dev/components](https://github.com/spidder-dev/components), in its `previews/` folder. `pnpm demos`
 takes them at the commit the compiler's `spidder.ui` was copied from, which the first line of the
-compiler's `python/spidder/ui.py` names. So the pages show the components as that compiler ships them.
+compiler's built-in copy, `crates/spidder-compiler/library/spidder_ui.py`, names. So the pages show the components as that compiler ships them.
 It rewrites their imports to `from spidder.ui import ...`, compiles them, and puts each source beside its
 JavaScript in `apps/web/public/live/components/`, where the page reads it. `public/live/components/SOURCE`
 records the commit. Files a preview fetches, such as `people.json`, are copied from that repository's
