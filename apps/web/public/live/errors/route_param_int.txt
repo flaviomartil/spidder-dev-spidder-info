@@ -1,0 +1,5 @@
+error: `<id>` is part of the URL, so it is a string, but `Person()` declares `id: int`. Declare it `id: str` and convert it inside, e.g. `int(id)`
+  --> route_param_int.py:11:36
+   |
+11 |     return Router({"/people/<id>": Person})
+   |                                    ^

@@ -155,6 +155,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "pages",
+    title: "Pages",
+    summary: "Give an app several pages with a Router, pass part of the address as a prop, and put it online on any static host.",
+    concepts: ["Router", "param", "navigate", "location()", "rewrite"],
+    minutes: 20,
+  },
+  {
     slug: "recap",
     title: "What spidder leaves out",
     summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",

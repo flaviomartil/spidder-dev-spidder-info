@@ -1,0 +1,5 @@
+error: `Person()` has no prop `person_id` for the path's `<person_id>` (its props: id)
+  --> route_param_name.py:11:43
+   |
+11 |     return Router({"/people/<person_id>": Person})
+   |                                           ^

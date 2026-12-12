@@ -1,0 +1,838 @@
+const __rt=(()=>{
+let CURRENT=null;
+let OWNER=null;
+const PENDING=new Set();
+const PENDING_COMPUTED=new Set();
+let flushing=false;
+function signal(initial){
+let value=initial;
+const subscribers=new Set();
+return{
+get(){
+if(CURRENT){
+subscribers.add(CURRENT);
+CURRENT.sources.add(subscribers);
+}
+return value;
+},
+set(next){
+if(Object.is(value,next))return;
+value=next;
+for(const sub of subscribers)schedule(sub);
+},
+};
+}
+function effect(fn){
+const node={fn,sources:new Set(),disposed:false};
+if(OWNER)OWNER.push(()=>dispose(node));
+run(node);
+return()=>dispose(node);
+}
+function computed(fn){
+const value=signal(undefined);
+let last;
+let first=true;
+const node={
+fn(){
+const next=fn();
+if(first||!eq(last,next))value.set(next);
+first=false;
+last=next;
+},
+sources:new Set(),
+disposed:false,
+derived:true,
+};
+if(OWNER)OWNER.push(()=>dispose(node));
+run(node);
+return{get:value.get};
+}
+function untrack(fn){
+const previous=CURRENT;
+CURRENT=null;
+try{
+return fn();
+}finally{
+CURRENT=previous;
+}
+}
+function each(source,keyOf,buildRow){
+const anchor=document.createComment("");
+const fragment=document.createDocumentFragment();
+fragment.appendChild(anchor);
+let rows=[];
+let warned=false;
+const removeRow=(row)=>{
+row.dispose();
+row.node.remove();
+};
+if(OWNER){
+OWNER.push(()=>{
+for(const row of rows)removeRow(row);
+rows=[];
+anchor.remove();
+});
+}
+const reconcile=(items)=>{
+const parent=anchor.parentNode;
+if(items.length===0){
+for(const row of rows)removeRow(row);
+return[];
+}
+const pool=new Map();
+rows.forEach((row,position)=>{
+row.position=position;
+const queue=pool.get(row.key);
+if(queue)queue.push(row);
+else pool.set(row.key,[row]);
+});
+const seen=keyOf?new Set():null;
+const next=items.map((item)=>{
+const key=keyOf?keyOf(item):item;
+if(seen){
+if(seen.has(key)&&!warned){
+warned=true;
+console.warn(`spidder: duplicate list key ${str(key)}; keys should be unique.`);
+}
+seen.add(key);
+}
+const reused=pool.get(key)?.shift();
+if(reused){
+reused.item.set(item);
+return reused;
+}
+return{key,item,node:null,dispose:null,position:-1};
+});
+for(const queue of pool.values())for(const row of queue)removeRow(row);
+for(const row of next){
+if(row.node)continue;
+const item=signal(row.item);
+const[node,dispose]=scope(()=>buildRow(item));
+Object.assign(row,{item,node,dispose});
+}
+if(rows.length===0){
+const batch=document.createDocumentFragment();
+for(const row of next)batch.appendChild(row.node);
+parent.insertBefore(batch,anchor);
+return next;
+}
+const stays=longestIncreasing(next.map((row)=>row.position));
+let successor=anchor;
+for(let i=next.length-1;i>=0;i--){
+const row=next[i];
+if(!stays[i])parent.insertBefore(row.node,successor);
+successor=row.node;
+}
+return next;
+};
+effect(()=>{
+const items=toList(source());
+untrack(()=>{
+rows=reconcile(items);
+});
+});
+return fragment;
+}
+let APP_BASE=null;
+function appBase(){
+if(APP_BASE===null){
+const meta=document.querySelector('meta[name="spidder-base"]');
+APP_BASE=(meta?.content??"").replace(/\/+$/,"");
+}
+return APP_BASE;
+}
+function appUrl(value){
+if(typeof value==="string"&&value.startsWith("/")&&!value.startsWith("//")){
+return appBase()+value;
+}
+return value;
+}
+let PATH=null;
+let QUERY=null;
+function urlSignals(){
+if(!PATH){
+PATH=signal(appPath());
+QUERY=signal(readQuery());
+startHistory();
+addEventListener("popstate",(event)=>{
+leaveEntry();
+ENTRY=event.state?.spidder??newEntry();
+readLocation();
+restoreScroll(location.hash);
+});
+document.addEventListener("click",followLink);
+}
+return PATH;
+}
+function urlPath(){
+return{get:urlSignals().get};
+}
+function urlQuery(){
+urlSignals();
+return{get:QUERY.get};
+}
+function appPath(){
+const folder=appBase();
+const pathname=location.pathname;
+if(!folder)return pathname;
+if(pathname===folder)return"/";
+return pathname.startsWith(folder+"/")?pathname.slice(folder.length):null;
+}
+function readQuery(){
+const values={};
+for(const[key,value]of new URLSearchParams(location.search)){
+if(!(key in values))values[key]=value;
+}
+return values;
+}
+function readLocation(){
+PATH.set(appPath());
+const next=readQuery();
+if(!eq(QUERY.get(),next))QUERY.set(next);
+}
+let ENTRY=null;
+let SCROLLS=new Map();
+let ENTRIES_MADE=0;
+function newEntry(){
+return`${Date.now().toString(36)}.${ENTRIES_MADE++}`;
+}
+function startHistory(){
+if("scrollRestoration"in history)history.scrollRestoration="manual";
+try{
+SCROLLS=new Map(JSON.parse(sessionStorage.getItem("spidder-scroll")??"[]"));
+}catch{
+SCROLLS=new Map();
+}
+ENTRY=history.state?.spidder;
+if(!ENTRY){
+ENTRY=newEntry();
+history.replaceState({...history.state,spidder:ENTRY},"");
+}
+addEventListener("pagehide",()=>{
+leaveEntry();
+try{
+sessionStorage.setItem("spidder-scroll",JSON.stringify([...SCROLLS].slice(-50)));
+}catch{
+}
+});
+}
+function leaveEntry(){
+SCROLLS.set(ENTRY,[scrollX,scrollY]);
+}
+function restoreScroll(hash,saved=true){
+queueMicrotask(()=>{
+let target=null;
+try{
+target=hash&&document.getElementById(decodeURIComponent(hash.slice(1)));
+}catch{
+target=null;
+}
+const position=saved&&SCROLLS.get(ENTRY);
+if(position)scrollTo(position[0],position[1]);
+else if(target)target.scrollIntoView();
+else scrollTo(0,0);
+});
+}
+function followLink(event){
+if(event.defaultPrevented||event.button!==0)return;
+if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+const link=event.target.closest?.("a[href]");
+if(!link||!(link instanceof HTMLAnchorElement))return;
+if((link.target&&link.target!=="_self")||link.hasAttribute("download"))return;
+if(link.relList.contains("external"))return;
+const to=new URL(link.href);
+if(to.origin!==location.origin)return;
+if(to.pathname===location.pathname&&to.search===location.search&&to.hash)return;
+const folder=appBase();
+if(folder&&to.pathname!==folder&&!to.pathname.startsWith(folder+"/"))return;
+event.preventDefault();
+goTo(to,false);
+}
+function navigate(to,replace=false){
+const target=new URL(appUrl(str(to)),location.href);
+if(target.origin!==location.origin){
+location.assign(target.href);
+return;
+}
+goTo(target,replace);
+}
+function goTo(target,replace){
+urlSignals();
+const next=target.pathname+target.search+target.hash;
+if(next===location.pathname+location.search+location.hash){
+restoreScroll(target.hash,false);
+return;
+}
+if(replace){
+history.replaceState({...history.state,spidder:ENTRY},"",next);
+readLocation();
+return;
+}
+leaveEntry();
+ENTRY=newEntry();
+history.pushState({spidder:ENTRY},"",next);
+readLocation();
+restoreScroll(target.hash,false);
+}
+function router(routes,notFound){
+const table=routes.map(([pattern,build])=>[
+pattern.split("/").filter(Boolean).map((part)=>(part.startsWith("<")?{param:part.slice(1,-1)}:part)),
+build,
+]);
+const anchor=document.createComment("");
+const fragment=document.createDocumentFragment();
+fragment.appendChild(anchor);
+let shown;
+let params={};
+let nodes=[];
+let disposePage=null;
+const clear=()=>{
+if(disposePage)disposePage();
+for(const node of nodes)node.remove();
+nodes=[];
+disposePage=null;
+};
+if(OWNER){
+OWNER.push(()=>{
+clear();
+anchor.remove();
+});
+}
+effect(()=>{
+const current=urlSignals().get();
+const[index,values]=current===null?[-1,{}]:matchRoute(table,current);
+if(index===shown){
+for(const name in values)params[name].set(values[name]);
+return;
+}
+shown=index;
+untrack(()=>{
+clear();
+const build=index===-1?notFound:table[index][1];
+if(!build)return;
+params={};
+for(const name in values)params[name]=signal(values[name]);
+const[node,dispose]=scope(()=>build((name)=>params[name].get()));
+nodes=node.nodeType===11?[...node.childNodes]:[node];
+disposePage=dispose;
+anchor.parentNode.insertBefore(node,anchor);
+});
+});
+return fragment;
+}
+function matchRoute(table,path){
+let parts;
+try{
+parts=path.split("/").filter(Boolean).map(decodeURIComponent);
+}catch{
+return[-1,{}];
+}
+let best=-1;
+let bestRank="";
+let bestValues={};
+table.forEach(([segments],index)=>{
+if(segments.length!==parts.length)return;
+const values={};
+let rank="";
+for(let i=0;i<segments.length;i++){
+const segment=segments[i];
+if(typeof segment==="string"){
+if(segment!==parts[i])return;
+rank+="1";
+}else{
+values[segment.param]=parts[i];
+rank+="0";
+}
+}
+if(best===-1||rank>bestRank){
+best=index;
+bestRank=rank;
+bestValues=values;
+}
+});
+return[best,bestValues];
+}
+function mount(component,target,props={}){
+const[node,dispose]=scope(()=>untrack(()=>component(props)));
+const nodes=node.nodeType===11?[...node.childNodes]:[node];
+target.appendChild(node);
+return()=>{
+dispose();
+for(const child of nodes)child.remove();
+};
+}
+function attr(el,name,value){
+if(name==="checked"){
+const next=truthy(value);
+if(el.checked!==next)el.checked=next;
+return;
+}
+if(name==="value"){
+const next=value===null||value===undefined?"":str(value);
+if(el.value!==next)el.value=next;
+return;
+}
+if(value===null||value===undefined||value===false){
+if(el.hasAttribute(name))el.removeAttribute(name);
+return;
+}
+const next=value===true?"":str(value);
+if(el.getAttribute(name)!==next)el.setAttribute(name,next);
+}
+function every(seconds,fn){
+let id=null;
+const alive=lifetime(()=>clearInterval(id));
+queueMicrotask(()=>{
+if(alive())id=setInterval(()=>untrack(fn),untrack(seconds)*1000);
+});
+}
+function lifetime(stop){
+let alive=true;
+if(OWNER){
+OWNER.push(()=>{
+alive=false;
+if(stop)stop();
+});
+}
+return()=>alive;
+}
+function value(event){
+if(event.type==="keydown"||event.type==="keyup")return event.key;
+const el=event.target;
+if(el.type==="checkbox"||el.type==="radio")return el.checked;
+if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.value);
+return el.value;
+}
+function longestIncreasing(values){
+const tails=[];
+const previous=new Int32Array(values.length).fill(-1);
+for(let i=0;i<values.length;i++){
+const value=values[i];
+if(value<0)continue;
+let low=0;
+let high=tails.length;
+while(low<high){
+const mid=(low+high)>>1;
+if(values[tails[mid]]<value)low=mid+1;
+else high=mid;
+}
+if(low>0)previous[i]=tails[low-1];
+tails[low]=i;
+}
+const marks=new Uint8Array(values.length);
+for(let k=tails.length?tails[tails.length-1]:-1;k>=0;k=previous[k]){
+marks[k]=1;
+}
+return marks;
+}
+const isDict=(value)=>
+value!==null&&typeof value==="object"&&!Array.isArray(value);
+const typeName=(value)=>
+value===null||value===undefined
+?"NoneType"
+:Array.isArray(value)
+?"list"
+:isDict(value)
+?"dict"
+:{string:"str",number:"int",boolean:"bool"}[typeof value]??typeof value;
+function truthy(value){
+if(Array.isArray(value)||typeof value==="string")return value.length>0;
+if(isDict(value))return Object.keys(value).length>0;
+return Boolean(value);
+}
+function or(value,rest){
+return truthy(value)?value:rest();
+}
+function eq(a,b){
+if(a===b)return true;
+if(Array.isArray(a)){
+return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+}
+if(isDict(a)){
+if(!isDict(b))return false;
+const keys=Object.keys(a);
+return keys.length===Object.keys(b).length&&
+keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
+}
+return false;
+}
+function len(value){
+if(Array.isArray(value)||typeof value==="string")return value.length;
+if(isDict(value))return Object.keys(value).length;
+throw new TypeError(`object of type '${typeName(value)}' has no len()`);
+}
+function contains(container,item){
+if(typeof container==="string")return container.includes(item);
+if(Array.isArray(container))return container.some((x)=>eq(x,item));
+if(isDict(container))return Object.hasOwn(container,item);
+throw new TypeError(`argument of type '${typeName(container)}' is not iterable`);
+}
+function list(value){
+return[...toList(value)];
+}
+function toList(value){
+if(Array.isArray(value))return value;
+if(typeof value==="string")return[...value];
+if(isDict(value))return Object.keys(value);
+throw new TypeError(`'${typeName(value)}' object is not iterable`);
+}
+function str(value){
+if(value===true)return"True";
+if(value===false)return"False";
+if(value===null||value===undefined)return"None";
+if(Array.isArray(value)||isDict(value))return repr(value);
+return String(value);
+}
+function repr(value){
+if(typeof value==="string"){
+const quote=value.includes("'")&&!value.includes('"')?'"':"'";
+let body=value
+.replace(/\\/g,"\\\\")
+.replace(/\n/g,"\\n")
+.replace(/\r/g,"\\r")
+.replace(/\t/g,"\\t");
+if(quote==="'")body=body.replace(/'/g,"\\'");
+return quote+body+quote;
+}
+if(Array.isArray(value))return"["+value.map(repr).join(", ")+"]";
+if(isDict(value)){
+return"{"+Object.entries(value).map(([k,v])=>`${repr(k)}: ${repr(v)}`).join(", ")+"}";
+}
+return str(value);
+}
+function pyError(name,message){
+const error=new Error(message);
+error.name=name;
+return error;
+}
+const typeOf=(value)=>
+typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
+function receiver(value,kind,method){
+const ok=kind==="str"?typeof value==="string":isDict(value);
+if(!ok){
+throw pyError("AttributeError",`'${typeOf(value)}' object has no attribute '${method}'`);
+}
+return value;
+}
+function affixes(value,method){
+const list=Array.isArray(value)?value:[value];
+return list.map((item)=>{
+if(typeof item!=="string"){
+throw pyError(
+"TypeError",
+`${method} first arg must be str or a tuple of str, not ${typeOf(item)}`,
+);
+}
+return item;
+});
+}
+function pyStartswith(text,prefix){
+receiver(text,"str","startswith");
+return affixes(prefix,"startswith").some((item)=>text.startsWith(item));
+}
+function pyGet(dict,key,fallback=null){
+receiver(dict,"dict","get");
+return Object.hasOwn(dict,key)?dict[key]:fallback;
+}
+function scope(fn){
+const cleanups=[];
+const previous=OWNER;
+OWNER=cleanups;
+try{
+return[fn(),()=>{
+for(const cleanup of cleanups.splice(0))cleanup();
+}];
+}finally{
+OWNER=previous;
+}
+}
+function run(node){
+if(node.disposed)return;
+unsubscribe(node);
+const previous=CURRENT;
+CURRENT=node;
+try{
+node.fn();
+}catch(error){
+(globalThis.reportError??console.error)(error);
+}finally{
+CURRENT=previous;
+}
+}
+function unsubscribe(node){
+for(const subscribers of node.sources)subscribers.delete(node);
+node.sources.clear();
+}
+function dispose(node){
+node.disposed=true;
+unsubscribe(node);
+PENDING.delete(node);
+PENDING_COMPUTED.delete(node);
+}
+function schedule(node){
+(node.derived?PENDING_COMPUTED:PENDING).add(node);
+if(flushing)return;
+flushing=true;
+queueMicrotask(flush);
+}
+function flush(){
+while(PENDING_COMPUTED.size||PENDING.size){
+const queue=PENDING_COMPUTED.size?PENDING_COMPUTED:PENDING;
+const node=queue.values().next().value;
+queue.delete(node);
+run(node);
+}
+flushing=false;
+}
+return{eq,truthy,appUrl,each,effect,attr,str,signal,computed,navigate,value,urlPath,urlQuery,pyGet,contains,len,pyStartswith,router,mount};
+})();
+const __m_pages=(()=>{
+const PEOPLE=[({"id":"ada","name":"Ada Lovelace","role":"Mathematician","next":"grace"}),({"id":"grace","name":"Grace Hopper","role":"Rear admiral","next":"alan"}),({"id":"alan","name":"Alan Turing","role":"Logician","next":"katherine"}),({"id":"katherine","name":"Katherine Johnson","role":"Mathematician","next":"edsger"}),({"id":"edsger","name":"Edsger Dijkstra","role":"Computer scientist","next":"barbara"}),({"id":"barbara","name":"Barbara Liskov","role":"Computer scientist","next":"donald"}),({"id":"donald","name":"Donald Knuth","role":"Author","next":"margaret"}),({"id":"margaret","name":"Margaret Hamilton","role":"Engineer","next":"dennis"}),({"id":"dennis","name":"Dennis Ritchie","role":"Systems programmer","next":"frances"}),({"id":"frances","name":"Frances Allen","role":"Compiler pioneer","next":"john"}),({"id":"john","name":"John Backus","role":"Language designer","next":"radia"}),({"id":"radia","name":"Radia Perlman","role":"Network engineer","next":"ada"})];
+function find(id){
+let found=PEOPLE.filter((person)=>__rt.eq(person["id"],id));
+return(__rt.truthy(found)?found.at(0):null);
+}
+function Home(){
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("The team");
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("p");
+__el4.className="mt-2 text-zinc-400";
+const __txt5=document.createTextNode("Twelve people, one page each. Every link here changes the page without reloading it.");
+__el4.appendChild(__txt5);
+__el1.appendChild(__el4);
+const __el6=document.createElement("a");
+__el6.className="mt-4 inline-block text-red-400 underline";
+__el6.setAttribute("href",__rt.appUrl("/people"));
+const __txt7=document.createTextNode("See everyone");
+__el6.appendChild(__txt7);
+__el1.appendChild(__el6);
+return __el1;
+}
+function People(){
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("Everyone");
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("a");
+__el4.className="mt-2 inline-block text-sm text-red-400 underline";
+__el4.setAttribute("href",__rt.appUrl("/people/new"));
+const __txt5=document.createTextNode("Add someone");
+__el4.appendChild(__txt5);
+__el1.appendChild(__el4);
+const __el6=document.createElement("ul");
+__el6.className="mt-4 flex flex-col gap-1";
+const __list7=__rt.each(()=>PEOPLE,(person)=>person["id"],(person)=>{
+const __el8=document.createElement("li");
+const __el9=document.createElement("a");
+__el9.className="flex justify-between rounded-lg border border-white/10 px-3 py-3 hover:bg-white/5";
+__rt.effect(()=>__rt.attr(__el9,"href",__rt.appUrl(("/people/"+__rt.str(person.get()["id"])))));
+const __el10=document.createElement("span");
+const __txt11=document.createTextNode("");
+__rt.effect(()=>{__txt11.data=__rt.str(person.get()["name"]);});
+__el10.appendChild(__txt11);
+__el9.appendChild(__el10);
+const __el12=document.createElement("span");
+__el12.className="text-xs text-zinc-500";
+const __txt13=document.createTextNode("");
+__rt.effect(()=>{__txt13.data=__rt.str(person.get()["role"]);});
+__el12.appendChild(__txt13);
+__el9.appendChild(__el12);
+__el8.appendChild(__el9);
+return __el8;
+});
+__el6.appendChild(__list7);
+__el1.appendChild(__el6);
+return __el1;
+}
+function Person(__props={}){
+const id=__props.id;
+const waves=__rt.signal(0);
+const set_waves=(v)=>waves.set(v);
+const person=__rt.computed(()=>find(id()));
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("");
+__rt.effect(()=>{__txt3.data=__rt.str((__rt.truthy(person.get())?person.get()["name"]:("No one called "+__rt.str(id()))));});
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("p");
+__el4.className="mt-1 text-zinc-400";
+const __txt5=document.createTextNode("");
+__rt.effect(()=>{__txt5.data=__rt.str((__rt.truthy(person.get())?person.get()["role"]:"Check the address."));});
+__el4.appendChild(__txt5);
+__el1.appendChild(__el4);
+const __el6=document.createElement("button");
+__el6.className="mt-4 rounded-lg border border-white/15 px-3 py-1.5 text-sm";
+__el6.addEventListener("click",()=>set_waves((waves.get()+1)));
+const __txt7=document.createTextNode("");
+__rt.effect(()=>{__txt7.data=("Wave ("+__rt.str(waves.get())+")");});
+__el6.appendChild(__txt7);
+__el1.appendChild(__el6);
+const __el8=document.createElement("div");
+__el8.className="mt-6 flex gap-4 text-sm";
+const __el9=document.createElement("a");
+__el9.className="text-red-400 underline";
+__rt.effect(()=>__rt.attr(__el9,"href",__rt.appUrl((__rt.truthy(person.get())?("/people/"+__rt.str(person.get()["next"])):"/people"))));
+const __txt10=document.createTextNode("Next person");
+__el9.appendChild(__txt10);
+__el8.appendChild(__el9);
+const __el11=document.createElement("button");
+__el11.className="text-zinc-400 underline";
+__el11.addEventListener("click",()=>__rt.navigate("/people"));
+const __txt12=document.createTextNode("Back to everyone");
+__el11.appendChild(__txt12);
+__el8.appendChild(__el11);
+__el1.appendChild(__el8);
+return __el1;
+}
+function NewPerson(){
+const name=__rt.signal("");
+const set_name=(v)=>name.set(v);
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("Add someone");
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("input");
+__el4.className="mt-4 w-full rounded-lg border border-white/15 bg-transparent px-3 py-2";
+__rt.effect(()=>__rt.attr(__el4,"value",name.get()));
+__el4.setAttribute("placeholder","Name");
+__el4.addEventListener("input",(__e)=>{const text=__rt.value(__e);set_name(text);});
+__el1.appendChild(__el4);
+const __el5=document.createElement("button");
+__el5.className="mt-3 rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white";
+__el5.addEventListener("click",()=>__rt.navigate("/people"));
+const __txt6=document.createTextNode("Save");
+__el5.appendChild(__txt6);
+__el1.appendChild(__el5);
+return __el1;
+}
+function Search(){
+const _=__rt.urlPath();
+const query=__rt.urlQuery();
+const q=__rt.computed(()=>__rt.pyGet(query.get(),"q",""));
+const found=__rt.computed(()=>PEOPLE.filter((person)=>__rt.contains(person["name"],q.get())));
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("Search");
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("input");
+__el4.className="mt-4 w-full rounded-lg border border-white/15 bg-transparent px-3 py-2";
+__rt.effect(()=>__rt.attr(__el4,"value",q.get()));
+__el4.setAttribute("placeholder","Type a name");
+__el4.addEventListener("input",(__e)=>{const text=__rt.value(__e);__rt.navigate(("?q="+__rt.str(text)),true);});
+__el1.appendChild(__el4);
+const __el5=document.createElement("ul");
+__el5.className="mt-3 flex flex-col gap-1 text-sm";
+const __list6=__rt.each(()=>found.get(),(person)=>person["id"],(person)=>{
+const __el7=document.createElement("li");
+const __el8=document.createElement("a");
+__el8.className="underline";
+__rt.effect(()=>__rt.attr(__el8,"href",__rt.appUrl(("/people/"+__rt.str(person.get()["id"])))));
+const __txt9=document.createTextNode("");
+__rt.effect(()=>{__txt9.data=__rt.str(person.get()["name"]);});
+__el8.appendChild(__txt9);
+__el7.appendChild(__el8);
+return __el7;
+});
+__el5.appendChild(__list6);
+__el1.appendChild(__el5);
+const __el10=document.createElement("p");
+__el10.className="mt-2 text-xs text-zinc-500";
+const __txt11=document.createTextNode("");
+__rt.effect(()=>{__txt11.data=(__rt.str(__rt.len(found.get()))+" of "+__rt.str(__rt.len(PEOPLE)));});
+__el10.appendChild(__txt11);
+__el1.appendChild(__el10);
+return __el1;
+}
+function NotFound(){
+const path=__rt.urlPath();
+const _=__rt.urlQuery();
+const __el1=document.createElement("div");
+const __el2=document.createElement("h1");
+__el2.className="text-2xl font-semibold";
+const __txt3=document.createTextNode("Nothing here");
+__el2.appendChild(__txt3);
+__el1.appendChild(__el2);
+const __el4=document.createElement("p");
+__el4.className="mt-2 text-zinc-400";
+const __txt5=document.createTextNode("");
+__rt.effect(()=>{__txt5.data=("There is no page at "+__rt.str(path.get())+".");});
+__el4.appendChild(__txt5);
+__el1.appendChild(__el4);
+const __el6=document.createElement("button");
+__el6.className="mt-4 text-red-400 underline";
+__el6.addEventListener("click",()=>__rt.navigate("/"));
+const __txt7=document.createTextNode("Go home");
+__el6.appendChild(__txt7);
+__el1.appendChild(__el6);
+return __el1;
+}
+function NavLink(__props={}){
+const label=__props.label;
+const to=__props.to;
+const path=__rt.urlPath();
+const _=__rt.urlQuery();
+const here=__rt.computed(()=>((path.get()===to())||((to()!=="/")&&__rt.pyStartswith(path.get(),(__rt.str(to())+"/")))));
+const __el1=document.createElement("a");
+__rt.effect(()=>__rt.attr(__el1,"class",(here.get()?"font-semibold text-white":"text-zinc-400")));
+__rt.effect(()=>__rt.attr(__el1,"href",__rt.appUrl(to())));
+const __txt2=document.createTextNode("");
+__rt.effect(()=>{__txt2.data=__rt.str(label());});
+__el1.appendChild(__txt2);
+return __el1;
+}
+function App(){
+const __el1=document.createElement("div");
+__el1.className="min-h-screen bg-zinc-950 p-5 text-zinc-100";
+const __el2=document.createElement("nav");
+__el2.className="mb-6 flex gap-4 border-b border-white/10 pb-3 text-sm";
+const __c3=NavLink({label:()=>"Home",to:()=>"/"});
+__el2.appendChild(__c3);
+const __c4=NavLink({label:()=>"People",to:()=>"/people"});
+__el2.appendChild(__c4);
+const __c5=NavLink({label:()=>"Search",to:()=>"/search"});
+__el2.appendChild(__c5);
+const __el6=document.createElement("a");
+__el6.className="ml-auto text-zinc-500";
+__el6.setAttribute("href","https://github.com/spidder-dev/spidder");
+__el6.setAttribute("target","_blank");
+const __txt7=document.createTextNode("spidder on GitHub");
+__el6.appendChild(__txt7);
+__el2.appendChild(__el6);
+__el1.appendChild(__el2);
+const __router8=__rt.router([
+["/",(__p)=>Home()],
+["/people",(__p)=>People()],
+["/people/\u003cid>",(__p)=>Person({id:()=>__p("id")})],
+["/people/new",(__p)=>NewPerson()],
+["/search",(__p)=>Search()],
+],(__p)=>NotFound());
+__el1.appendChild(__router8);
+return __el1;
+}
+return{PEOPLE,find,Home,People,Person,NewPerson,Search,NotFound,NavLink,App};
+})();
+export const PEOPLE=__m_pages.PEOPLE;
+export const find=__m_pages.find;
+export const Home=__m_pages.Home;
+export const People=__m_pages.People;
+export const Person=__m_pages.Person;
+export const NewPerson=__m_pages.NewPerson;
+export const Search=__m_pages.Search;
+export const NotFound=__m_pages.NotFound;
+export const NavLink=__m_pages.NavLink;
+export const App=__m_pages.App;
+export const mount=__rt.mount;
+export const signal=__rt.signal;
+export const effect=__rt.effect;

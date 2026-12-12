@@ -1,0 +1,68 @@
+pages.py
+
+Home (line 26)
+  no live values: built once, never written again
+
+People (line 36)
+  person  row item of the list in <ul>, line 42
+    → `href` of <a>                            line 44  (in each row)
+    → text in <span>                           line 45  (in each row)
+    → text in <span>                           line 46  (in each row)
+
+Person (line 59)
+  id  prop, line 59
+    → `person`, computed                       line 63
+    → text in <h1>                             line 65
+  waves  state, line 62
+    → text in <button>                         line 67
+  person  computed, line 63
+    → text in <h1>                             line 65
+    → text in <p>                              line 66
+    → `href` of <a>                            line 72
+
+NewPerson (line 82)
+  name  state, line 84
+    → `value` of <input>                       line 87
+
+Search (line 95)
+  _  from the URL, line 97
+    · never read
+  query  from the URL, line 97
+    → `q`, computed                            line 98
+  q  computed, line 98
+    → `found`, computed                        line 99
+    → `value` of <input>                       line 102
+  found  computed, line 99
+    → which rows the list in <ul> has          line 106
+    → text in <p>                              line 111
+  person  row item of the list in <ul>, line 106
+    → `href` of <a>                            line 107  (in each row)
+    → text in <a>                              line 107  (in each row)
+
+NotFound (line 116)
+  path  from the URL, line 117
+    → text in <p>                              line 120
+  _  from the URL, line 117
+    · never read
+
+NavLink (line 126)
+  label  prop, line 126
+    → text in <a>                              line 130
+  to  prop, line 126
+    → `here`, computed                         line 129
+    → `href` of <a>                            line 130
+  path  from the URL, line 128
+    → `here`, computed                         line 129
+  _  from the URL, line 128
+    · never read
+  here  computed, line 129
+    → class of <a>                             line 130
+
+App (line 134)
+  the URL's path  changes on navigation, line 148
+    → which page the Router shows              line 148
+    → prop `id` of Person                      line 148  (while `/people/<id>` shows)
+
+8 components · 18 live values · 25 wires
+32 elements and 13 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.
