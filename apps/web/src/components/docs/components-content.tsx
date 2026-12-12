@@ -146,13 +146,22 @@ export const componentsIntro: Record<"overview" | "usage" | "customise", { title
                     in a plainer slate style. Upgrade with <C>pip install -U spidder</C>.
                   </P>
                 </Callout>
+                <Callout kind="note" title={`Coming in ${site.nextVersion}: a package of their own`}>
+                  <P>
+                    From spidder {site.nextVersion}, not on PyPI yet, the components are their own package,{" "}
+                    <A href="https://pypi.org/project/spidder-ui/">spidder-ui</A>. <C>pip install spidder</C> installs it,
+                    so nothing changes for your app, and <C>pip install -U spidder-ui</C> updates the components without
+                    waiting for a new spidder. <C>from spidder_ui import Button</C> works too: it is the same module as{" "}
+                    <C>spidder.ui</C>.
+                  </P>
+                </Callout>
                 <Callout kind="note" title="Developed in the open">
                   <P>
                     The components have their own public repository, <A href={site.componentsRepo}>spidder-dev/components</A>:
                     one Python file each, a preview of each, and a playground that shows them all. Fixes, new variants and
                     new components are welcome, and working on one needs only <C>pip install spidder</C>. The{" "}
                     <A href={`${site.componentsRepo}/blob/main/CONTRIBUTING.md`}>contributing guide</A> explains how. A
-                    change merged there ships in the next spidder release.
+                    change merged there ships in the next release of the components.
                   </P>
                 </Callout>
         </>

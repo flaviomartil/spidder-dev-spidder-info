@@ -18,17 +18,20 @@ fi
 
 # The components pages: one preview per spidder.ui component. The previews are
 # developed with the components in github.com/spidder-dev/components; they are
-# taken at the commit the compiler's spidder.ui was copied from (named in the
-# first line of its python/spidder/ui.py), so each page shows the components as
-# this compiler ships them. COMPONENTS_REPO=<checkout> uses a local copy as it
+# taken at the commit the compiler's built-in spidder.ui was copied from (named
+# in the first line of crates/spidder-compiler/library/spidder_ui.py, or of
+# python/spidder/ui.py in compilers before spidder-ui was a package), so each
+# page shows the components as this compiler ships them. COMPONENTS_REPO=<checkout> uses a local copy as it
 # is instead, to try previews that are not in the compiler yet.
 if [[ -n "${COMPONENTS_REPO:-}" ]]; then
   components="$COMPONENTS_REPO"
   components_ref="local checkout $(git -C "$components" describe --always --dirty 2>/dev/null || echo "$components")"
 else
-  components_ref="$(sed -n '1s|^# Generated from https://github.com/spidder-dev/components (\([0-9a-f]*\)).*|\1|p' "$repo/python/spidder/ui.py")"
+  built_in="$repo/crates/spidder-compiler/library/spidder_ui.py"
+  [[ -f "$built_in" ]] || built_in="$repo/python/spidder/ui.py"
+  components_ref="$(sed -n '1s|^# Generated from https://github.com/spidder-dev/components (\([0-9a-f]*\)).*|\1|p' "$built_in")"
   if [[ -z "$components_ref" ]]; then
-    echo "error: $repo/python/spidder/ui.py does not name the spidder-dev/components commit it was" >&2
+    echo "error: $built_in does not name the spidder-dev/components commit it was" >&2
     echo "copied from. Use a compiler checkout that takes spidder.ui from that repository," >&2
     echo "or set COMPONENTS_REPO to a checkout of it." >&2
     exit 1
