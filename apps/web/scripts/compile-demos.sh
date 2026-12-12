@@ -162,3 +162,6 @@ for name in "${examples[@]}"; do
   rm -rf "$scratch"
 done
 printf '\n}\n' >>"$sizes"
+
+# The changelog page shows the compiler repo's CHANGELOG.md, copied in as it is.
+cp "$repo/CHANGELOG.md" "$here/spidder/CHANGELOG.md"

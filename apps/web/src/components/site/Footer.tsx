@@ -24,6 +24,7 @@ const columns = [
     title: "Project",
     links: [
       { href: "/#roadmap", label: "Roadmap" },
+      { href: "/changelog", label: "Changelog" },
       { href: "/#tradeoffs", label: "Trade-offs" },
       { href: "/#waitlist", label: "Get updates" },
       { href: site.pypi, label: "PyPI" },
