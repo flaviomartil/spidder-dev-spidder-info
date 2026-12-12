@@ -1,4 +1,4 @@
-error: `spidder.ui` defines no `Buton` (it defines: Icon, Spinner, Skeleton, Progress, Button, Badge, Avatar, Card, Stack, TextField, Checkbox, Switch, Select, Tabs, Alert, Toast, AsyncView, Dialog, Menu, Table, ICONS, ACCENT_RING, SURFACE, AVATAR_TONES)
+error: `spidder.ui` defines no `Buton` (it defines: Icon, Spinner, Skeleton, Progress, Button, Badge, Avatar, Card, Stack, TextField, Checkbox, Switch, Select, Tabs, Alert, Toast, AsyncView, Dialog, Menu, Table, ACCENT_RING, SURFACE, ICONS, AVATAR_TONES)
   --> lib_typo.py:2:24
   |
 2 | from spidder.ui import Buton

@@ -4,7 +4,7 @@ from spidder.ui import AsyncView, Button, Stack
 
 @component
 def AsyncViewDemo():
-    url, set_url = state("/learn-data/people.json")
+    url, set_url = state("/people.json")
     people, loading, error, reload = fetch(url)
 
     return div(
@@ -14,8 +14,8 @@ def AsyncViewDemo():
                 horizontal=True,
                 gap="sm",
                 children=[
-                    Button("Load the team", variant="secondary", on_click=lambda: set_url("/learn-data/people.json")),
-                    Button("Load a missing file", variant="secondary", on_click=lambda: set_url("/learn-data/missing.json")),
+                    Button("Load the team", variant="secondary", on_click=lambda: set_url("/people.json")),
+                    Button("Load a missing file", variant="secondary", on_click=lambda: set_url("/missing.json")),
                     Button("Reload", variant="ghost", on_click=reload),
                 ],
             ),

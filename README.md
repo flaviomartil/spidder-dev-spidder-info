@@ -50,6 +50,18 @@ repo, not here. `team.py` fetches `/team.json` and `/team/<id>.json`, so those a
 `apps/web/public/`. `pnpm demos` compiles all of them. The topics, notes and practice tasks are in
 `apps/web/src/lib/examples.ts`: when you change an app, check its tasks still make sense.
 
+The components pages (`/components/<id>`) show each `spidder.ui` component's preview, live and as code.
+The previews are not kept here: they are developed with the components in the public repository
+[spidder-dev/components](https://github.com/spidder-dev/components), in its `previews/` folder. `pnpm demos`
+takes them at the commit the compiler's `spidder.ui` was copied from, which the first line of the
+compiler's `python/spidder/ui.py` names. So the pages show the components as that compiler ships them.
+It rewrites their imports to `from spidder.ui import ...`, compiles them, and puts each source beside its
+JavaScript in `apps/web/public/live/components/`, where the page reads it. `public/live/components/SOURCE`
+records the commit. Files a preview fetches, such as `people.json`, are copied from that repository's
+`public/` to `apps/web/public/`. To change a preview, change it there. To try previews the compiler has
+not taken yet, run `COMPONENTS_REPO=~/Desktop/spidder-components pnpm demos`. The two demos of the
+"Making it yours" page, in `apps/web/spidder/components/`, are the site's own.
+
 The docs, the examples and the changelog are read a page at a time, with Previous and Next, as the
 tutorial is. The docs' sections, in order, are in `apps/web/src/lib/docs.ts` and their text in
 `apps/web/src/components/docs/content.tsx`; each one is its own page, `/docs/<id>`, and the first is

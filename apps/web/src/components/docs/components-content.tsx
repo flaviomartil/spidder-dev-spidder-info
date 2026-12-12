@@ -39,7 +39,7 @@ export function ComponentTitle({ doc }: { doc: ComponentDoc }) {
 
 /** One component: what it is, a live preview, its code, and its props. */
 export async function ComponentBody({ doc }: { doc: ComponentDoc }) {
-  const code = await readDemo(`spidder/components/${doc.file}.py`);
+  const code = await readDemo(`public/live/components/${doc.file}.py`);
   return (
     <>
       <P>

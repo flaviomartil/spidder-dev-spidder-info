@@ -16,6 +16,29 @@ if [[ ! -f "$repo/Cargo.toml" ]]; then
   exit 1
 fi
 
+# The components pages: one preview per spidder.ui component. The previews are
+# developed with the components in github.com/spidder-dev/components; they are
+# taken at the commit the compiler's spidder.ui was copied from (named in the
+# first line of its python/spidder/ui.py), so each page shows the components as
+# this compiler ships them. COMPONENTS_REPO=<checkout> uses a local copy as it
+# is instead, to try previews that are not in the compiler yet.
+if [[ -n "${COMPONENTS_REPO:-}" ]]; then
+  components="$COMPONENTS_REPO"
+  components_ref="local checkout $(git -C "$components" describe --always --dirty 2>/dev/null || echo "$components")"
+else
+  components_ref="$(sed -n '1s|^# Generated from https://github.com/spidder-dev/components (\([0-9a-f]*\)).*|\1|p' "$repo/python/spidder/ui.py")"
+  if [[ -z "$components_ref" ]]; then
+    echo "error: $repo/python/spidder/ui.py does not name the spidder-dev/components commit it was" >&2
+    echo "copied from. Use a compiler checkout that takes spidder.ui from that repository," >&2
+    echo "or set COMPONENTS_REPO to a checkout of it." >&2
+    exit 1
+  fi
+  components="$(mktemp -d)"
+  trap 'rm -rf "$components"' EXIT
+  git clone --quiet https://github.com/spidder-dev/components.git "$components"
+  git -C "$components" -c advice.detachedHead=false checkout --quiet "$components_ref"
+fi
+
 cargo build --quiet --manifest-path "$repo/Cargo.toml" --bins
 mkdir -p "$out"
 for src in "$here"/spidder/*.py; do
@@ -41,8 +64,38 @@ for src in "$here"/spidder/learn/*.py; do
 done
 explain_dir "$here/spidder/learn" "$out/learn/explain"
 
-# The components page: one demo per spidder.ui component, in its own folder.
+# The components pages: their previews, taken above.
 rm -rf "$out/components"
+# A preview imports each component from its file (from components.button import
+# Button); the site shows and compiles it as an app writes it, from spidder.ui.
+previews="$(mktemp -d)"
+python3 - "$components/previews" "$previews" <<'PY'
+import re, sys
+from pathlib import Path
+
+src, dest = Path(sys.argv[1]), Path(sys.argv[2])
+line = re.compile(r"^from components\.\w+ import (.+)\n", re.M)
+for path in sorted(src.glob("*.py")):
+    text = path.read_text()
+    names = sorted({n.strip() for m in line.finditer(text) for n in m.group(1).split(",")})
+    if not names:
+        sys.exit(f"error: previews/{path.name} imports no component from components/")
+    first = line.search(text).start()
+    text = line.sub("", text)
+    text = text[:first] + f"from spidder.ui import {', '.join(names)}\n" + text[first:]
+    if "components." in text or re.search(r"^from \.", text, re.M):
+        sys.exit(f"error: previews/{path.name} imports in a way the site cannot rewrite")
+    (dest / path.name).write_text(text)
+PY
+for src in "$previews"/*.py; do
+  "$repo/target/debug/spidderc" "$src" --out-dir "$out/components"
+  cp "$src" "$out/components/"                 # the code the page shows
+done
+rm -rf "$previews"
+# Files a preview fetches, at the same paths as on the playground.
+(cd "$components/public" && find . -type f -exec cp --parents {} "$here/public/" \;)
+echo "$components_ref" >"$out/components/SOURCE"
+# The components docs' own demos (className=, merge_classes) are the site's.
 for src in "$here"/spidder/components/*.py; do
   "$repo/target/debug/spidderc" "$src" --out-dir "$out/components"
 done

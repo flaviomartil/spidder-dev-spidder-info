@@ -23,8 +23,8 @@ export type ComponentDoc = {
   alias?: string;
   summary: string;
   /**
-   * The demo's file under spidder/components/, compiled to public/live/components/. Also the name of the
-   * component's file in spidder-dev/components (components/<file>.py, previewed in previews/<file>.py).
+   * The component's file name in spidder-dev/components: components/<file>.py, previewed in previews/<file>.py.
+   * `pnpm demos` takes that preview, compiles it to public/live/components/<file>.js and copies its source beside it.
    */
   file: string;
   exportName: string;
