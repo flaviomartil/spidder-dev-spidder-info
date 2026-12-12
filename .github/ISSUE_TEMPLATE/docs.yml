@@ -1,0 +1,28 @@
+name: Docs or tutorial
+description: Something wrong, unclear or missing in the docs, the Learn tutorial or the examples.
+labels: ["documentation", "needs triage"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: /docs/learn/props
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or unclear
+      description: Quote the sentence or code, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What it should say
+  - type: checkboxes
+    id: work
+    attributes:
+      label: Working on it
+      options:
+        - label: I'd like to fix this myself, if a maintainer assigns it to me.

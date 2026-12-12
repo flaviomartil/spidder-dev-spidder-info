@@ -1,0 +1,27 @@
+name: Improvement
+description: A new page or section, or a change to how the site works or looks.
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Changes are agreed here before anyone writes code. Please wait for a maintainer to accept it and assign it before you start: see [the rules](https://github.com/spidder-dev/spidder-info/blob/main/CONTRIBUTING.md#the-rules).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's missing or could be better
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: Sketches and screenshots are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: work
+    attributes:
+      label: Working on it
+      options:
+        - label: I'd like to build this myself, if a maintainer assigns it to me.

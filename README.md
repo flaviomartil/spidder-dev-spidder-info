@@ -7,6 +7,17 @@ apps/web      Next.js 16 (App Router, Tailwind v4, motion, Lenis, Shiki)
 apps/server   Express 5 + Prisma 7 + PostgreSQL: the waitlist API
 ```
 
+## Contributing
+
+Fixes and improvements are welcome. Start from an issue, and start work once a maintainer has
+assigned it to you: a pull request without an assigned issue is closed without review. The
+[contributing guide](CONTRIBUTING.md) has the rules, then how the site is put together. Everyone
+taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md), and security problems are reported
+privately, as [SECURITY.md](SECURITY.md) explains.
+
+Components are developed in [spidder-dev/components](https://github.com/spidder-dev/components),
+not here.
+
 ## Run it
 
 ```sh
