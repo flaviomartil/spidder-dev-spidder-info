@@ -1,8 +1,8 @@
 /**
  * The spidder.ui components, as the components page shows them.
  *
- * Props, types and defaults are copied from python/spidder/ui.py in the compiler repo (as released in 0.4.0). Keep
- * them in step with it: the page states them as fact. `since` is the version that added a
+ * Props, types and defaults are copied from the components in github.com/spidder-dev/components (as released in
+ * spidder 0.4.0). Keep them in step with it: the page states them as fact. `since` is the version that added a
  * component or prop; one equal to `site.nextVersion` is not on PyPI yet.
  */
 
@@ -22,7 +22,10 @@ export type ComponentDoc = {
   /** Another name developers search for, shown beside the name. */
   alias?: string;
   summary: string;
-  /** The demo's file under spidder/components/, compiled to public/live/components/. */
+  /**
+   * The component's file name in spidder-dev/components: components/<file>.py, previewed in previews/<file>.py.
+   * `pnpm demos` takes that preview, compiles it to public/live/components/<file>.js and copies its source beside it.
+   */
   file: string;
   exportName: string;
   props: Prop[];

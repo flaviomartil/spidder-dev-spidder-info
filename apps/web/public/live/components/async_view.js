@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { AsyncView, Button, Stack } from "./spidder/ui.js";
 
 export function AsyncViewDemo() {
-  const url = __rt.signal("/learn-data/people.json");
+  const url = __rt.signal("/people.json");
   const set_url = (v) => url.set(v);
   const people = __rt.signal(null);
   const loading = __rt.signal(true);
@@ -14,9 +14,9 @@ export function AsyncViewDemo() {
   __el1.className = "flex w-[30rem] max-w-full flex-col gap-4";
   const __c2 = Stack({ children: () => {
     const __frag3 = document.createDocumentFragment();
-    const __c4 = Button({ label: () => "Load the team", on_click: () => set_url("/learn-data/people.json"), variant: () => "secondary" });
+    const __c4 = Button({ label: () => "Load the team", on_click: () => set_url("/people.json"), variant: () => "secondary" });
     __frag3.appendChild(__c4);
-    const __c5 = Button({ label: () => "Load a missing file", on_click: () => set_url("/learn-data/missing.json"), variant: () => "secondary" });
+    const __c5 = Button({ label: () => "Load a missing file", on_click: () => set_url("/missing.json"), variant: () => "secondary" });
     __frag3.appendChild(__c5);
     const __c6 = Button({ label: () => "Reload", on_click: reload, variant: () => "ghost" });
     __frag3.appendChild(__c6);

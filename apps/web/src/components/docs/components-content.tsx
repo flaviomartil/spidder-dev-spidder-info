@@ -39,7 +39,7 @@ export function ComponentTitle({ doc }: { doc: ComponentDoc }) {
 
 /** One component: what it is, a live preview, its code, and its props. */
 export async function ComponentBody({ doc }: { doc: ComponentDoc }) {
-  const code = await readDemo(`spidder/components/${doc.file}.py`);
+  const code = await readDemo(`public/live/components/${doc.file}.py`);
   return (
     <>
       <P>
@@ -77,6 +77,15 @@ export async function ComponentBody({ doc }: { doc: ComponentDoc }) {
           ))}
         </List>
       )}
+      <Callout kind="tip" title={`Improve ${doc.name}`}>
+        <P>
+          Its source is <A href={`${site.componentsRepo}/blob/main/components/${doc.file}.py`}>components/{doc.file}.py</A>{" "}
+          in <A href={site.componentsRepo}>spidder-dev/components</A>, and its preview is{" "}
+          <A href={`${site.componentsRepo}/blob/main/previews/${doc.file}.py`}>previews/{doc.file}.py</A>. Working on it
+          needs only <C>pip install spidder</C>. The <A href={`${site.componentsRepo}/blob/main/CONTRIBUTING.md`}>contributing guide</A>{" "}
+          explains how.
+        </P>
+      </Callout>
     </>
   );
 }
@@ -135,6 +144,15 @@ export const componentsIntro: Record<"overview" | "usage" | "customise", { title
                     <span className="font-mono text-[12.5px] text-venom-bright">0.4.0</span>, this look, the accent
                     setting and <C>className=</C> are new in 0.4.0. 0.3.0 had the other {count - newCount} components,
                     in a plainer slate style. Upgrade with <C>pip install -U spidder</C>.
+                  </P>
+                </Callout>
+                <Callout kind="note" title="Developed in the open">
+                  <P>
+                    The components have their own public repository, <A href={site.componentsRepo}>spidder-dev/components</A>:
+                    one Python file each, a preview of each, and a playground that shows them all. Fixes, new variants and
+                    new components are welcome, and working on one needs only <C>pip install spidder</C>. The{" "}
+                    <A href={`${site.componentsRepo}/blob/main/CONTRIBUTING.md`}>contributing guide</A> explains how. A
+                    change merged there ships in the next spidder release.
                   </P>
                 </Callout>
         </>

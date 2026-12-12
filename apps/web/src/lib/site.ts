@@ -13,6 +13,8 @@ export const site = {
   pypi: "https://pypi.org/project/spidder/",
   /** The organization's public page. The compiler's repo inside it is still private. */
   githubOrg: "https://github.com/spidder-dev",
+  /** Public: where spidder.ui's components are developed, one file each. */
+  componentsRepo: "https://github.com/spidder-dev/components",
   /** The repo is private until launch: leave this null so no dead link ships. */
   github: null as string | null,
 };
