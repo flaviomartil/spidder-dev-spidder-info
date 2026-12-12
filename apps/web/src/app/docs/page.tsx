@@ -345,8 +345,13 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
 │   └── greeting.py     a component app.py imports
 ├── public/             images and other files, copied into the build as they are
 ├── pyproject.toml      the project's settings, under [tool.spidder]
-└── .gitignore          ignores dist/`}
+└── .gitignore          keeps dist/ and __pycache__/ out of git`}
                 />
+                <P>
+                  If you made a virtual environment inside the project (<C>uv run</C> does), add a line{" "}
+                  <C>.venv/</C> to <C>.gitignore</C> so git leaves it out too. The next release of spidder writes that
+                  line for you.
+                </P>
                 <P>
                   The starter app already uses the <A href="#library">component library</A> and imports a component
                   from another file, so it shows both from the start.
@@ -1625,6 +1630,12 @@ spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
 spidder --version`}
                 />
+                <P>
+                  <C>spidder --help</C> prints this list. In the next release, <C>-h</C> or <C>--help</C> after any
+                  command prints it too. In {site.version}, use <C>spidder --help</C> on its own:{" "}
+                  <C>spidder new --help</C> there makes a project in a folder named <C>--help</C> (remove it with{" "}
+                  <C>rm -r ./--help</C>).
+                </P>
                 <P>
                   <C>spidderc</C> is the same program under its older name, so every command works with either. Where{" "}
                   <C>[app.py]</C> is optional, spidder reads <C>entry</C> from the project&apos;s{" "}

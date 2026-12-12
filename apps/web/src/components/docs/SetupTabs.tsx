@@ -77,7 +77,8 @@ ${then}`;
           </li>
           <li>
             <Strong>Using git?</Strong> Keep <C>.venv</C> out of it: add a line <C>.venv/</C> to your{" "}
-            <C>.gitignore</C>.
+            <C>.gitignore</C>. The next release of spidder adds it to the <C>.gitignore</C> that{" "}
+            <C>spidder new</C> writes.
           </li>
           <li>
             <Strong>Upgrading</Strong> later is <C>uv pip install -U spidder</C> or <C>pip install -U spidder</C>,
