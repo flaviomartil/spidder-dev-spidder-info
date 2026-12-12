@@ -14,7 +14,7 @@ const paths = [
   {
     icon: Code2,
     title: "Examples",
-    body: "Nine small apps, from a counter to a table with a dialog. Each one runs live beside its Python and the JavaScript it compiles to.",
+    body: "Twelve apps in five topics, from a tip calculator to a task board. Each one runs live beside its Python, with tasks to practise on.",
     href: "/examples",
     ready: true,
   },

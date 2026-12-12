@@ -134,10 +134,10 @@ if ! grep -q "^warning:" "$build/warning.txt"; then
   exit 1
 fi
 
-# The examples page: the compiler repo's examples/, copied in as they are, so the site shows exactly
-# what the repo has. Edit them there, not here. Each one is compiled with the files it imports, and
-# its release bundle is measured.
-examples=(counter toggle todos tasks cart dashboard team gallery projects)
+# The examples page's full apps: the compiler repo's examples/, copied in as they are, so the site
+# shows exactly what the repo has. Edit them there, not here. Each one is compiled with the files it
+# imports, and its release bundle is measured.
+examples=(dashboard team gallery projects)
 src="$repo/examples"
 dest="$here/spidder/examples"
 rm -rf "$dest" "$out/examples"
@@ -165,3 +165,23 @@ printf '\n}\n' >>"$sizes"
 
 # The changelog page shows the compiler repo's CHANGELOG.md, copied in as it is.
 cp "$repo/CHANGELOG.md" "$here/spidder/CHANGELOG.md"
+
+# The examples page's practice apps, written for the site in spidder/practice/. books.py fetches
+# /practice/books.json and /practice/books/<id>.json, which are in public/practice/.
+practice="$here/spidder/practice"
+rm -rf "$out/practice"
+mkdir -p "$out/practice"
+sizes="$out/practice/sizes.json"
+echo "{" >"$sizes"
+first=1
+for src in "$practice"/*.py; do
+  name="$(basename "$src" .py)"
+  spidderc "$src" --out-dir "$out/practice" >/dev/null
+  scratch="$(mktemp -d)"
+  spidderc "$src" --release --out-dir "$scratch" >/dev/null
+  [[ $first -eq 1 ]] || echo "," >>"$sizes"
+  first=0
+  printf '  "%s": %s' "$name" "$(gz "$scratch/$name.js")" >>"$sizes"
+  rm -rf "$scratch"
+done
+printf '\n}\n' >>"$sizes"

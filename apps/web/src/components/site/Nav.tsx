@@ -73,7 +73,7 @@ export function Nav() {
             <PypiIcon className="size-[22px]" />
           </a>
           <Link
-            href="/docs#quick-start"
+            href="/docs/quick-start"
             className="hidden h-9 items-center rounded-lg bg-silk px-3.5 text-[13px] font-medium text-ink-950 transition-colors hover:bg-white sm:flex"
           >
             Get started
@@ -102,7 +102,7 @@ export function Nav() {
             transition={{ duration: 0.2 }}
             className="mx-auto mt-2 flex max-w-6xl flex-col rounded-2xl border border-white/[0.08] bg-ink-900/95 p-2 backdrop-blur-xl lg:hidden"
           >
-            {[...nav, { href: "/docs#quick-start", label: "Get started" }, { href: "/#waitlist", label: "Get updates" }].map((item) => (
+            {[...nav, { href: "/docs/quick-start", label: "Get started" }, { href: "/#waitlist", label: "Get updates" }].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

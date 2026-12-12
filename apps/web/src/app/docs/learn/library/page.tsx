@@ -250,7 +250,7 @@ accent = "blue-600"`}
           </P>
         </Step>
         <Callout kind="tip" title="See it live">
-          The <A href="/components#customise">Components page</A> has an accent picker that recolours every preview,
+          The <A href="/components/customise">Components page</A> has an accent picker that recolours every preview,
           and a box where you type classes and watch the merge happen.
         </Callout>
         <P>Both are new in 0.4.0.</P>
