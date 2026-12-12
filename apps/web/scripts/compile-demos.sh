@@ -199,7 +199,7 @@ dest="$here/spidder/examples"
 rm -rf "$dest" "$out/examples"
 mkdir -p "$dest/widgets" "$out/examples"
 for name in "${examples[@]}"; do cp "$src/$name.py" "$dest/"; done
-cp "$src/ui.py" "$dest/"                       # dashboard.py imports it
+cp "$src/parts.py" "$dest/"                    # dashboard.py imports it
 cp "$src/widgets/stat.py" "$dest/widgets/"     # and this
 # team.py fetches /team.json and /team/<id>.json, which spidder dev serves from examples/public/.
 # The site serves them from its own public/ at the same paths.

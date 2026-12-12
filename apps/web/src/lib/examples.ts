@@ -334,7 +334,7 @@ export const exampleGroups: { group: string; intro: string; examples: Example[] 
         summary: "Two goals with progress, using components imported from other files.",
         concepts: ["Multiple files", "Components and props", "State"],
         notice: [
-          "`from ui import Button, Card` and `from widgets.stat import Stat` import the Python way.",
+          "`from parts import Button, Card` and `from widgets.stat import Stat` import the Python way.",
           "Each file is compiled with the app and checked against the others: a wrong prop is an error at your line.",
         ],
         practise: [
@@ -347,7 +347,7 @@ export const exampleGroups: { group: string; intro: string; examples: Example[] 
             hint: "`on_click=lambda: (set_cups(0), set_steps(0))`.",
           },
         ],
-        files: ["ui.py", "widgets/stat.py"],
+        files: ["parts.py", "widgets/stat.py"],
         chapters: ["files", "props"],
       },
       {
