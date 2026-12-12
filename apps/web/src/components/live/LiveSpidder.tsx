@@ -173,5 +173,6 @@ export function LiveSpidder({ src, bundle = false, exportName, className, onChan
     };
   }, [src, bundle, exportName]);
 
-  return <div ref={host} className={className} />;
+  // `data-spidder-live`: the site's own focus outline stays off what spidder renders, so its focus rings show.
+  return <div ref={host} data-spidder-live className={className} />;
 }

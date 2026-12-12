@@ -251,7 +251,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 187 compiler tests, 855 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 189 compiler tests, 869 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
@@ -338,7 +338,7 @@ spidder dev              # http://127.0.0.1:8000/, reloads on save`}
 ├── components/
 │   └── greeting.py     a component app.py imports
 ├── public/             images and other files, copied into the build as they are
-├── pyproject.toml      names the entry file: [tool.spidder] entry = "app.py"
+├── pyproject.toml      the project's settings, under [tool.spidder]
 └── .gitignore          ignores dist/`}
                 />
                 <P>
@@ -358,6 +358,23 @@ spidder dev              # http://127.0.0.1:8000/, reloads on save`}
                   file: <C>spidder dev counter.py</C> and <C>spidder build counter.py</C> work on a single file with no
                   project at all.
                 </P>
+                <H3>Settings in pyproject.toml</H3>
+                <CodeBlock
+                  lang="bash"
+                  title="pyproject.toml"
+                  code={`[tool.spidder]
+entry = "app.py"                  # the file spidder dev and spidder build start from
+# api = "http://127.0.0.1:5000"   # spidder dev forwards /api/ here
+# accent = "blue-600"             # spidder.ui's accent colour`}
+                />
+                <Table
+                  head={["Setting", "Default", "What it does"]}
+                  rows={[
+                    [<C key="a">entry</C>, <C key="b">&quot;app.py&quot;</C>, "The file the commands start from, when you don't name one."],
+                    [<C key="a">api</C>, "none", <>Where <C key="b">spidder dev</C> forwards <C key="c">/api/</C> requests. See <A key="d" href="#sending">Sending data</A>.</>],
+                    [<C key="a">accent</C>, "near-black", <>The colour of <C key="b">spidder.ui</C>: a Tailwind colour such as <C key="c">&quot;blue-600&quot;</C>, or any CSS colour such as <C key="e">&quot;#2563eb&quot;</C>. New in {site.nextVersion}. See <A key="d" href="#customising">Customising the library</A>.</>],
+                  ]}
+                />
                 <H3>What spidder build writes</H3>
                 <Table
                   head={["File", "What it is"]}
@@ -1422,9 +1439,9 @@ Card("Profile", children=[
                 <Callout kind="note" title={`What ships in ${site.nextVersion}`}>
                   <C>Avatar</C>, <C>Icon</C>, <C>Dialog</C>, <C>Menu</C>, <C>Table</C>, <C>Progress</C> and{" "}
                   <C>Skeleton</C>, every prop after the ones 0.3.0 has (such as <C>icon</C>, <C>loading</C>,{" "}
-                  <C>error</C>, <C>description</C>, <C>highlight</C> and <C>on_retry</C>), and a new look: an
-                  indigo-to-violet accent, soft layered shadows, tinted icon tiles, dark glass toasts, and short motion
-                  that stops when the system asks for reduced motion. They ship in {site.nextVersion};{" "}
+                  <C>error</C>, <C>description</C>, <C>highlight</C>, <C>on_retry</C> and <C>className</C>), and a new look: an
+                  accent you choose (near-black by default), soft layered shadows, tinted icon tiles, dark glass toasts,
+                  and short motion that stops when the system asks for reduced motion. They ship in {site.nextVersion};{" "}
                   <C>pip install spidder</C> gives {site.version} today.
                 </Callout>
                 <List>
@@ -1433,8 +1450,8 @@ Card("Profile", children=[
                     you; <A href="#styling">Styling</A> explains how.
                   </li>
                   <li>
-                    <Strong>One light theme.</Strong> No dark mode, and no way to restyle a component except by writing your
-                    own.
+                    <Strong>Yours to restyle.</Strong> One accent colour for the whole library, and <C>className=</C> on
+                    any component; see <A href="#customising">below</A>. Made for a light page: no dark mode yet.
                   </li>
                   <li>
                     <Strong>Accessible by default.</Strong> Visible focus rings, ARIA roles and states on{" "}
@@ -1446,6 +1463,42 @@ Card("Profile", children=[
                 <P>
                   The tutorial&apos;s <A href="/docs/learn/library">component library</A> chapter builds a settings page
                   from it.
+                </P>
+                <H3 id="customising">Customising the library</H3>
+                <P>
+                  New in {site.nextVersion}. Two settings, neither needing a stylesheet:
+                </P>
+                <Table
+                  head={["To change", "Write", "Where"]}
+                  rows={[
+                    ["Every component's accent", <C key="a">accent = &quot;blue-600&quot;</C>, <>Under <C key="b">[tool.spidder]</C> in <C key="c">pyproject.toml</C></>],
+                    ["One call's look", <C key="a">Button(&quot;Save&quot;, className=&quot;bg-emerald-600 rounded-full&quot;)</C>, "On any component"],
+                    ["Your own component, the same way", <C key="a">merge_classes(ours, className)</C>, <>Imported from <C key="b">spidder</C></>],
+                  ]}
+                />
+                <P>
+                  The accent colours primary buttons, ticked checkboxes, switches that are on, focus rings, progress bars
+                  and the loading dots. The library mixes its lighter, darker and soft shades from it, so one setting
+                  changes them all. A value that isn&apos;t a colour is refused: <C>spidder build</C> stops with an
+                  error, and <C>spidder dev</C> warns and keeps the default.
+                </P>
+                <P>
+                  <C>className</C> goes on the element you would restyle: the outer element of most components, the
+                  text box of a <C>TextField</C> or <C>Select</C>, the panel of a <C>Dialog</C>, the button of a{" "}
+                  <C>Menu</C>. Your classes are <Strong>merged</Strong> over the component&apos;s, not just added: where
+                  one of yours sets what one of theirs sets, under the same variants, theirs is dropped, so yours win
+                  whatever order Tailwind wrote its CSS in.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`merge_classes("px-3 py-2 bg-zinc-900 text-white", "p-4 bg-blue-600")
+# 'text-white p-4 bg-blue-600': p-4 covers px-3 and py-2, and bg-blue-600 replaces bg-zinc-900
+
+merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
+# 'hover:bg-zinc-50 bg-black': hover: is a different variant, so it stays`}
+                />
+                <P>
+                  Try both live, and see every rule, on the <A href="/components#customise">Components page</A>.
                 </P>
               </DocSection>
 

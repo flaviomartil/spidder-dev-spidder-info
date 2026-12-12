@@ -4,7 +4,7 @@
 /* The live demos are real spidder output: let Tailwind see their classes. */
 @source "../../public/live";
 
-/* spidder.ui's own animations (animate-spidder-dots and the rest), copied from THEME in the compiler's
+/* spidder.ui's theme (the accent colour and its shades, and the animations), copied from THEME in the compiler's
    crates/spidder-compiler/src/cli/tailwind.rs, as `spidder build` adds them. Keep them in step. */
 @property --spidder-angle {
   syntax: "<angle>";
@@ -12,6 +12,16 @@
   inherits: false;
 }
 @theme {
+  /* The accent spidder.ui is drawn in: buttons, checked controls, focus
+     rings, progress. One colour; its shades are mixed from it, so setting
+     `accent` under [tool.spidder] changes them all. Near-black by default
+     (Tailwind's zinc-900). */
+  --color-accent: oklch(21% 0.006 285.885);
+  --color-accent-light: color-mix(in oklab, var(--color-accent) 82%, white);
+  --color-accent-strong: color-mix(in oklab, var(--color-accent) 80%, black);
+  --color-accent-soft: color-mix(in oklab, var(--color-accent) 7%, white);
+  --color-accent-ink: var(--color-accent);
+  --color-accent-contrast: white;
   --animate-spidder-dots: spidder-dots 1.2s ease-in-out infinite;
   --animate-spidder-beam: spidder-beam 4s linear infinite;
   --animate-spidder-shimmer: spidder-shimmer 1.8s ease-in-out infinite;
@@ -160,7 +170,8 @@ body {
   color: #fff;
 }
 
-:focus-visible {
+/* Not inside a live demo: there, spidder's own components draw their focus rings. */
+:focus-visible:not(:where([data-spidder-live] *)) {
   outline: 2px solid var(--color-venom-bright);
   outline-offset: 3px;
   border-radius: 6px;
