@@ -44,7 +44,7 @@ pnpm install
 pnpm dev:web                        # the site, at http://localhost:3000
 ```
 
-That is all most changes need. The waitlist form also needs the API and its database; the [README](README.md#run-it) explains how to run them.
+That is all most changes need. The waitlist form also needs the API and its database; the [README](README.md#quick-start) explains how to run them.
 
 ## Where things are
 
