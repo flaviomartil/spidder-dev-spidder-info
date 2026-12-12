@@ -271,7 +271,7 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 191 compiler tests, 869 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 200 compiler tests, 869 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
