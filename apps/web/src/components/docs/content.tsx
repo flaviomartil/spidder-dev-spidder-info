@@ -1613,7 +1613,7 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                   component&apos;s own classes and leaves the merging out.
                 </P>
                 <P>
-                  Try both live, and see every rule, on the <A href="/components#customise">Components page</A>.
+                  Try both live, and see every rule, on the <A href="/components/customise">Components page</A>.
                 </P>
       </>
     ),

@@ -447,3 +447,19 @@ export const componentsToc = [
     ],
   },
 ] as const;
+
+/** Where a page of the components section is: the overview is /components, the rest /components/<id>. */
+export function componentsHref(id: string): string {
+  return id === "overview" ? "/components" : `/components/${id}`;
+}
+
+/** The components as pages, for the sidebar and Previous and Next. */
+export const componentsPagedToc = componentsToc.map((g) => ({
+  group: g.group,
+  items: g.items.map((item) => ({ href: componentsHref(item.id), label: item.label })),
+}));
+
+/** An old link to a part of the single page, /components#dialog, and its page now. */
+export const componentsAnchors: Record<string, string> = Object.fromEntries(
+  componentsToc.flatMap((g) => g.items.map((item) => [item.id, componentsHref(item.id)])),
+);
