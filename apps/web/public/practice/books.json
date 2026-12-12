@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "title": "Frankenstein",
+    "genre": "Fiction"
+  },
+  {
+    "id": 2,
+    "title": "On the Origin of Species",
+    "genre": "Science"
+  },
+  {
+    "id": 3,
+    "title": "The Time Machine",
+    "genre": "Fiction"
+  },
+  {
+    "id": 4,
+    "title": "Relativity: The Special and General Theory",
+    "genre": "Science"
+  },
+  {
+    "id": 5,
+    "title": "The History of the Decline and Fall of the Roman Empire",
+    "genre": "History"
+  },
+  {
+    "id": 6,
+    "title": "The Histories",
+    "genre": "History"
+  }
+]

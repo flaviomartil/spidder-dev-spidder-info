@@ -27,7 +27,7 @@ export default async function ExamplePage({ params }: Props) {
   const found = find((await params).id);
   if (!found) notFound();
   const { example, group } = found;
-  const sizes = JSON.parse(await readDemo("public/live/examples/sizes.json")) as Record<string, number>;
+  const sizes = JSON.parse(await readDemo(`public/live/${example.folder}/sizes.json`)) as Record<string, number>;
 
   return (
     <PagedLayout toc={examplesPagedToc} current={`/examples/${example.id}`} eyebrow={group} title={example.title}>

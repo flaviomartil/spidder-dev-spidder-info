@@ -14,36 +14,48 @@ function kb(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-/** One example: what it is, the app running, its code, what to notice, and how to run it. */
+/** One example: what it puts together, the app running, its code, how it works, tasks to practise, and how to run it. */
 export async function ExampleBody({ example, size }: { example: Example; size: number }) {
   const file = `${example.id}.py`;
+  const dir = `spidder/${example.folder}`;
   const others = example.files ?? [];
   const [python, compiled, ...otherSources] = await Promise.all([
-    readDemo(`spidder/examples/${file}`),
-    readDemo(`public/live/examples/${example.id}.js`),
-    ...others.map((other) => readDemo(`spidder/examples/${other}`)),
+    readDemo(`${dir}/${file}`),
+    readDemo(`public/live/${example.folder}/${example.id}.js`),
+    ...others.map((other) => readDemo(`${dir}/${other}`)),
   ]);
-  const data = example.id === "team" ? await readDemo("public/team.json") : null;
+  // The first data file is the list; show it, and say where the rest go.
+  const data = example.data ? await readDemo(`public/${example.data[0]}`) : null;
 
   return (
     <>
       <P>{example.summary}</P>
-      <LiveExample src={`/live/examples/${example.id}.js`} exportName={example.exportName} light title={`${file}, live`} />
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <span className="text-silk-3">Puts together</span>
+        {example.concepts.map((c) => (
+          <span key={c} className="rounded-full border border-venom/30 bg-venom/[0.06] px-2.5 py-1 text-silk">
+            {c}
+          </span>
+        ))}
+      </div>
+
+      <LiveExample src={`/live/${example.folder}/${example.id}.js`} exportName={example.exportName} light title={`${file}, live`} />
       <CodeBlock code={python.trimEnd()} lang="python" title={file} />
       {others.map((other, i) => (
         <CodeBlock key={other} code={otherSources[i].trimEnd()} lang="python" title={other} />
       ))}
-      {data && (
+      {data && example.data && (
         <>
           <P>
             The server is played by JSON files. <C>spidder dev</C> serves them from a <C>public/</C> folder beside the
-            app: <C>public/team.json</C> is the list, and <C>public/team/1.json</C> to <C>3.json</C> are the details.
+            app, so this one goes in <C>public/{example.data[0]}</C>, and each item&apos;s details in files like{" "}
+            <C>public/{example.data[1]}</C>.
           </P>
-          <CodeBlock code={data.trimEnd()} lang="javascript" title="public/team.json" numbers={false} />
+          <CodeBlock code={data.trimEnd()} lang="javascript" title={`public/${example.data[0]}`} numbers={false} />
         </>
       )}
 
-      <h3 className="mt-8 mb-1 text-[16px] font-semibold tracking-tight text-silk">What to notice</h3>
+      <h3 className="mt-10 mb-1 text-[18px] font-semibold tracking-tight text-silk">How it works</h3>
       <List>
         {example.notice.map((line) => (
           <li key={line}>
@@ -52,7 +64,35 @@ export async function ExampleBody({ example, size }: { example: Example; size: n
         ))}
       </List>
 
-      <div className="mt-6 grid gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-5 py-4 text-[14px] text-silk-2 sm:grid-cols-[auto_1fr] sm:gap-x-6">
+      <h3 className="mt-10 mb-1 text-[18px] font-semibold tracking-tight text-silk">Practise</h3>
+      <P>
+        Copy the code into <C>{file}</C>, run <C>spidder dev {file}</C>, and change it. Each task needs only what this
+        example already uses. Open a hint when you are stuck.
+      </P>
+      <ol className="my-5 flex flex-col gap-3">
+        {example.practise.map((p, i) => (
+          <li key={p.task} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-5 py-4">
+            <div className="flex gap-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-venom/40 font-mono text-[11px] text-venom-bright">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] leading-relaxed text-silk">
+                  <Inline text={p.task} />
+                </p>
+                <details className="group mt-2">
+                  <summary className="cursor-pointer text-[13px] text-silk-3 select-none hover:text-silk-2">Show a hint</summary>
+                  <p className="mt-2 text-[14px] leading-relaxed text-silk-2">
+                    <Inline text={p.hint} />
+                  </p>
+                </details>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-8 grid gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-5 py-4 text-[14px] text-silk-2 sm:grid-cols-[auto_1fr] sm:gap-x-6">
         <span className="text-silk-3">Run it</span>
         <span>
           <C>spidder dev {file}</C>
