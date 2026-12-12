@@ -121,7 +121,7 @@ export default async function Page() {
         </P>
         <H3>One look, by default</H3>
         <P>
-          The components share one look (an indigo-to-violet accent, soft shadows, tinted icon tiles and short,
+          The components share one look (one accent colour you can set, soft shadows, tinted icon tiles and short,
           purposeful motion, with green, amber and red for meaning), so a page built from them looks consistent without
           any work. The motion stops for people who ask their system to reduce it. Keyboard users get visible
           focus rings and keys that work: Escape closes a dialog or a menu, and the arrow keys move through a menu.
@@ -202,13 +202,57 @@ export default async function Page() {
             <C>dist/styles.css</C>, with nothing for the components you don&apos;t use.
           </li>
           <li>
-            <Strong>You can&apos;t restyle a component.</Strong> There are no theme settings. If a component doesn&apos;t
-            look the way you want, write your own: it is the same Python.
+            <Strong>One accent for everything.</Strong> Primary buttons, ticked boxes, switches, focus rings and
+            progress bars share one colour, near-black unless you set <C>accent = &quot;blue-600&quot;</C> (or any CSS
+            colour) under <C>[tool.spidder]</C> in <C>pyproject.toml</C>.
+          </li>
+          <li>
+            <Strong>
+              <C>className=</C> restyles one call.
+            </Strong>{" "}
+            Every component takes it. Your classes are merged over the component&apos;s: one that sets what the
+            component sets replaces it, and the rest are added.
+          </li>
+          <li>
+            <Strong>Still not what you want?</Strong> Write your own: it is the same Python. Give it a{" "}
+            <C>className</C> parameter and pass it through <C>merge_classes</C> from <C>spidder</C>, and it restyles
+            the same way.
           </li>
           <li>
             <Strong>It is a start.</Strong> Tooltips, custom table cells and a full ARIA menu aren&apos;t in it yet.
           </li>
         </List>
+      </Part>
+
+      <Part id="yours" kind="build" title="Make it yours">
+        <P>
+          Give the settings page a blue accent and a rounder Save button, without touching the library:
+        </P>
+        <Step n={1} title="Set the accent">
+          <CodeBlock
+            lang="bash"
+            title="pyproject.toml"
+            code={`[tool.spidder]
+entry = "app.py"
+accent = "blue-600"`}
+          />
+          <P>
+            The next <C>spidder dev</C> reload draws the tabs&apos; focus rings, the switch and the Save button in blue.
+            Nothing in <C>settings.py</C> changes.
+          </P>
+        </Step>
+        <Step n={2} title="Restyle one call">
+          <CodeBlock lang="python" code={`Button("Save", on_click=lambda: set_saved(True), className="rounded-full px-6")`} />
+          <P>
+            <C>rounded-full</C> replaces the button&apos;s own <C>rounded-lg</C>, and <C>px-6</C> its{" "}
+            <C>px-3.5</C>. Everything else about the button stays: its colour, its focus ring, its sweep of light.
+          </P>
+        </Step>
+        <Callout kind="tip" title="See it live">
+          The <A href="/components#customise">Components page</A> has an accent picker that recolours every preview,
+          and a box where you type classes and watch the merge happen.
+        </Callout>
+        <P>Both are new in {site.nextVersion}.</P>
       </Part>
 
       <Part id="mistakes" kind="build" title="Mistakes you will make">
@@ -270,7 +314,7 @@ export default async function Page() {
             </>,
             <>They are ordinary spidder components: calls are checked, props carry wires, callbacks work as in your own.</>,
             <>A release build ships only the library components your app reaches.</>,
-            <>One light theme, styled with Tailwind; no restyling or dark mode yet.</>,
+            <>Styled with Tailwind: one accent in <C key="a">pyproject.toml</C>, and <C key="b">className=</C> on any call. No dark mode yet.</>,
           ]}
         />
       </Part>

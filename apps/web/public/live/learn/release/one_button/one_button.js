@@ -176,6 +176,109 @@ return;
 const next=value===true?"":str(value);
 if(el.getAttribute(name)!==next)el.setAttribute(name,next);
 }
+function mergeClasses(ours,yours){
+const theirs=String(yours??"").split(/\s+/).filter(Boolean);
+if(!theirs.length)return String(ours??"");
+const taken=new Set();
+for(const cls of theirs){
+const[variants,group]=classGroup(cls);
+if(!group)continue;
+taken.add(variants+group);
+for(const narrower of CLASS_COVERS[group]??[])taken.add(variants+narrower);
+}
+const kept=String(ours??"").split(/\s+/).filter((cls)=>{
+if(!cls)return false;
+const[variants,group]=classGroup(cls);
+return!group||!taken.has(variants+group);
+});
+return[...kept,...theirs].join(" ");
+}
+const CLASS_COVERS={
+p:["px","py","pt","pr","pb","pl","ps","pe"],
+px:["pl","pr","ps","pe"],
+py:["pt","pb"],
+m:["mx","my","mt","mr","mb","ml","ms","me"],
+mx:["ml","mr","ms","me"],
+my:["mt","mb"],
+size:["w","h"],
+inset:["inset-x","inset-y","top","right","bottom","left"],
+"inset-x":["left","right"],
+"inset-y":["top","bottom"],
+gap:["gap-x","gap-y"],
+rounded:["rounded-t","rounded-r","rounded-b","rounded-l","rounded-tl","rounded-tr","rounded-br","rounded-bl"],
+"border-w":["border-x-w","border-y-w","border-t-w","border-r-w","border-b-w","border-l-w"],
+};
+const SINGLE_CLASSES={
+display:"block inline-block inline flex inline-flex grid inline-grid hidden contents table table-row table-cell flow-root",
+position:"static fixed absolute relative sticky",
+"text-transform":"uppercase lowercase capitalize normal-case",
+"font-style":"italic not-italic",
+"text-decoration":"underline overline line-through no-underline",
+visibility:"visible invisible collapse",
+"flex-direction":"flex-row flex-row-reverse flex-col flex-col-reverse",
+"flex-wrap":"flex-wrap flex-wrap-reverse flex-nowrap",
+"sr-only":"sr-only not-sr-only",
+};
+const SINGLE=new Map(
+Object.entries(SINGLE_CLASSES).flatMap(([group,names])=>names.split(" ").map((name)=>[name,group])),
+);
+const COLOURED=["inset-shadow","inset-ring","from","via","to","text","bg","border","ring","shadow","outline","divide","fill","stroke","decoration","accent","caret","placeholder"];
+const HUES="slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const COLOUR=new RegExp(`^(inherit|current|transparent|black|white|(${HUES})-\\d+|accent(-[a-z]+)?)(/.+)?$|^\\[(#|rgb|hsl|oklch|oklab|color|var\\(--color)`);
+const TEXT_SIZE=/^(xs|sm|base|lg|[2-9]?xl|\[\d.*(px|rem|em)\])(\/.+)?$/;
+const FONT_WEIGHT=/^(thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])$/;
+function classGroup(cls){
+let depth=0;
+let cut=0;
+for(let i=0;i<cls.length;i++){
+if(cls[i]==="[")depth++;
+else if(cls[i]==="]")depth--;
+else if(cls[i]===":"&&depth===0)cut=i+1;
+}
+const variants=cls.slice(0,cut);
+const utility=cls.slice(cut).replace(/^!|!$/g,"").replace(/^-/,"");
+if(!utility)return[variants,null];
+if(SINGLE.has(utility))return[variants,SINGLE.get(utility)];
+for(const family of COLOURED){
+if(utility!==family&&!utility.startsWith(family+"-"))continue;
+const value=utility.slice(family.length+1);
+if(COLOUR.test(value))return[variants,`${family}-color`];
+if(family==="text"){
+if(TEXT_SIZE.test(value))return[variants,"text-size"];
+if(/^(left|center|right|justify|start|end)$/.test(value))return[variants,"text-align"];
+return[variants,`text-${value.split("-")[0]}`];
+}
+if(family==="bg"){
+if(/^(linear|radial|conic|none)|^\[.*gradient/.test(value))return[variants,"bg-image"];
+if(/^(size|cover|contain|auto)/.test(value))return[variants,"bg-size"];
+if(/^(fixed|local|scroll|clip|origin|repeat|no-repeat|center|top|bottom|left|right)/.test(value)){
+return[variants,`bg-${value.split("-")[0]}`];
+}
+return[variants,"bg-color"];
+}
+if(family==="border"||family==="outline"){
+if(/^(solid|dashed|dotted|double|hidden|none)$/.test(value))return[variants,`${family}-style`];
+if(family==="outline"&&value.startsWith("offset"))return[variants,"outline-offset"];
+const side=family==="border"?value.match(/^([xytrblse])(-|$)/):null;
+return[variants,side?`border-${side[1]}-w`:`${family}-w`];
+}
+if(family==="ring"||family==="inset-ring"){
+if(value==="inset")return[variants,"ring-inset"];
+if(value.startsWith("offset"))return[variants,`${family}-offset`];
+return[variants,`${family}-w`];
+}
+if(family==="shadow"||family==="inset-shadow")return[variants,`${family}-size`];
+return[variants,`${family}-${value.split("-")[0]}`];
+}
+if(utility.startsWith("font-")){
+return[variants,FONT_WEIGHT.test(utility.slice(5))?"font-weight":"font-family"];
+}
+const name=utility
+.replace(/-\[.*\]$/,"")
+.replace(/-(\d+(\.\d+)?|\d+\/\d+|px|full|screen|auto|fit|min|max|dvh|svh|lvh|none|xs|sm|md|lg|[2-9]?xl|base|prose)$/,"")
+.replace(/-(normal|tight|tighter|snug|relaxed|loose|wide|wider|widest|nowrap|pre|pre-line|pre-wrap|break-spaces|hidden|visible|scroll|clip|pointer|default|wait|text|move|not-allowed|in|out|in-out|linear|start|end|center|between|around|evenly|stretch|baseline)$/,"");
+return[variants,name];
+}
 function value(event){
 if(event.type==="keydown"||event.type==="keyup")return event.key;
 const el=event.target;
@@ -260,6 +363,21 @@ return error;
 }
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
+function fixed(value,digits){
+if(!Number.isFinite(value))return String(value);
+if(Math.abs(value)>=1e21){
+return BigInt(value).toString()+(digits>0?"."+"0".repeat(digits):"");
+}
+const exact=value.toFixed(Math.min(100,digits+30));
+const point=exact.indexOf(".");
+const rest=exact.slice(point+1+digits);
+if(/^50*$/.test(rest)){
+const kept=exact.slice(0,point+1+digits).replace(/\.$/,"");
+const last=kept[kept.length-1];
+if(Number(last)%2===0)return kept;
+}
+return value.toFixed(digits);
+}
 function receiver(value,kind,method){
 const ok=kind==="str"?typeof value==="string":isDict(value);
 if(!ok){
@@ -270,6 +388,9 @@ return value;
 function pyGet(dict,key,fallback=null){
 receiver(dict,"dict","get");
 return Object.hasOwn(dict,key)?dict[key]:fallback;
+}
+function group(digits){
+return digits.replace(/\B(?=(\d{3})+(?!\d))/g,",");
 }
 function scope(fn){
 const cleanups=[];
@@ -321,18 +442,19 @@ run(node);
 }
 flushing=false;
 }
-return{effect,attr,str,pyGet,when,each,signal,mount};
+return{effect,attr,mergeClasses,str,pyGet,when,each,signal,mount};
 })();
 const __m_spidder_ui=(()=>{
 const ICONS=({"check":"M5 12.5l4.5 4.5L19 7.5","x":"M6 6l12 12M18 6L6 18","plus":"M12 5v14M5 12h14","minus":"M5 12h14","chevron-down":"M6 9l6 6 6-6","chevron-up":"M6 15l6-6 6 6","chevron-right":"M9 6l6 6-6 6","chevron-left":"M15 6l-6 6 6 6","chevrons-up-down":"M8 9l4-4 4 4M8 15l4 4 4-4","arrow-right":"M5 12h14M13 6l6 6-6 6","info":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01","success":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5","warning":"M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01","error":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5","search":"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4","mail":"M4 6h16v12H4zM4 7l8 6 8-6","user":"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0","settings":"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8","edit":"M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4","copy":"M9 9h11v11H9zM5 15H4V4h11v1","trash":"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3","download":"M12 4v11M7 10l5 5 5-5M5 20h14","more":"M5 12h.01M12 12h.01M19 12h.01","calendar":"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
-const ACCENT_RING="focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-indigo-500/60";
+const ACCENT_RING="focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent/50";
 const SURFACE="bg-white ring-1 ring-zinc-950/[0.07] shadow-[0_1px_2px_rgb(24_24_27/0.04),0_8px_24px_-8px_rgb(24_24_27/0.08)]";
-const AVATAR_TONES=["bg-linear-to-br from-indigo-400 to-violet-500","bg-linear-to-br from-emerald-400 to-teal-500","bg-linear-to-br from-amber-400 to-orange-500","bg-linear-to-br from-sky-400 to-blue-500","bg-linear-to-br from-rose-400 to-pink-500","bg-linear-to-br from-fuchsia-400 to-purple-500"];
+const AVATAR_TONES=["bg-linear-to-br from-zinc-600 to-zinc-900","bg-linear-to-br from-emerald-400 to-teal-500","bg-linear-to-br from-amber-400 to-orange-500","bg-linear-to-br from-sky-400 to-blue-500","bg-linear-to-br from-rose-400 to-pink-500","bg-linear-to-br from-lime-500 to-green-600"];
 function Icon(__props={}){
 const name=__props.name;
 const size=__props.size??(()=>"md");
+const className=__props.className??(()=>"");
 const __el1=document.createElementNS("http://www.w3.org/2000/svg","svg");
-__rt.effect(()=>__rt.attr(__el1,"class",("shrink-0 "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-5":"size-4"))))));
+__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("shrink-0 "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-5":"size-4")))),className())));
 __el1.setAttribute("viewBox","0 0 24 24");
 __el1.setAttribute("fill","none");
 __el1.setAttribute("stroke","currentColor");
@@ -349,8 +471,9 @@ function Spinner(__props={}){
 const label=__props.label??(()=>"Loading");
 const size=__props.size??(()=>"md");
 const variant=__props.variant??(()=>"ring");
+const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__el1.className="inline-flex items-center gap-2.5 text-sm text-zinc-500";
+__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses("inline-flex items-center gap-2.5 text-sm text-zinc-500",className())));
 __el1.setAttribute("role","status");
 __rt.effect(()=>__rt.attr(__el1,"aria-label",(label()?label():"Loading")));
 const __show2=__rt.when(()=>(variant()==="dots"),()=>{
@@ -359,14 +482,14 @@ __rt.effect(()=>__rt.attr(__el3,"class",("inline-flex items-center "+__rt.str(((
 __el3.setAttribute("aria-hidden","true");
 const __list4=__rt.each(()=>["[animation-delay:-0.32s]","[animation-delay:-0.16s]","[animation-delay:0s]"],(delay)=>delay,(delay)=>{
 const __el5=document.createElement("span");
-__rt.effect(()=>__rt.attr(__el5,"class",("rounded-full bg-linear-to-br from-indigo-500 to-violet-500 animate-spidder-dots motion-reduce:animate-pulse "+__rt.str(delay.get())+__rt.str(((size()==="sm")?" size-1":((size()==="lg")?" size-2.5":" size-1.5"))))));
+__rt.effect(()=>__rt.attr(__el5,"class",("rounded-full bg-accent animate-spidder-dots motion-reduce:animate-pulse "+__rt.str(delay.get())+__rt.str(((size()==="sm")?" size-1":((size()==="lg")?" size-2.5":" size-1.5"))))));
 return __el5;
 });
 __el3.appendChild(__list4);
 return __el3;
 },()=>{
 const __el6=document.createElementNS("http://www.w3.org/2000/svg","svg");
-__rt.effect(()=>__rt.attr(__el6,"class",("animate-spin text-indigo-500 motion-reduce:animate-[spin_3s_linear_infinite] "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-6":"size-4"))))));
+__rt.effect(()=>__rt.attr(__el6,"class",("animate-spin text-accent motion-reduce:animate-[spin_3s_linear_infinite] "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-6":"size-4"))))));
 __el6.setAttribute("viewBox","0 0 24 24");
 __el6.setAttribute("fill","none");
 __el6.setAttribute("aria-hidden","true");
@@ -407,8 +530,9 @@ const type=__props.type??(()=>"button");
 const icon=__props.icon??(()=>"");
 const loading=__props.loading??(()=>false);
 const end_icon=__props.end_icon??(()=>"");
+const className=__props.className??(()=>"");
 const __el1=document.createElement("button");
-__rt.effect(()=>__rt.attr(__el1,"class",("group/button relative isolate inline-flex w-fit shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden font-medium whitespace-nowrap transition duration-150 ease-out select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0 "+__rt.str(ACCENT_RING)+" "+__rt.str(((size()==="sm")?"h-8 rounded-lg px-3 text-xs ":((size()==="lg")?"h-11 rounded-xl px-5 text-base ":"h-9 rounded-lg px-3.5 text-sm ")))+__rt.str(((variant()==="secondary")?"bg-white text-zinc-800 ring-1 ring-zinc-950/10 shadow-[0_1px_2px_rgb(24_24_27/0.06)] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/15":((variant()==="soft")?"bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/10 hover:bg-indigo-100/80":((variant()==="ghost")?"text-zinc-600 hover:bg-zinc-950/5 hover:text-zinc-950":((variant()==="beam")?"border border-transparent font-semibold text-zinc-900 animate-spidder-beam [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_55%,var(--color-indigo-500)_75%,var(--color-fuchsia-500)_88%,var(--color-zinc-200)_100%)_border-box] shadow-[0_1px_2px_rgb(24_24_27/0.06),0_6px_20px_-8px_rgb(139_92_246/0.5)] hover:text-indigo-700 motion-reduce:animate-none":((variant()==="danger")?("bg-linear-to-b from-red-500 to-red-600 text-white ring-1 ring-red-700/70 inset-shadow-[0_1px_0_rgb(255_255_255/0.22)] shadow-[0_1px_2px_rgb(127_29_29/0.25),0_6px_16px_-6px_rgb(220_38_38/0.55)] hover:from-red-500 hover:to-red-500 "+"before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"):"bg-linear-to-b from-indigo-500 to-violet-600 text-white ring-1 ring-indigo-700/60 inset-shadow-[0_1px_0_rgb(255_255_255/0.25)] shadow-[0_1px_2px_rgb(49_46_129/0.3),0_6px_16px_-6px_rgb(99_102_241/0.6)] hover:shadow-[0_1px_2px_rgb(49_46_129/0.3),0_8px_22px_-6px_rgb(124_58_237/0.65)] before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden")))))))));
+__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("group/button relative isolate inline-flex w-fit shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden font-medium whitespace-nowrap transition duration-150 ease-out select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0 "+__rt.str(ACCENT_RING)+" "+__rt.str(((size()==="sm")?"h-8 rounded-lg px-3 text-xs ":((size()==="lg")?"h-11 rounded-xl px-5 text-base ":"h-9 rounded-lg px-3.5 text-sm ")))+__rt.str(((variant()==="secondary")?"bg-white text-zinc-800 ring-1 ring-zinc-950/10 shadow-[0_1px_2px_rgb(24_24_27/0.06)] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/15":((variant()==="soft")?"bg-accent-soft text-accent-ink ring-1 ring-inset ring-accent/10 hover:bg-accent/10":((variant()==="ghost")?"text-zinc-600 hover:bg-zinc-950/5 hover:text-zinc-950":((variant()==="beam")?"border border-transparent font-semibold text-zinc-900 animate-spidder-beam [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_55%,var(--color-accent-light)_75%,var(--color-accent)_88%,var(--color-zinc-200)_100%)_border-box] shadow-md shadow-accent/15 hover:shadow-lg hover:shadow-accent/20 motion-reduce:animate-none":((variant()==="danger")?("bg-red-600 bg-linear-to-b from-white/15 to-transparent text-white ring-1 ring-red-700/70 inset-shadow-[0_1px_0_rgb(255_255_255/0.22)] shadow-[0_1px_2px_rgb(127_29_29/0.25),0_6px_16px_-6px_rgb(220_38_38/0.55)] hover:bg-red-500 "+"before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"):"bg-accent bg-linear-to-b from-white/15 to-transparent text-accent-contrast ring-1 ring-accent-strong inset-shadow-[0_1px_0_rgb(255_255_255/0.18)] shadow-md shadow-accent/25 hover:shadow-lg hover:shadow-accent/30 before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"))))))),className())));
 __rt.effect(()=>__rt.attr(__el1,"type",type()));
 __rt.effect(()=>__rt.attr(__el1,"disabled",(disabled()||loading())));
 __rt.effect(()=>__rt.attr(__el1,"aria-busy",(loading()?"true":null)));

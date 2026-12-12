@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { DocsMobileToc, DocsSidebar } from "@/components/docs/DocsToc";
+import { AccentPicker } from "@/components/docs/AccentPicker";
 import { LiveExample } from "@/components/docs/LiveExample";
-import { A, C, Callout, List, P, Strong, Table } from "@/components/docs/prose";
+import { A, C, Callout, H3, List, P, Strong, Table } from "@/components/docs/prose";
 import { Footer } from "@/components/site/Footer";
 import { componentDocs, componentsToc, type ComponentDoc } from "@/lib/components";
 import { readDemo } from "@/lib/demos";
@@ -128,6 +129,12 @@ export default function ComponentsPage() {
               <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">{count} components</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Styled with Tailwind</span>
             </div>
+            <div className="mt-8">
+              <p className="mb-2.5 text-[12.5px] text-silk-3">
+                Try an accent on every preview below, as <A href="#customise">one line in pyproject.toml</A> sets it:
+              </p>
+              <AccentPicker />
+            </div>
           </header>
 
           <div className="mt-14 grid gap-12 lg:grid-cols-[220px_minmax(0,1fr)] xl:gap-16">
@@ -169,9 +176,9 @@ export default function ComponentsPage() {
                   ))}
                 </div>
                 <P>
-                  They share one look, with a character of its own: an indigo-to-violet accent, surfaces lifted by a
-                  hairline edge and two soft shadows, tinted icon tiles, dark glass toasts, and key-cap shortcuts in
-                  menus. Motion is short and has a purpose: a sweep of light across a primary button, a switch that
+                  They share one look: one accent colour (near-black unless you{" "}
+                  <A href="#customise">set your own</A>), surfaces lifted by a hairline edge and two soft shadows, tinted
+                  icon tiles, dark glass toasts, and key-cap shortcuts in menus. Motion is short and has a purpose: a sweep of light across a primary button, a switch that
                   springs, a dialog that settles into place. It all stops for people who ask their system to reduce
                   motion. Every control has a focus ring for keyboard users, the ARIA roles screen readers need, and
                   keyboard support: Escape closes a dialog or a menu, and the arrow keys move through a menu. They are
@@ -180,8 +187,8 @@ export default function ComponentsPage() {
                 <Callout kind="note" title={`New in ${site.nextVersion}`}>
                   <P>
                     The components and props marked{" "}
-                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, and this look,
-                    ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
+                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, this look, the
+                    accent setting and <C>className=</C> ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
                     {site.version} today, which has the other {count - newCount} components in a plainer slate style.
                     The previews run the new version.
                   </P>
@@ -231,6 +238,128 @@ def Signup():
                   chapter builds a settings page from these components, and{" "}
                   <A href="/docs/learn/fetching">Loading data with fetch</A> uses <C>AsyncView</C> and <C>Toast</C>.
                 </P>
+              </Section>
+
+              <Section id="customise" eyebrow="Introduction" title="Making it yours">
+                <P>
+                  Two settings make the library yours, and neither needs a stylesheet: <Strong>one accent colour</Strong>{" "}
+                  for every component, set once for the project, and <Strong>
+                    <C>className=</C>
+                  </Strong>{" "}
+                  on any one component, to change just that call. Both are new in {site.nextVersion}.
+                </P>
+
+                <H3>The accent</H3>
+                <P>
+                  The accent is the colour of primary buttons, ticked checkboxes, switches that are on, focus rings,
+                  progress bars and the dots of a loading spinner. It is near-black unless you set it in your
+                  project&apos;s <C>pyproject.toml</C>:
+                </P>
+                <AccentPicker showSetting className="my-6" />
+                <P>
+                  Pick a swatch and every preview on this page changes, because the previews read the same CSS variable,{" "}
+                  <C>--color-accent</C>, that the setting writes. The library&apos;s lighter, darker and soft shades are
+                  mixed from it, so a hover state or a soft button always matches.
+                </P>
+                <Table
+                  head={["You write", "What it means"]}
+                  rows={[
+                    [<C key="a">accent = &quot;blue-600&quot;</C>, <>A Tailwind colour: a hue and a shade from 50 to 950.</>],
+                    [<C key="a">accent = &quot;#2563eb&quot;</C>, <>Any CSS colour: hex, <C key="b">rgb(...)</C>, <C key="c">oklch(...)</C> and the rest.</>],
+                    ["Nothing", "Near-black, Tailwind's zinc-900."],
+                    [<C key="a">{`accent = "red; }"`}</C>, <>Refused: <C key="b">spidder build</C> stops with an error, and <C key="c">spidder dev</C> warns and keeps the default. A value that isn&apos;t a colour never reaches the CSS.</>],
+                  ]}
+                />
+                <P>
+                  <C>spidder new</C> writes the line for you, commented out. <C>spidder dev</C> and <C>spidder build</C>{" "}
+                  both read it, so development looks like production.
+                </P>
+
+                <H3>
+                  <C>className=</C> on any component
+                </H3>
+                <P>
+                  Every component takes <C>className</C>. Pass Tailwind classes and they go on the element you would want
+                  to restyle: the outer element of most components, the text box of a <C>TextField</C> or{" "}
+                  <C>Select</C>, the panel of a <C>Dialog</C>, the button of a <C>Menu</C>. Each component&apos;s props
+                  table below says where.
+                </P>
+                <LiveExample src="/live/components/class_name.js" exportName="ClassNameDemo" light showWrites={false} title="className=, live" />
+                <CodeBlock
+                  lang="python"
+                  code={`Button("Subscribe", className="bg-emerald-600 rounded-full px-6")   # a green pill
+TextField(email, on_input=set_email, className="h-12 rounded-full px-5")
+Card("Made yours", className="p-8 ring-2 ring-amber-400")
+Badge("New", tone="amber", className="uppercase tracking-wider")`}
+                />
+
+                <H3>Yours win, and nothing is left fighting</H3>
+                <P>
+                  Simply adding your classes after the component&apos;s wouldn&apos;t work. With{" "}
+                  <C>bg-zinc-900 bg-emerald-600</C> on one element, Tailwind decides which wins by the order it wrote its
+                  CSS in, not the order of your classes. So spidder <Strong>merges</Strong>: where one of your classes sets
+                  what one of the component&apos;s sets, under the same variants such as <C>hover:</C>, the
+                  component&apos;s is dropped. Type your own classes below and watch the merge:
+                </P>
+                <LiveExample src="/live/components/merge.js" exportName="MergeDemo" light showWrites={false} title="merge_classes, live" />
+                <Callout kind="note" title="The merge is real; the paint may not be">
+                  The merged list above comes from spidder&apos;s own runtime, whatever you type. This page can only paint
+                  classes its stylesheet already has, though, so a class nothing on the site uses won&apos;t show on the
+                  button. In your app, <C>spidder build</C> generates CSS for every class you write.
+                </Callout>
+                <P>The rules, each checked by the compiler&apos;s tests in both the development and release runtime:</P>
+                <Table
+                  head={["Ours", "Yours", "Result", "Why"]}
+                  rows={[
+                    [<C key="a">px-3 bg-zinc-900 text-white</C>, <C key="b">bg-blue-600</C>, <C key="c">px-3 text-white bg-blue-600</C>, "A background replaces ours"],
+                    [<C key="a">text-sm text-zinc-900</C>, <C key="b">text-red-600</C>, <C key="c">text-sm text-red-600</C>, "A text colour leaves the text size"],
+                    [<C key="a">text-sm text-zinc-900</C>, <C key="b">text-lg</C>, <C key="c">text-zinc-900 text-lg</C>, "A text size leaves the colour"],
+                    [<C key="a">hover:bg-zinc-50 bg-white</C>, <C key="b">bg-black</C>, <C key="c">hover:bg-zinc-50 bg-black</C>, "Variants are separate"],
+                    [<C key="a">hover:bg-zinc-50 bg-white</C>, <C key="b">hover:bg-red-50</C>, <C key="c">bg-white hover:bg-red-50</C>, "A variant replaces the same variant"],
+                    [<C key="a">px-3 py-2</C>, <C key="b">p-4</C>, <C key="c">p-4</C>, "Padding replaces both directions"],
+                    [<C key="a">p-6</C>, <C key="b">px-2</C>, <C key="c">p-6 px-2</C>, "A narrower one only adds"],
+                    [<C key="a">w-9 h-9 rounded-full</C>, <C key="b">size-12</C>, <C key="c">rounded-full size-12</C>, "Size replaces width and height"],
+                    [<C key="a">ring-1 ring-zinc-950/10</C>, <C key="b">ring-2</C>, <C key="c">ring-zinc-950/10 ring-2</C>, "Ring width leaves ring colour"],
+                    [<C key="a">font-medium font-sans</C>, <C key="b">font-bold</C>, <C key="c">font-sans font-bold</C>, "Weight leaves the family"],
+                    [<C key="a">flex items-center</C>, <C key="b">hidden</C>, <C key="c">items-center hidden</C>, "Display replaces display"],
+                    [<C key="a">bg-linear-to-b from-zinc-700 to-zinc-900</C>, <C key="b">from-sky-400 to-blue-600</C>, <C key="c">bg-linear-to-b from-sky-400 to-blue-600</C>, "Gradient stops replace ours"],
+                    [<C key="a">text-xs</C>, <C key="b">!text-base</C>, <C key="c">!text-base</C>, "The important mark still matches"],
+                  ]}
+                />
+
+                <H3>The same for your own components</H3>
+                <P>
+                  The library does this with <C>merge_classes</C>, and you can import it from <C>spidder</C> for your own
+                  components, so they take <C>className=</C> the same way:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="ui.py"
+                  code={`from spidder import component, merge_classes, span
+
+
+@component
+def Pill(label: str, className: str = ""):
+    return span(label, className=merge_classes("rounded-full bg-zinc-100 px-3 py-1 text-sm", className))
+
+
+Pill("Draft")                                   # grey
+Pill("Live", className="bg-emerald-100 px-4")   # green, wider: bg-zinc-100 and px-3 are dropped`}
+                />
+                <List>
+                  <li>
+                    <C>merge_classes(ours, yours)</C> takes two strings and returns one. With <C>yours</C> empty it returns{" "}
+                    <C>ours</C> unchanged.
+                  </li>
+                  <li>
+                    It works from the class names, by Tailwind&apos;s conventions: colours, sizes, spacing, borders,
+                    rings, shadows, gradients and the rest. A class of yours that sets nothing of ours is simply added.
+                  </li>
+                  <li>
+                    It ships only in apps that use it. Every library component uses it, which is about 2 KB of a library
+                    app&apos;s bundle, gzipped.
+                  </li>
+                </List>
               </Section>
 
               {groups.flatMap((g) =>
