@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      (function () {
+        var base = "/live/learn/pages_hello";
+        history.replaceState(null, "", base + (location.hash.slice(1) || "/"));
+        function tell(kind, state) {
+          var at = location.pathname.slice(base.length) + location.search + location.hash;
+          parent.dispatchEvent(new CustomEvent("pages-frame", { detail: { base: base, kind: kind, key: state && state.spidder, at: at } }));
+        }
+        var push = history.pushState, replace = history.replaceState;
+        history.pushState = function (state) { push.apply(history, arguments); tell("push", state); };
+        history.replaceState = function (state) { replace.apply(history, arguments); tell("replace", state); };
+        addEventListener("popstate", function (event) { tell("pop", event.state); });
+        tell("load", null);
+      })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App</title>
+    <meta name="spidder-base" content="/live/learn/pages_hello/" />
+    <link rel="stylesheet" href="/live/learn/pages_hello/styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { mount, App } from "/live/learn/pages_hello/pages_hello.js";
+      mount(App, document.getElementById("app"));
+    </script>
+  </body>
+</html>

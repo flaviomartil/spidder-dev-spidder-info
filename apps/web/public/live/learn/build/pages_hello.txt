@@ -1,0 +1,5 @@
+Built dist/ from pages_hello.py:
+  pages_hello.js (16.6 KB, 5.4 KB gzipped)
+  styles.css (6.2 KB)
+  index.html
+  no 404.html, so Cloudflare Pages shows the app at every path

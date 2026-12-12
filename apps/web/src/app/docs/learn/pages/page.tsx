@@ -1,0 +1,744 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { CodeBlock } from "@/components/docs/CodeBlock";
+import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
+import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
+import { PagesFrame } from "@/components/learn/PagesFrame";
+import { Quiz } from "@/components/learn/Quiz";
+import { WireMap } from "@/components/learn/WireMap";
+import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
+import { readDemo, readError, readLearnDemo } from "@/lib/demos";
+import { type ChapterSlug, chapterHref } from "@/lib/learn";
+
+export const metadata: Metadata = { title: "Pages · Learn" };
+
+function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
+  return <A href={chapterHref(slug)}>{children}</A>;
+}
+
+export default async function Page() {
+  const [first, hello, pages, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
+    readLearnDemo("pages_first"),
+    readLearnDemo("pages_hello"),
+    readLearnDemo("pages"),
+    readDemo("public/live/learn/build/pages.txt"),
+    readDemo("public/live/learn/build/pages-index.html.txt"),
+    readError("route_param_name"),
+    readError("route_page_called"),
+    readError("route_param_int"),
+    readError("route_clash"),
+  ]);
+
+  const appSource = pages.python.slice(pages.python.indexOf("@component\ndef App")).trimEnd();
+  const personSource = pages.python
+    .slice(pages.python.indexOf("@component\ndef Person"), pages.python.indexOf("@component\ndef NewPerson"))
+    .trimEnd();
+  // The data and the lookup: the first two people, then the helper, as the file has them.
+  const top = pages.python.split("\n");
+  const firstPeople = top.slice(top.findIndex((l) => l.startsWith("PEOPLE")), top.findIndex((l) => l.includes('"id": "grace"')) + 1);
+  const dataSource = [...firstPeople, "    # ... ten more", "]", "", "", pages.python.slice(pages.python.indexOf("def find"), pages.python.indexOf("@component\ndef Home")).trimEnd()].join("\n");
+  const searchSource = pages.python
+    .slice(pages.python.indexOf("@component\ndef Search"), pages.python.indexOf("@component\ndef NotFound"))
+    .trimEnd();
+  const navLinkSource = pages.python
+    .slice(pages.python.indexOf("@component\ndef NavLink"), pages.python.indexOf("@component\ndef App"))
+    .trimEnd();
+
+  return (
+    <ChapterLayout
+      slug="pages"
+      learn={[
+        "give an app several pages, each at its own address, with a Router and a table of paths",
+        "pass part of the address to a page as a prop, with a <param>",
+        "move between pages with links and navigate(), without reloading",
+        "read the address as live values with location(), and keep a search in it",
+        "know what back, forward and reload do to your pages and their state",
+        "put an app with pages online, at the root of a site or in a folder",
+      ]}
+    >
+      <Part id="addresses" kind="concept" title="One address, one page">
+        <P>
+          Every app so far has been one screen. Real apps have several: a list of people, one person, a search, a
+          settings page. People expect each to have <Strong>its own address</Strong>, so they can bookmark it, share it,
+          open it in a new tab, and go back to it with the back button.
+        </P>
+        <H3>The parts of an address</H3>
+        <Table
+          head={["Part", "In your-site.com/people/ada?tab=notes#bio", "Used for"]}
+          rows={[
+            ["Path", <C key="a">/people/ada</C>, "which page, and which thing on it"],
+            ["Query string", <C key="a">?tab=notes</C>, "settings for the page, such as a search or a filter"],
+            ["Hash", <C key="a">#bio</C>, "a place on the page to scroll to"],
+          ]}
+        />
+        <H3>Two ways to change page</H3>
+        <P>
+          A plain website changes page by asking the server for a new document. The browser throws the old page away,
+          downloads the new one and builds it from nothing. Anything the old page held, such as a half-typed form or a
+          count, is gone.
+        </P>
+        <P>
+          An app can do better. The page loads once. When you follow a link, the app changes the address bar itself, with
+          the browser&apos;s <Strong>History API</Strong>, and swaps one page component for another. Nothing is
+          downloaded, nothing flashes, and the parts the two pages share, such as the navigation bar, aren&apos;t
+          touched. Back and forward still work, because each change of address is recorded in the browser&apos;s
+          history like a real visit.
+        </P>
+        <Definition term="Client-side routing">
+          Showing the page for the address in the browser, without asking the server for a new document. The part that
+          picks the page is the <Strong>router</Strong>.
+        </Definition>
+        <P>
+          In spidder the router is <C>Router</C>. You give it a table: for each path, the component that draws it. The
+          compiler checks the table, and the runtime does the rest: it reads the address, shows the right page, takes
+          over the clicks on your own links, and keeps the back button working.
+        </P>
+      </Part>
+
+      <Part id="first" kind="build" title="Your first router: two pages">
+        <P>
+          Start with the smallest app that has pages: a Home page and an About page, and a link to each.
+        </P>
+        <Step n={1} title="Write the pages">
+          <P>
+            A page is an <Strong>ordinary component</Strong>. Nothing about it says &quot;page&quot;. These two are as
+            plain as components get:
+          </P>
+          <CodeBlock
+            lang="python"
+            title="pages_first.py"
+            code={first.python.slice(0, first.python.indexOf("@component\ndef App")).trimEnd()}
+          />
+        </Step>
+        <Step n={2} title="Add links and a Router">
+          <CodeBlock lang="python" title="pages_first.py" code={first.python.slice(first.python.indexOf("@component\ndef App")).trimEnd()} />
+          <P>Two new things, and that is all a router needs:</P>
+          <List ordered>
+            <li>
+              <Strong>Links</Strong> are the plain <C>a(...)</C> you already know. <C>href=&quot;/about&quot;</C> is the
+              address of the About page.
+            </li>
+            <li>
+              <C>Router(...)</C> takes a <Strong>dict</Strong>: each key is a path, each value the component to show for
+              it. Read <C>{"{"}&quot;/&quot;: Home, &quot;/about&quot;: About{"}"}</C> as &quot;at <C>/</C> show{" "}
+              <C>Home</C>, at <C>/about</C> show <C>About</C>&quot;.
+            </li>
+          </List>
+          <P>
+            The <C>nav</C> is outside the <C>Router</C>, so it is always there. Only the part where the <C>Router</C>{" "}
+            sits changes from page to page.
+          </P>
+          <Callout kind="warning" title="Home, not Home()">
+            Write the page&apos;s name, without brackets. <C>Home()</C> would build the page once, straight away. The
+            router needs to build it itself, when its path is visited.
+          </Callout>
+        </Step>
+        <Step n={3} title="Run it">
+          <P>
+            The demos in this chapter run in a frame with a browser&apos;s controls around it: back, forward, reload, and
+            an address bar you can type in. Under the frame, the counts show what each change of address did to the page,
+            measured as it happens, and the history lists every visit.
+          </P>
+          <PagesFrame app="pages_first" title="pages_first.py, running in its own page" height={220} />
+          <List ordered>
+            <li>
+              Click <Strong>About</Strong>. The address becomes <C>/about</C>, the heading changes, and the history
+              shows a <Strong>push</Strong>: a new visit. The page didn&apos;t reload: only the part under the links was
+              swapped.
+            </li>
+            <li>
+              Press <Strong>←</Strong>. You are back on Home, and <C>/</C> is in the address.
+            </li>
+            <li>
+              Type <C>/contact</C> in the address bar and press Enter. The links show, but below them is nothing: no
+              page in the table has that path.
+            </li>
+          </List>
+        </Step>
+        <Step n={4} title="A page for every other address">
+          <P>
+            An address that matches nothing shows nothing. Give the router a page for those with <C>not_found=</C>:
+          </P>
+          <CodeBlock
+            lang="python"
+            code={`Router({"/": Home, "/about": About}, not_found=NotFound)`}
+          />
+          <P>
+            <C>NotFound</C> is another ordinary component, one that takes no props. The next example has one.
+          </P>
+        </Step>
+      </Part>
+
+      <Part id="params" kind="build" title="A page that reads the address">
+        <P>
+          Often many addresses show the same page with different content: <C>/hello/Ada</C>, <C>/hello/Grace</C>,{" "}
+          <C>/hello/Alan</C>. You don&apos;t write a page for each. You write one, and let the address fill in the part
+          that changes.
+        </P>
+        <Step n={1} title="A page with a prop">
+          <CodeBlock
+            lang="python"
+            title="pages_hello.py"
+            code={hello.python
+              .slice(hello.python.indexOf("@component\ndef Hello"), hello.python.indexOf("@component\ndef NotFound"))
+              .trimEnd()}
+          />
+          <P>
+            <C>Hello</C> is a component with a <C>name</C> prop, like the props in{" "}
+            <Ch slug="props">Components and props</Ch>. It doesn&apos;t know it is a page.
+          </P>
+        </Step>
+        <Step n={2} title="A param in the path">
+          <CodeBlock
+            lang="python"
+            code={`Router({"/": Home, "/hello/<name>": Hello}, not_found=NotFound)`}
+          />
+          <P>
+            <C>&lt;name&gt;</C> in angle brackets is a <Strong>param</Strong>: a part of the path that can be anything.
+            When the address is <C>/hello/Ada</C>, the router shows <C>Hello</C> and gives it <C>name=&quot;Ada&quot;</C>.
+            The param&apos;s name must be the prop&apos;s name, and the compiler checks that it is.
+          </P>
+          <Table
+            head={["Address", "Shows"]}
+            rows={[
+              [<C key="a">/</C>, <C key="b">Home()</C>],
+              [<C key="a">/hello/Ada</C>, <C key="b">Hello(name=&quot;Ada&quot;)</C>],
+              [<C key="a">/hello/Grace</C>, <C key="b">Hello(name=&quot;Grace&quot;)</C>],
+              [<C key="a">/hello</C>, <><C key="b">NotFound()</C>: the path needs a name after it</>],
+              [<C key="a">/hello/Ada/Lovelace</C>, <><C key="b">NotFound()</C>: one part too many</>],
+            ]}
+          />
+        </Step>
+        <Step n={3} title="Run it">
+          <PagesFrame app="pages_hello" title="pages_hello.py, running in its own page" height={220} />
+          <List ordered>
+            <li>
+              Click <Strong>Ada</Strong>. The page is built: look at <Strong>built</Strong> under the frame.
+            </li>
+            <li>
+              Now click <Strong>Grace</Strong>. Nothing is built or removed: <Strong>2</Strong> texts are written, the
+              heading and the line under it. Both addresses show the same page, <C>Hello</C>, so the router keeps it and
+              only changes its <C>name</C>.
+            </li>
+            <li>
+              Type <C>/hello/your-name</C> in the address bar. Then try <C>/hello</C> and <C>/nope</C>, which show{" "}
+              <C>NotFound</C>.
+            </li>
+          </List>
+        </Step>
+        <Step n={4} title="Read its wires">
+          <WireMap explain={hello.explain} />
+          <P>
+            The router is a wire like any other. <Strong>The URL&apos;s path</Strong> decides which page shows, and
+            feeds <C>name</C> while <C>/hello/&lt;name&gt;</C> is the page shown. <C>name</C> has two wires: those are
+            the two texts you saw written.
+          </P>
+        </Step>
+      </Part>
+
+      <Part id="build" kind="build" title="Put it together: a team directory">
+        <P>
+          Now a fuller app, with the things real apps need: a list that links to a page for each item, a fixed path
+          beside a param, a search, and a nav bar that marks the current page. The rest of the chapter explains each
+          part of it.
+        </P>
+        <Step n={1} title="The data and the person page">
+          <P>
+            The app&apos;s data is a constant list of twelve people, and a helper finds one by id, or gives{" "}
+            <C>None</C>:
+          </P>
+          <CodeBlock lang="python" title="pages.py" code={dataSource} />
+          <P>
+            Here is the person page. It takes the person&apos;s <C>id</C> as a prop, and looks them up:
+          </P>
+          <CodeBlock lang="python" title="pages.py" code={personSource} />
+          <P>
+            The &quot;Next person&quot; link goes to the next person&apos;s page, and &quot;Back to everyone&quot; uses{" "}
+            <C>navigate</C>, which changes page from code. <C>waves</C> is there to show you something below: watch what
+            happens to it when you move from one person to the next.
+          </P>
+        </Step>
+        <Step n={2} title="The table">
+          <P>
+            As in the first example, a navigation bar sits above the <C>Router</C>, and the table has a param, as in the
+            second:
+          </P>
+          <CodeBlock lang="python" title="pages.py" code={appSource} />
+          <Table
+            head={["Path in the table", "Shows", "With"]}
+            rows={[
+              [<C key="a">&quot;/&quot;</C>, <C key="b">Home</C>, "no props"],
+              [<C key="a">&quot;/people&quot;</C>, <C key="b">People</C>, "no props"],
+              [<C key="a">&quot;/people/&lt;id&gt;&quot;</C>, <C key="b">Person</C>, <><C key="c">id</C>, from the address: <C key="d">/people/ada</C> gives <C key="e">id=&quot;ada&quot;</C></>],
+              [<C key="a">&quot;/people/new&quot;</C>, <C key="b">NewPerson</C>, "no props"],
+              [<C key="a">&quot;/search&quot;</C>, <C key="b">Search</C>, <>no props; it reads <C key="c">?q=</C> itself</>],
+              [<><C key="a">not_found=</C></>, <C key="b">NotFound</C>, "any other path"],
+            ]}
+          />
+          <P>
+            Each page is written by name, <C>Person</C>, not called, <C>Person()</C>. The router calls it when its path
+            is visited, with the props the path gives.
+          </P>
+        </Step>
+        <Step n={3} title="Run it">
+          <P>
+            The same frame as before, around the whole directory.
+          </P>
+          <PagesFrame app="pages" title="pages.py, running in its own page" />
+          <P>Try these, in order, and watch the address, the counts and the history:</P>
+          <List ordered>
+            <li>
+              Click <Strong>People</Strong>, then <Strong>Ada Lovelace</Strong>. Each is a <Strong>push</Strong>: a new
+              visit. The whole page under the bar is built new each time, and the old one removed.
+            </li>
+            <li>
+              Click <Strong>Wave</Strong> twice, then <Strong>Next person</Strong>. The address changes, but nothing is
+              built or removed: a few texts are written. And the wave count is still 2. Why is the subject of{" "}
+              <A href="#same-page">a section below</A>.
+            </li>
+            <li>
+              Press the frame&apos;s <Strong>Back</Strong> button twice. You return to Ada, then to the list, at the
+              place you had scrolled to.
+            </li>
+            <li>
+              Open <Strong>Search</Strong> and type <C>Gr</C>. Each letter <Strong>replaces</Strong> the visit instead
+              of adding one, so the history doesn&apos;t grow. Then press Reload: the search is still there, because it
+              is in the address.
+            </li>
+            <li>
+              Type <C>/people/new</C> in the address bar and press Enter, then <C>/people/nobody</C>, then{" "}
+              <C>/nowhere</C>. Typing an address loads the app afresh, as a browser does.
+            </li>
+          </List>
+        </Step>
+        <Step n={4} title="Read its wires">
+          <P>
+            <C>spidder explain</C> shows the router as a wire, like any other live value: the URL&apos;s path decides
+            which page shows, and feeds the <C>id</C> prop while <C>/people/&lt;id&gt;</C> is the page shown.
+          </P>
+          <WireMap explain={pages.explain} />
+        </Step>
+      </Part>
+
+      <Part id="matching" kind="concept" title="How a path finds its page">
+        <P>
+          The router splits the path at each <C>/</C>, ignoring empty parts, and compares the parts with each path in
+          the table. A part written <C>&lt;name&gt;</C> is a <Strong>param</Strong>: it matches any one part, and gives
+          it to the page as the prop of that name. Everything else must match exactly.
+        </P>
+        <Table
+          head={["Address", "Page", "Why"]}
+          rows={[
+            [<C key="a">/</C>, <C key="b">Home</C>, "no parts, like the path \"/\""],
+            [<C key="a">/people</C>, <C key="b">People</C>, "an exact match"],
+            [<C key="a">/people/</C>, <C key="b">People</C>, "a slash at the end is an empty part, and empty parts are ignored"],
+            [<C key="a">/people/ada</C>, <C key="b">Person(id=&quot;ada&quot;)</C>, <><C key="c">ada</C> fills <C key="d">&lt;id&gt;</C></>],
+            [<C key="a">/people/new</C>, <C key="b">NewPerson</C>, "fixed text wins over a param, wherever it is in the table"],
+            [<C key="a">/people/Ada%20L</C>, <C key="b">Person(id=&quot;Ada L&quot;)</C>, <>each part is decoded, so <C key="c">%20</C> becomes a space</>],
+            [<C key="a">/people/ada/notes</C>, <C key="b">NotFound</C>, "three parts, and no path in the table has three"],
+            [<C key="a">/search?q=Gr</C>, <C key="b">Search</C>, "the query string isn't part of the match"],
+            [<C key="a">/nowhere</C>, <C key="b">NotFound</C>, <>nothing matches, so <C key="c">not_found=</C> shows. Without it, nothing would</>],
+          ]}
+        />
+        <H3>The most specific path wins</H3>
+        <P>
+          <C>/people/new</C> matches both <C>&quot;/people/new&quot;</C> and <C>&quot;/people/&lt;id&gt;&quot;</C>. The
+          router compares them part by part, from the left, and a fixed part beats a param. So you never have to worry
+          about the order of the table, and <C>new</C> can&apos;t be mistaken for someone&apos;s id. Two paths that
+          would always tie, such as <C>/people/&lt;id&gt;</C> and <C>/people/&lt;name&gt;</C>, are a compile error.
+        </P>
+        <H3>More than one param</H3>
+        <CodeBlock
+          lang="python"
+          code={`@component
+def Post(user: str, post: str):
+    return h1(f"{post}, by {user}")
+
+
+Router({"/people/<user>/posts/<post>": Post})   # /people/ada/posts/notes`}
+        />
+        <H3>A param is always a string</H3>
+        <P>
+          An address is text, so a param is a <C>str</C>, and the page must declare it as one, or not give it a type at
+          all. For a number, convert it inside the page, and check first, because anyone can type any address:
+        </P>
+        <CodeBlock lang="python" code={`n = int(id) if id.isdigit() else 0`} />
+        <P>
+          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python, and spidder has no
+          error pages yet: the error goes to the browser&apos;s console, and the page is left showing an old or wrong
+          value. Where you can, keep ids as text, as this app does: an id no one has gives &quot;No one called
+          nobody&quot;, not an error.
+        </P>
+        <Callout kind="note" title="Checked when you compile">
+          Each page in the table must be a component; each param must be one of its props, of type <C>str</C> or
+          untyped; every prop the page needs without a default must come from its path; and the <C>not_found=</C> page
+          must need no props. A mistake in the table is a compile error at its line, before anything runs. You&apos;ll
+          see four of them <A href="#mistakes">at the end</A>.
+        </Callout>
+      </Part>
+
+      <Part id="links" kind="concept" title="Links that don't reload">
+        <P>
+          You don&apos;t write anything special for links. <C>a(&quot;People&quot;, href=&quot;/people&quot;)</C> is an
+          ordinary link: it works with a middle click, shows its address when you hover, and screen readers announce it
+          as a link. As soon as the app has a <C>Router</C>, the runtime listens for clicks on the page, and when one is
+          on a link to a page of the app, it changes the page in place.
+        </P>
+        <Timeline
+          steps={[
+            { label: "You click People", body: <>The runtime sees a left click on a link to <C>/people</C>, on this site, inside the app.</> },
+            { label: "It stops the reload", body: <>It cancels the browser&apos;s own handling, so no new document is requested.</> },
+            { label: "It records a visit", body: <>It notes where the current page is scrolled, then <C>history.pushState</C> puts <C>/people</C> in the address bar as a new visit.</> },
+            { label: "The path changes", body: <>The path is a live value, like state. Its wire to the <C>Router</C> runs.</> },
+            { label: "The page changes", body: <>The router removes the old page, stops its timers and requests, builds <C>People</C>, and scrolls to the top.</> },
+          ]}
+        />
+        <H3>Links left to the browser</H3>
+        <P>
+          A link the person means to open somewhere else is left alone, so it behaves exactly as it always does:
+        </P>
+        <Table
+          head={["Link", "Why it is left alone"]}
+          rows={[
+            ["Clicked with Ctrl, Cmd, Shift or Alt, or the middle button", "a new tab or window, or a download"],
+            [<><C key="a">target=&quot;_blank&quot;</C>, or any target but <C key="b">_self</C></>, "it opens elsewhere"],
+            [<><C key="a">download</C>, or <C key="b">rel=&quot;external&quot;</C></>, "the link says it isn't a page of the app"],
+            ["To another site", <>such as <C key="a">https://github.com/...</C> in the demo&apos;s bar</>],
+            ["Outside the app's folder", <>for an app served from <C key="a">/myapp/</C>, a link to <C key="b">/blog</C></>],
+            [<>To a <C key="a">#section</C> of the page shown</>, "the browser scrolls to it"],
+          ]}
+        />
+        <P>
+          A link to the page already shown adds no visit: it scrolls to the top, or to its <C>#section</C>.
+        </P>
+        <H3>navigate: changing page from code</H3>
+        <P>
+          Some changes of page aren&apos;t links: after saving a form, after signing out, or when a button reads better
+          than a link. <C>navigate(&quot;/people&quot;)</C> does from an event handler what a click on a link does:
+        </P>
+        <CodeBlock lang="python" code={`button("Save", on_click=lambda: navigate("/people"))`} />
+        <P>
+          Prefer a link when the thing <Strong>is</Strong> a link, something a person might open in a new tab or copy.
+          Use <C>navigate</C> after an action. A path starting with <C>/</C> is a page of the app; a path such as{" "}
+          <C>&quot;?q=ada&quot;</C> is resolved against the current address, as in a link; and a full address on
+          another site is opened the ordinary way, as a new document.
+        </P>
+      </Part>
+
+      <Part id="same-page" kind="concept" title="Same page, new params">
+        <P>
+          In the demo, <Strong>Next person</Strong> moved from <C>/people/ada</C> to <C>/people/grace</C>, and nothing
+          was built or removed. Both addresses show the same page, <C>Person</C>, so the router keeps it, and only
+          changes its <C>id</C>. The <C>id</C> prop is a live value, so its wires run: in the wire map above, those are
+          the heading, the role and the next link, through the computed <C>person</C>.
+        </P>
+        <Table
+          head={["Move", "What happens"]}
+          rows={[
+            [<><C key="a">/people</C> → <C key="b">/people/ada</C></>, <>a different page: <C key="c">People</C> is removed, its effects stopped, and <C key="d">Person</C> built</>],
+            [<><C key="a">/people/ada</C> → <C key="b">/people/grace</C></>, <>the same page, new param: only what reads <C key="c">id</C> is written</>],
+            [<><C key="a">/search?q=G</C> → <C key="b">/search?q=Gr</C></>, <>the same page, and the path hasn&apos;t changed: only what reads the query is written</>],
+          ]}
+        />
+        <P>
+          That is why it is fast: a page with a long list that only changes its title is two writes, not a rebuild. It
+          is the same rule as everywhere in spidder: a component is built once, and its live values are wired to the
+          places that read them (<Ch slug="built-once">Built once, never re-rendered</Ch>).
+        </P>
+        <H3>The catch: state is kept too</H3>
+        <P>
+          The page isn&apos;t built again, so its state isn&apos;t created again. That is why Ada&apos;s two waves
+          showed up on Grace&apos;s page. Whether that is right depends on what the state is for:
+        </P>
+        <List>
+          <li>
+            State about <Strong>the page</Strong>, such as an open tab or a sort order, should usually stay. Keeping it
+            is what you want.
+          </li>
+          <li>
+            State about <Strong>the person</Strong> must be kept per person. Keep it by id, so each person&apos;s count
+            is their own:
+          </li>
+        </List>
+        <CodeBlock
+          lang="python"
+          code={`@component
+def Person(id: str):
+    # Every wave, as the id it was for: the count is this person's.
+    waved, set_waved = state([])
+    count = len([who for who in waved if who == id])
+    return button(f"Wave ({count})", on_click=lambda: set_waved(waved + [id]))`}
+        />
+        <P>
+          Data that comes from a server is per person already: a <C>fetch</C> whose URL reads <C>id</C> fetches again
+          when <C>id</C> changes (<Ch slug="fetching">Fetching data</Ch>).
+        </P>
+      </Part>
+
+      <Part id="location" kind="concept" title="The address as live values">
+        <P>
+          Any component, inside the router or outside it, can read the address with <C>location()</C>. It gives two
+          live values: the path within the app, and the query string as a dict.
+        </P>
+        <CodeBlock lang="python" code={`path, query = location()          # "/search", {"q": "Gr"}`} />
+        <Table
+          head={["Name", "Is", "For /search?q=Gr&sort=name"]}
+          rows={[
+            [<C key="a">path</C>, "the path, without the app's folder", <C key="b">&quot;/search&quot;</C>],
+            [<C key="a">query</C>, "the query string, as a dict of strings", <C key="b">{"{"}&quot;q&quot;: &quot;Gr&quot;, &quot;sort&quot;: &quot;name&quot;{"}"}</C>],
+          ]}
+        />
+        <P>
+          Both change whenever the address does: a link, <C>navigate</C>, or the back button. Read one with{" "}
+          <C>_</C> for the other when you need only one. A key given twice, <C>?tag=a&amp;tag=b</C>, gives its first
+          value. Use <C>query.get(&quot;q&quot;, &quot;&quot;)</C>, since a key may not be there at all.
+        </P>
+        <H3>A link that knows it is the current page</H3>
+        <CodeBlock lang="python" code={navLinkSource} />
+        <P>
+          <C>here</C> is computed from <C>path</C>, so it is worked out again on every change of address, and only the
+          link&apos;s class is written. <C>People</C> stays marked on <C>/people/ada</C> because of the{" "}
+          <C>startswith</C>.
+        </P>
+        <H3>A search that lives in the address</H3>
+        <CodeBlock lang="python" code={searchSource} />
+        <P>
+          The search box doesn&apos;t keep its text in state: the text is in the address, and the box shows it. Typing
+          calls <C>navigate(&quot;?q=&quot; + text, replace=True)</C>, which puts the new text in the address, and{" "}
+          <C>q</C>, <C>found</C> and the list follow. Keeping it there costs nothing and gives three things state
+          can&apos;t:
+        </P>
+        <List>
+          <li>The search survives a reload.</li>
+          <li>You can copy the address and send someone the same results.</li>
+          <li>Back after opening a result returns to the results.</li>
+        </List>
+        <P>
+          <C>replace=True</C> changes the address without adding a visit. Without it, typing &quot;Grace&quot; would add
+          five visits, and Back would remove one letter at a time.
+        </P>
+        <Callout kind="warning" title="Text in the address isn't encoded for you yet">
+          <C>navigate(&quot;?q=&quot; + text)</C> puts the text in the address as typed. A <C>&amp;</C>, <C>#</C> or{" "}
+          <C>+</C> in it changes what the address means: <C>?q=A&amp;B</C> is <C>q</C> = <C>&quot;A&quot;</C> and a
+          second key <C>B</C>. A way to encode values is on the roadmap. Until then, keep values in the address to
+          letters, digits and spaces.
+        </Callout>
+      </Part>
+
+      <Part id="history" kind="concept" title="Back, forward, scroll and reload">
+        <H3>Push and replace</H3>
+        <P>
+          The browser keeps a list of visits for the tab. A link or <C>navigate(&quot;/x&quot;)</C>{" "}
+          <Strong>pushes</Strong> a visit: anything after the current one is dropped, the new one is added, and Back
+          returns to the one before. <C>navigate(..., replace=True)</C> <Strong>replaces</Strong> the current visit,
+          so the list stays the same length. The demo&apos;s history panel shows both.
+        </P>
+        <H3>Back and forward</H3>
+        <P>
+          When the person presses Back, the browser changes the address and tells the page. The path and query change,
+          and the router shows the page for the new address, rebuilt if it is a different page. The page is built from
+          the address alone, so state the old page held is not brought back: Back from Grace to the list builds a new
+          list.
+        </P>
+        <H3>Scroll positions</H3>
+        <P>
+          Before each change of page, the runtime notes how far the page is scrolled, for that visit. Going back or
+          forward to a visit scrolls to where it was, once its page is built. A new visit starts at the top, or at its{" "}
+          <C>#section</C> if the address has one. The positions are kept for the tab, so after a reload, Back still returns
+          to where the earlier pages were.
+        </P>
+        <H3>Reload</H3>
+        <P>
+          A reload throws the whole app away, as it always has, and starts it again at the same address. Every state
+          starts over: the waves go back to 0. Only what is in the address survives, which is one more reason to put a
+          page&apos;s search or filter there.
+        </P>
+        <Table
+          head={["", "Page kept?", "State kept?", "Scroll"]}
+          rows={[
+            ["A link to another page", "no, built new", "no", "top, or #section"],
+            ["A link to the same page, new params", "yes", "yes", "top"],
+            [<><C key="a">navigate(..., replace=True)</C> on the same page</>, "yes", "yes", "unchanged"],
+            ["Back or forward", "rebuilt if it is another page", "on the same page, yes; else only what the address holds", "where it was"],
+            ["Reload, or a typed address", "the whole app starts again", "only what the address holds", "top, or #section"],
+          ]}
+        />
+      </Part>
+
+      <Part id="online" kind="build" title="Putting it online">
+        <H3>Why a host needs telling</H3>
+        <P>
+          On your computer, <C>spidder dev</C> serves an app with a <C>Router</C> at every path. A static host
+          doesn&apos;t. When someone opens <C>your-site.com/people/ada</C> from a bookmark, or reloads it, the browser
+          asks the host for <C>/people/ada</C>. There is no such file, only <C>index.html</C>, so the host answers{" "}
+          <Strong>404 Not Found</Strong>, and the app never starts.
+        </P>
+        <P>
+          The fix is a <Strong>rewrite</Strong>: a rule that tells the host to answer every path with{" "}
+          <C>index.html</C>. The app then starts, reads the address, and shows the right page. Each host writes the rule
+          its own way, so <C>spidder build --host</C> writes the one yours reads:
+        </P>
+        <Table
+          head={[<C key="a">--host</C>, "Writes", "For"]}
+          rows={[
+            [<><C key="a">github</C> (the default)</>, <><C key="b">404.html</C>, the app again</>, "GitHub Pages"],
+            [<C key="a">netlify</C>, <><C key="b">_redirects</C>: <C key="c">{"/* /index.html 200"}</C></>, "Netlify"],
+            [<C key="a">vercel</C>, <><C key="b">vercel.json</C> with the same rewrite</>, <>Vercel (<C key="c">vercel deploy dist</C>)</>],
+            [<C key="a">cloudflare</C>, "nothing", <>Cloudflare Pages, which shows <C key="b">index.html</C> for unknown paths when there is no <C key="c">404.html</C></>],
+            [<C key="a">surge</C>, <><C key="b">200.html</C>, the app again</>, "Surge"],
+          ]}
+        />
+        <Callout kind="note" title="GitHub Pages answers 404">
+          GitHub Pages has no rewrites. It serves <C>404.html</C> for a missing file, so the app shows, but with the
+          status 404: people see the right page, and a search engine sees a missing one.
+        </Callout>
+        <H3>An app in a folder</H3>
+        <P>
+          A site isn&apos;t always at the root of its domain. A GitHub Pages project site lives at{" "}
+          <C>you.github.io/myapp/</C>. Build it with <C>--base</C>, and keep writing paths as if the app were at the
+          root:
+        </P>
+        <CodeBlock lang="bash" title="Terminal" code={`spidder build --base /myapp/ --host github`} />
+        <List>
+          <li>
+            <C>&quot;/people&quot;</C> in the table, <C>a(href=&quot;/people&quot;)</C> and{" "}
+            <C>navigate(&quot;/people&quot;)</C> all mean <C>/myapp/people</C>.
+          </li>
+          <li>
+            <C>location()</C> gives <C>/people</C>, without the folder.
+          </li>
+          <li>
+            Any <C>href</C> or <C>src</C> written <C>/...</C>, such as <C>img(src=&quot;/logo.png&quot;)</C>, gets the
+            folder in front. Other addresses are left alone.
+          </li>
+        </List>
+        <P>
+          The demo above is built exactly this way, into this site&apos;s <C>/live/learn/pages/</C> folder, with{" "}
+          <C>--host cloudflare</C> since it needs no extra file:
+        </P>
+        <CodeBlock lang="bash" title="spidder build pages.py --base /live/learn/pages/ --host cloudflare" code={buildOutput.trimEnd()} />
+        <CodeBlock lang="tsx" title="dist/index.html" code={indexHtml.trimEnd()} />
+        <P>
+          The <C>spidder-base</C> tag tells the runtime its folder, and the page loads its files from the folder, not
+          from beside the current address, so it works at <C>/live/learn/pages/people/ada</C> too. To build the same
+          way every time, put both in <C>pyproject.toml</C>:
+        </P>
+        <CodeBlock
+          lang="bash"
+          title="pyproject.toml"
+          code={`[tool.spidder]
+base = "/myapp/"
+host = "github"`}
+        />
+      </Part>
+
+      <Part id="mistakes" kind="build" title="Mistakes you will make">
+        <div className="my-6">
+          <ErrorTerminal
+            errors={[
+              { id: "route_param_name", label: "A param with another name", file: "route_param_name.py", output: paramName },
+              { id: "route_page_called", label: "Calling the page", file: "route_page_called.py", output: pageCalled },
+              { id: "route_param_int", label: "An int param", file: "route_param_int.py", output: paramInt },
+              { id: "route_clash", label: "Two paths that tie", file: "route_clash.py", output: clash },
+            ]}
+          />
+        </div>
+        <List>
+          <li>
+            <Strong>A param named differently from the prop.</Strong> <C>&lt;person_id&gt;</C> fills the prop{" "}
+            <C>person_id</C>. Name them the same.
+          </li>
+          <li>
+            <Strong>Calling the page.</Strong> <C>Home()</C> would build it once, now. The table wants <C>Home</C>, to
+            build when its path is visited.
+          </li>
+          <li>
+            <Strong>An <C>int</C> param.</Strong> The address is text. Declare <C>id: str</C>, and convert inside.
+          </li>
+          <li>
+            <Strong>Forgetting the host.</Strong> Everything works with <C>spidder dev</C>, and the first reload on the
+            real site is a 404. Build with the <C>--host</C> you deploy to.
+          </li>
+          <li>
+            <Strong>Expecting state to reset on a new param.</Strong> The page is kept, so its state is too. Keep
+            per-item state by id.
+          </li>
+        </List>
+        <Callout kind="note" title="What isn't covered">
+          No nested routers, where a page has its own table of sub-pages; no guards that stop a page from being left;
+          and no encoding of values for the address yet.
+        </Callout>
+      </Part>
+
+      <Part id="check" kind="concept" title="Check yourself">
+        <Quiz
+          questions={[
+            {
+              question: "The table has \"/people/<id>\": Person and \"/people/new\": NewPerson, in that order. Which page does /people/new show?",
+              options: [
+                { text: "Person, with id=\"new\": it comes first" },
+                { text: "NewPerson: fixed text wins over a param, whatever the order", correct: true },
+                { text: "Neither: it is a compile error" },
+              ],
+              explanation: "The router picks the most specific match. Only two paths that would always tie are an error.",
+            },
+            {
+              question: "You go from /people/ada to /people/grace. What happens to Person?",
+              options: [
+                { text: "It is removed and built again for Grace" },
+                { text: "It is kept: its id changes, and only what reads id is written", correct: true },
+                { text: "Nothing: the page still shows Ada until a reload" },
+              ],
+              explanation: "Same page, new param. That is fast, and it is also why the page's state is kept.",
+            },
+            {
+              question: "Why does the search use navigate(\"?q=\" + text, replace=True)?",
+              options: [
+                { text: "So the text survives a reload and can be shared, without a visit per letter", correct: true },
+                { text: "Because state can't hold text" },
+                { text: "Because replace=True is faster than a push" },
+              ],
+              explanation: "The address holds the search, so it survives a reload and can be sent to someone. Replacing keeps Back from undoing one letter at a time.",
+            },
+            {
+              question: "The app works with spidder dev, but reloading /people/ada on Netlify gives 404. What is missing?",
+              options: [
+                { text: "A not_found= page" },
+                { text: "The rewrite: spidder build --host netlify writes _redirects", correct: true },
+                { text: "--base /people/" },
+              ],
+              explanation: "The host has no file at /people/ada. A rewrite makes it answer every path with index.html, and the app picks the page.",
+            },
+          ]}
+        />
+      </Part>
+
+      <Part id="recap" kind="concept" title="Recap">
+        <Recap
+          points={[
+            <>
+              <C>Router({"{"}&quot;/people/&lt;id&gt;&quot;: Person{"}"}, not_found=NotFound)</C> shows the page for the
+              path; a <C>&lt;param&gt;</C> becomes a string prop, and fixed text beats a param.
+            </>,
+            <>
+              Links to your own pages change the page without reloading; <C>navigate(path)</C> does it from code, and{" "}
+              <C>replace=True</C> adds no visit.
+            </>,
+            <>A new param keeps the page and its state, and writes only what reads the param.</>,
+            <>
+              <C>path, query = location()</C> reads the address as live values: mark the current link, and keep searches
+              in the address.
+            </>,
+            <>
+              Back and forward rebuild from the address and restore the scroll; a reload keeps only what the address
+              holds.
+            </>,
+            <>
+              <C>spidder build --host</C> writes the host&apos;s rewrite, and <C>--base</C> serves the app from a folder.
+            </>,
+          ]}
+        />
+      </Part>
+    </ChapterLayout>
+  );
+}

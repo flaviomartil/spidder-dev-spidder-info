@@ -1,0 +1,5 @@
+error: `/people/<name>` and `/people/<id>` match the same paths, so one of them could never show
+  --> route_clash.py:16:44
+   |
+16 |     return Router({"/people/<id>": Person, "/people/<name>": Team})
+   |                                            ^

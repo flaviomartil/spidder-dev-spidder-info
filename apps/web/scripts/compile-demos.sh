@@ -185,6 +185,45 @@ cp -r "$here/spidder/learn/tracker/." "$scratch/"
 cp "$scratch/dist/index.html" "$build/index.html.txt"
 rm -rf "$scratch"
 
+# The pages chapter's apps, each built as a site in a folder of its own, the way `spidder build --base` makes one. They
+# run in iframes: a Router takes over the clicks and the address of the page it is in, so it can't share one with the
+# docs. This site has no rewrite rule, so a frame opens frame.html#/path. Its first script, which is the site's and not
+# spidder's, puts /live/learn/<app>/path in the address bar before the app reads it, as a host's rewrite would, and
+# tells the page around the frame about every change of address.
+for app in pages_first pages_hello pages; do
+  dir="$out/learn/$app"
+  rm -rf "$dir"
+  scratch="$(mktemp -d)"
+  cp "$here/spidder/learn/$app.py" "$scratch/"
+  (cd "$scratch" && "$repo/target/debug/spidder" build "$app.py" --base "/live/learn/$app/" --host cloudflare) \
+    >"$build/$app.txt"
+  cp -r "$scratch/dist" "$dir"
+  rm -rf "$scratch"
+  cp "$dir/index.html" "$build/$app-index.html.txt"
+  python3 - "$dir/index.html" "$dir/frame.html" "/live/learn/$app" <<'PY'
+import sys
+page = open(sys.argv[1]).read()
+glue = """<head>
+    <script>
+      (function () {
+        var base = "BASE";
+        history.replaceState(null, "", base + (location.hash.slice(1) || "/"));
+        function tell(kind, state) {
+          var at = location.pathname.slice(base.length) + location.search + location.hash;
+          parent.dispatchEvent(new CustomEvent("pages-frame", { detail: { base: base, kind: kind, key: state && state.spidder, at: at } }));
+        }
+        var push = history.pushState, replace = history.replaceState;
+        history.pushState = function (state) { push.apply(history, arguments); tell("push", state); };
+        history.replaceState = function (state) { replace.apply(history, arguments); tell("replace", state); };
+        addEventListener("popstate", function (event) { tell("pop", event.state); });
+        tell("load", null);
+      })();
+    </script>""".replace("BASE", sys.argv[3])
+assert page.count("<head>") == 1
+open(sys.argv[2], "w").write(page.replace("<head>", glue))
+PY
+done
+
 # The warning `spidder build` gives for a class name put together from pieces.
 scratch="$(mktemp -d)"
 (cd "$here/spidder/warnings" && "$repo/target/debug/spidder" build status.py --no-css --out-dir "$scratch") \

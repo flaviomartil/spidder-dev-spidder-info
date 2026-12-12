@@ -1546,6 +1546,10 @@ host = "github"`}
                   sees a missing one. <C>spidder dev</C> serves an app with pages at every path, always from the root.
                 </Callout>
                 <P>
+                  The tutorial&apos;s <A href="/docs/learn/pages">Pages</A> chapter builds a team directory with pages,
+                  running live in a frame with its own address bar.
+                </P>
+                <P>
                   An app without a <C>Router</C>, at the site&apos;s root, is built exactly as before. <C>Router</C>,{" "}
                   <C>navigate</C> and <C>location</C> are reserved: a component can&apos;t be called any of them.
                 </P>
