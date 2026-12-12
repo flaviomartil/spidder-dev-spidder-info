@@ -47,6 +47,11 @@ them into `apps/web/spidder/examples/` and compiles them, so edit them in the co
 here. `team.py` fetches `/team.json` and `/team/<id>.json`, so those are copied to `apps/web/public/`.
 Which examples appear, and the notes beside them, are in `apps/web/src/lib/examples.ts`.
 
+The changelog page (`/changelog`) shows the compiler repo's `CHANGELOG.md`, which `pnpm demos`
+copies to `apps/web/spidder/CHANGELOG.md`. Write releases there, not here. The build fails if the
+newest release in it is not `site.version` in `apps/web/src/lib/site.ts`, so a release that reaches
+the changelog also has to reach the rest of the site.
+
 ## Keep the claims true
 
 Every number on the page comes from the spidder repo (`README.md` and `docs/PHASE-1.md` to

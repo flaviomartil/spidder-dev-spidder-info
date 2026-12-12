@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GithubIcon } from "@/components/brand/GithubIcon";
+import { PypiIcon } from "@/components/brand/PypiIcon";
 import { SpiderMark } from "@/components/brand/SpiderMark";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -60,6 +61,16 @@ export function Nav() {
             className="flex size-9 items-center justify-center rounded-lg text-silk-2 transition-colors hover:bg-white/5 hover:text-silk"
           >
             <GithubIcon className="size-[19px]" />
+          </a>
+          <a
+            href={site.pypi}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="spidder on PyPI"
+            title="spidder on PyPI"
+            className="flex size-9 items-center justify-center rounded-lg text-silk-2 transition-colors hover:bg-white/5 hover:text-silk"
+          >
+            <PypiIcon className="size-[22px]" />
           </a>
           <Link
             href="/docs#quick-start"
