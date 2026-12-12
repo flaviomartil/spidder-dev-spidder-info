@@ -13,12 +13,12 @@ const measured = [
   { change: "Replace every row", moved: "1,000", created: "1,000" },
 ];
 
-/** From spidder's README and docs/PHASE-10.md, at the v0.5.0 tag. The injected bugs are Phase 1's 11, Phase 2's 13, Phase 3's 10, Phase 4's 8, Phase 5's 7, Phase 6's 10, Phase 7's 11, Phase 8's 12, Phase 9's 6 and Phase 10's 5. */
+/** From spidder's README and docs/PHASE-11.md, at the v0.6.0 tag. The injected bugs are Phase 1's 11, Phase 2's 13, Phase 3's 10, Phase 4's 8, Phase 5's 7, Phase 6's 10, Phase 7's 11, Phase 8's 12, Phase 9's 6, Phase 10's 5 and Phase 11's 12. */
 const proof = [
-  { value: "200", label: "compiler tests" },
-  { value: "869", label: "checks in a real browser" },
+  { value: "224", label: "compiler tests" },
+  { value: "963", label: "checks in a real browser" },
   { value: "5,200", label: "random list operations verified on every run" },
-  { value: "93 / 93", label: "deliberately injected bugs caught" },
+  { value: "105 / 105", label: "deliberately injected bugs caught" },
 ];
 
 export function Lists() {

@@ -53,6 +53,7 @@ export const docsToc = [
     group: "Apps",
     items: [
       { id: "imports", label: "Multiple files" },
+      { id: "pages", label: "Pages" },
       { id: "release", label: "Release builds" },
       { id: "library", label: "Component library" },
     ],
