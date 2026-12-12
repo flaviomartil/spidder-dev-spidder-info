@@ -1,0 +1,29 @@
+# What a pull request must pass: the site lints and builds, and the API builds.
+
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # pnpm, in the version package.json names.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web lint
+      - run: pnpm --filter web build
+      # Generating the database client needs an address, not a database.
+      - run: pnpm --filter server build
+        env:
+          DATABASE_URL: postgresql://spidder:spidder@localhost:5435/spidder_ui

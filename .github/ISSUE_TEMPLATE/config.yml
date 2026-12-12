@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A component (Button, Table …)
+    url: https://github.com/spidder-dev/components/issues/new/choose
+    about: Components and their previews are developed in spidder-dev/components.
+  - name: Question or idea about spidder
+    url: https://github.com/spidder-dev/components/discussions
+    about: Ask in the components' Discussions.
+  - name: Security problem
+    url: https://github.com/spidder-dev/spidder-info/security/advisories/new
+    about: Report it privately, not in a public issue. See SECURITY.md.
