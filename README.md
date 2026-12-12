@@ -159,15 +159,15 @@ Without `SPIDDER_REPO`, `pnpm demos` looks for the compiler in a folder named `s
 
 <br>
 
-Every number on the site comes from the compiler's repository (`README.md` and `docs/PHASE-1.md` to `docs/PHASE-10.md`, measured at the `v0.5.0` tag):
+Every number on the site comes from the compiler's repository (`README.md` and `docs/PHASE-1.md` to `docs/PHASE-11.md`, measured at the `v0.6.0` tag):
 
 | Claim | Number |
 |---|---|
-| Compiler tests | 200 |
-| Browser checks | 869 |
+| Compiler tests | 224 |
+| Browser checks | 963 |
 | Answers matching CPython | 374 of 374 |
 | Random list operations in the stress test | 5,200 |
-| Injected bugs the tests caught | 93 of 93: 11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4, 7 in Phase 5, 10 in Phase 6, 11 in Phase 7, 12 in Phase 8, 6 in Phase 9, 5 in Phase 10 |
+| Injected bugs the tests caught | 105 of 105: 11 in Phase 1, 13 in Phase 2, 10 in Phase 3, 8 in Phase 4, 7 in Phase 5, 10 in Phase 6, 11 in Phase 7, 12 in Phase 8, 6 in Phase 9, 5 in Phase 10, 12 in Phase 11 |
 
 The 1,000-row DOM operation counts come from there too.
 

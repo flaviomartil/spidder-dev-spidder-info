@@ -114,7 +114,6 @@ export default async function Page() {
             ["Tooltips, and custom table cells", <>The <C key="a">spidder.ui</C> library has twenty components. <C key="b">Dialog</C>, <C key="c">Menu</C> and <C key="d">Table</C> ship in 0.4.0; a <C key="e">Table</C> cell shows text, an avatar or a badge.</>],
             ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
             ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
-            ["A router", "One page, one app."],
             ["WebAssembly output", "spidder compiles to JavaScript only."],
           ]}
         />

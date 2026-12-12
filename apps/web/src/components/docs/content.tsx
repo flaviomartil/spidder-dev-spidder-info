@@ -115,6 +115,7 @@ export const docsAnchors: Record<string, string> = {
   "fetching": "/docs/fetching",
   "sending": "/docs/sending",
   "imports": "/docs/imports",
+  "pages": "/docs/pages",
   "release": "/docs/release",
   "library": "/docs/library",
   "expressions": "/docs/expressions",
@@ -271,7 +272,7 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 200 compiler tests, 869 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 224 compiler tests, 963 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
@@ -402,7 +403,9 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   code={`[tool.spidder]
 entry = "app.py"                  # the file spidder dev and spidder build start from
 # api = "http://127.0.0.1:5000"   # spidder dev forwards /api/ here
-# accent = "blue-600"             # spidder.ui's accent colour`}
+# accent = "blue-600"             # spidder.ui's accent colour
+# base = "/myapp/"                # the folder the site is served from
+# host = "netlify"                # where an app with pages goes online`}
                 />
                 <Table
                   head={["Setting", "Default", "What it does"]}
@@ -410,6 +413,8 @@ entry = "app.py"                  # the file spidder dev and spidder build start
                     [<C key="a">entry</C>, <C key="b">&quot;app.py&quot;</C>, "The file the commands start from, when you don't name one."],
                     [<C key="a">api</C>, "none", <>Where <C key="b">spidder dev</C> forwards <C key="c">/api/</C> requests. See <A key="d" href="/docs/sending">Sending data</A>.</>],
                     [<C key="a">accent</C>, "near-black", <>The colour of <C key="b">spidder.ui</C>: a Tailwind colour such as <C key="c">&quot;blue-600&quot;</C>, or any CSS colour such as <C key="e">&quot;#2563eb&quot;</C>. New in 0.4.0. See <A key="d" href="/docs/library#customising">Customising the library</A>.</>],
+                    [<C key="a">base</C>, <C key="b">&quot;/&quot;</C>, <>The folder the site is served from, such as <C key="c">&quot;/myapp/&quot;</C>. New in 0.6.0. See <A key="d" href="/docs/pages#online">Pages</A>.</>],
+                    [<C key="a">host</C>, <C key="b">&quot;github&quot;</C>, <>Where an app with pages goes online: <C key="c">github</C>, <C key="e">netlify</C>, <C key="f">vercel</C>, <C key="g">cloudflare</C> or <C key="h">surge</C>. New in 0.6.0.</>],
                   ]}
                 />
                 <H3>What spidder build writes</H3>
@@ -420,6 +425,7 @@ entry = "app.py"                  # the file spidder dev and spidder build start
                     [<C key="a">app.js</C>, <>The <A key="b" href="/docs/release">release bundle</A>: your app, the files it imports and the runtime it uses, in one file</>],
                     [<C key="a">styles.css</C>, <>Only the Tailwind classes your files use. See <A key="b" href="/docs/styling">Styling</A>.</>],
                     ["everything in public/", "Copied as it is"],
+                    [<><C key="a">404.html</C>, <C key="b">_redirects</C>, …</>, <>For an app with a <C key="c">Router</C>: what the host needs to show it at every path. See <A key="d" href="/docs/pages#online">Pages</A>.</>],
                   ]}
                 />
                 <P>
@@ -1421,6 +1427,131 @@ from widgets.stat import Stat           # widgets/stat.py`}
       </>
     ),
   },
+  pages: {
+    title: "Pages",
+    body: () => (
+      <>
+                <P>
+                  <C>Router</C> shows the <Strong>page for the URL&apos;s path</Strong>, from a table of paths and the
+                  components that draw them. New in 0.6.0.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`from spidder import component, Router, navigate, div, nav, a, h1, button
+
+
+@component
+def App():
+    return div(
+        nav(a("Home", href="/"), a("People", href="/people")),
+        Router(
+            {
+                "/": Home,
+                "/people": People,
+                "/people/<id>": Person,
+            },
+            not_found=NotFound,
+        ),
+    )
+
+
+@component
+def Person(id: str):
+    return div(
+        h1(f"Person {id}"),
+        button("Back to everyone", on_click=lambda: navigate("/people")),
+    )`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    [<C key="a">{"<param>"}</C>, <>Matches any one part of the path. The page gets it as the prop of the same name, as a string: <C key="b">/people/42</C> shows <C key="c">Person(id=&quot;42&quot;)</C>.</>],
+                    ["Fixed text wins", <>Where two paths could match, fixed text beats a param, so <C key="a">/people/new</C> can have its own page whatever the table&apos;s order.</>],
+                    [<C key="a">not_found=</C>, <>The page for any other path. It takes no props. Without it, nothing shows.</>],
+                    ["Links", <><C key="a">a(&quot;People&quot;, href=&quot;/people&quot;)</C> changes the page without reloading it, and the back button works. Links to other sites, links with <C key="b">target</C> or <C key="c">download</C>, and Ctrl- or Cmd-clicks behave as they always do.</>],
+                    [<C key="a">navigate(&quot;/people&quot;)</C>, <>The same from an event handler.</>],
+                    ["One page, new params", <>Moving from <C key="a">/people/1</C> to <C key="b">/people/2</C> keeps the page: its state survives, and only the nodes that read <C key="c">id</C> are written. <C key="d">spidder explain</C> lists those wires.</>],
+                  ]}
+                />
+                <H3>Checked when you compile</H3>
+                <P>
+                  Each page must be a component, named rather than called; each param must be one of its props, typed{" "}
+                  <C>str</C> or not at all; every prop a page needs must come from its path; and no two paths can have
+                  the same shape, such as <C>/people/&lt;id&gt;</C> and <C>/people/&lt;name&gt;</C>. Each mistake is
+                  reported at its line, before anything runs.
+                </P>
+                <H3>The URL as live values</H3>
+                <P>
+                  <C>path, query = location()</C> gives any component the path within the app and the query string, as a
+                  dict. A nav bar can mark the page shown, and a search page can keep its query in the URL:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`@component
+def NavLink(label: str, to: str):
+    path, _ = location()
+    return a(label, href=to, className="font-semibold" if path == to else "")
+
+
+@component
+def Search():
+    _, query = location()
+    return div(
+        input(value=query.get("q", ""),
+              on_input=lambda text: navigate("?q=" + text, replace=True)),
+        p(f"Results for {query.get('q', '')}"),
+    )`}
+                />
+                <P>
+                  <C>replace=True</C> changes the URL without adding a visit to the history, so typing doesn&apos;t fill
+                  the back button. A key that appears twice gives its first value. Going back or forward returns to where
+                  the page was scrolled, once it is rebuilt; a new page starts at the top, or at its <C>#section</C>.
+                </P>
+                <Callout kind="warning" title="Text in a URL isn't encoded for you yet">
+                  <C>navigate(&quot;?q=&quot; + text)</C> sends the text as typed. A <C>&amp;</C>, <C>#</C> or{" "}
+                  <C>+</C> in it changes what the URL means. A way to encode values is on the roadmap.
+                </Callout>
+                <H3 id="online">Putting an app with pages online</H3>
+                <P>
+                  A static host has no file at <C>/people/42</C>, so it must be told to show the app there.{" "}
+                  <C>spidder build --host</C> writes what each host reads:
+                </P>
+                <Table
+                  head={[<C key="a">--host</C>, "Writes", "For"]}
+                  rows={[
+                    [<><C key="a">github</C> (the default)</>, <><C key="b">404.html</C>, the app again</>, "GitHub Pages"],
+                    [<C key="a">netlify</C>, <><C key="b">_redirects</C>: <C key="c">{"/* /index.html 200"}</C></>, "Netlify"],
+                    [<C key="a">vercel</C>, <><C key="b">vercel.json</C> with the same rewrite</>, <>Vercel, deploying the folder itself (<C key="c">vercel deploy dist</C>)</>],
+                    [<C key="a">cloudflare</C>, "nothing", <>Cloudflare Pages, which shows <C key="b">index.html</C> for unknown paths as long as there is no <C key="c">404.html</C></>],
+                    [<C key="a">surge</C>, <><C key="b">200.html</C>, the app again</>, "Surge"],
+                  ]}
+                />
+                <P>
+                  An app served from a sub-folder, such as a GitHub Pages project site at <C>you.github.io/myapp/</C>, is
+                  built with <C>--base /myapp/</C>. Its paths stay as written: <C>&quot;/people&quot;</C> in the table,{" "}
+                  <C>a(href=&quot;/people&quot;)</C> and <C>navigate(&quot;/people&quot;)</C> all mean{" "}
+                  <C>/myapp/people</C>, and <C>location()</C> gives <C>/people</C>. A link or image written <C>/...</C>{" "}
+                  gets the folder in front; other addresses are left alone. Both can go in <C>pyproject.toml</C>:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="pyproject.toml"
+                  code={`[tool.spidder]
+base = "/myapp/"
+host = "github"`}
+                />
+                <Callout kind="note" title="GitHub Pages answers 404">
+                  GitHub Pages serves <C>404.html</C> with the status 404: people see the right page, but a search engine
+                  sees a missing one. <C>spidder dev</C> serves an app with pages at every path, always from the root.
+                </Callout>
+                <P>
+                  An app without a <C>Router</C>, at the site&apos;s root, is built exactly as before. <C>Router</C>,{" "}
+                  <C>navigate</C> and <C>location</C> are reserved: a component can&apos;t be called any of them.
+                </P>
+      </>
+    ),
+  },
   release: {
     title: "Release builds",
     body: ({ sizes, kb }) => (
@@ -1738,17 +1869,14 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
 spidder dev [app.py] [--port N] [--component NAME] [--api URL]
                                                        # serve with live reload
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
-                                                       # build dist/ for production
+              [--base /FOLDER/] [--host HOST]          # build dist/ for production
 spidder explain [app.py]                               # show what each value updates
 spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
 spidder --version`}
                 />
                 <P>
-                  <C>spidder --help</C> prints this list. In the next release, <C>-h</C> or <C>--help</C> after any
-                  command prints it too. In {site.version}, use <C>spidder --help</C> on its own:{" "}
-                  <C>spidder new --help</C> there makes a project in a folder named <C>--help</C> (remove it with{" "}
-                  <C>rm -r ./--help</C>).
+                  <C>spidder --help</C> prints this list, and so does <C>-h</C> or <C>--help</C> after any command.
                 </P>
                 <P>
                   <C>spidderc</C> is the same program under its older name, so every command works with either. Where{" "}
@@ -1766,11 +1894,17 @@ spidder --version`}
                   <C>styles.css</C> unless <C>--no-css</C>, and the files in <C>public/</C>. It warns about class names
                   Tailwind can&apos;t find. See <A href="/docs/styling">Styling</A>.
                 </P>
+                <P>
+                  <C>--base /myapp/</C> builds an app served from a sub-folder, and <C>--host</C> (<C>github</C>, the
+                  default, <C>netlify</C>, <C>vercel</C>, <C>cloudflare</C> or <C>surge</C>) writes what that host needs
+                  to show an app with pages at every path. Both can be set as <C>base</C> and <C>host</C> under{" "}
+                  <C>[tool.spidder]</C>. See <A href="/docs/pages#online">Pages</A>.
+                </P>
                 <H3>spidder dev</H3>
                 <P>
                   Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
                   last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
-                  the tab. A compile error
+                  the tab. An app with a <C>Router</C> is served at every path. A compile error
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
                   state is not kept across saves.
                 </P>
@@ -1829,7 +1963,6 @@ spidder --version`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>A router</li>
                   <li>Custom table cells, such as a badge or a button in a row</li>
                   <li>File uploads and form data</li>
                   <li>The WebAssembly back end</li>
@@ -1950,6 +2083,11 @@ spidder --version`}
                     ["Project", "A folder made by spidder new: app.py, components/, public/ and pyproject.toml."],
                     ["Static host", "Any server that sends files as they are, with no code running on it."],
                     ["Checksum", "A fingerprint of a file (SHA-256). A changed file has a different one."],
+                    ["Page", "One of an app's screens, shown for its own path, such as /people/42. A Router picks it from a table."],
+                    ["Param", "A part of a path that changes, written <id> in the table and passed to the page as a prop."],
+                    ["Query string", "The part of a URL after ?, such as ?q=ada. location() gives it as a dict."],
+                    ["Base", "The folder an app is served from, such as /myapp/. The app's own paths are written without it."],
+                    ["Rewrite", "A host's rule to send its index.html for a path that has no file of its own."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

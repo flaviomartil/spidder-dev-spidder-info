@@ -78,9 +78,15 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "Phase 11",
+    title: "Pages",
+    body: "A Router shows the page for the URL's path, from a table of patterns the compiler checks against each page's props. Links between pages don't reload, the back button returns to where each page was scrolled, and spidder build prepares the app for GitHub Pages, Netlify, Vercel, Cloudflare Pages or Surge, at the site's root or in a sub-folder. Released as 0.6.0.",
+    status: "done",
+  },
+  {
     phase: "Next",
-    title: "A router",
-    body: "Apps with more than one page. Then custom table cells, such as a badge or a button in a row.",
+    title: "Custom table cells",
+    body: "A badge or a button in a Table row. Then a way to encode a value for a URL, so a link to /search?q=… can carry any text.",
     status: "next",
   },
   {
