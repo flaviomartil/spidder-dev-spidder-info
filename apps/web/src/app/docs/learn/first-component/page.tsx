@@ -42,6 +42,7 @@ export default async function Page() {
           spidder there and check that it runs.
         </P>
         <SetupTabs
+          thenTitle="Check that it works"
           then={`spidder --version
 # spidder 0.4.0 (Tailwind 4.3.5)`}
         />

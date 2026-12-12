@@ -280,7 +280,8 @@ def Counter():
                   projects.
                 </P>
                 <SetupTabs
-                  then={`spidder new my-app             # make a project folder
+                  thenTitle="Make a project and run it"
+                  then={`spidder new my-app             # makes the folder my-app
 cd my-app
 spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                 />
