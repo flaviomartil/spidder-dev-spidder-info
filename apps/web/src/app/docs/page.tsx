@@ -113,8 +113,8 @@ export default async function DocsPage() {
             </Link>
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[12.5px]">
               <span className="rounded-full bg-venom/15 px-2.5 py-1 font-medium text-venom-bright">{site.status}</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder 0.3.0</span>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 9</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-silk-2">spidder {site.version}</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-silk-2">Covers Phases 0 to 10</span>
             </div>
           </header>
 
@@ -251,7 +251,7 @@ def Counter():
               <DocSection id="status" title="Status and requirements">
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 189 compiler tests, 869 checks in a real headless Chrome
+                  for production. What it accepts is tested hard: 191 compiler tests, 869 checks in a real headless Chrome
                   (every page run against both the development build and the release bundle), 374 answers checked
                   against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
@@ -265,7 +265,7 @@ def Counter():
                   ]}
                 />
                 <Callout kind="note" title="Installing">
-                  <C>pip install spidder</C> installs version 0.3.0 from PyPI, with ready-built wheels for Linux (x86-64
+                  <C>pip install spidder</C> installs version {site.version} from PyPI, with ready-built wheels for Linux (x86-64
                   and ARM), macOS (Intel and Apple Silicon) and Windows. It gives you two commands, <C>spidder</C> and{" "}
                   <C>spidderc</C>, which are the same program. Building from source instead needs Rust 1.98 or newer.
                 </Callout>
@@ -372,7 +372,7 @@ entry = "app.py"                  # the file spidder dev and spidder build start
                   rows={[
                     [<C key="a">entry</C>, <C key="b">&quot;app.py&quot;</C>, "The file the commands start from, when you don't name one."],
                     [<C key="a">api</C>, "none", <>Where <C key="b">spidder dev</C> forwards <C key="c">/api/</C> requests. See <A key="d" href="#sending">Sending data</A>.</>],
-                    [<C key="a">accent</C>, "near-black", <>The colour of <C key="b">spidder.ui</C>: a Tailwind colour such as <C key="c">&quot;blue-600&quot;</C>, or any CSS colour such as <C key="e">&quot;#2563eb&quot;</C>. New in {site.nextVersion}. See <A key="d" href="#customising">Customising the library</A>.</>],
+                    [<C key="a">accent</C>, "near-black", <>The colour of <C key="b">spidder.ui</C>: a Tailwind colour such as <C key="c">&quot;blue-600&quot;</C>, or any CSS colour such as <C key="e">&quot;#2563eb&quot;</C>. New in 0.4.0. See <A key="d" href="#customising">Customising the library</A>.</>],
                   ]}
                 />
                 <H3>What spidder build writes</H3>
@@ -686,7 +686,7 @@ div(children=[h1("Title"), p("Body")])`}
                 </P>
                 <H3>Dialogs, focus and icons</H3>
                 <P>
-                  New in {site.nextVersion}, and the reason <C>spidder.ui</C> could gain <C>Dialog</C> and <C>Menu</C>. Any
+                  New in 0.4.0, and the reason <C>spidder.ui</C> could gain <C>Dialog</C> and <C>Menu</C>. Any
                   app can use them:
                 </P>
                 <CodeBlock
@@ -1436,13 +1436,13 @@ Card("Profile", children=[
                     [<C key="a">AsyncView</C>, "loading, error, children, label, on_retry", <>A Spinner, an Alert or the children: made for <C key="b">fetch</C>&apos;s values. <C key="c">on_retry</C> adds a Try again button</>],
                   ]}
                 />
-                <Callout kind="note" title={`What ships in ${site.nextVersion}`}>
+                <Callout kind="note" title="New in 0.4.0">
                   <C>Avatar</C>, <C>Icon</C>, <C>Dialog</C>, <C>Menu</C>, <C>Table</C>, <C>Progress</C> and{" "}
                   <C>Skeleton</C>, every prop after the ones 0.3.0 has (such as <C>icon</C>, <C>loading</C>,{" "}
                   <C>error</C>, <C>description</C>, <C>highlight</C>, <C>on_retry</C> and <C>className</C>), and a new look: an
                   accent you choose (near-black by default), soft layered shadows, tinted icon tiles, dark glass toasts,
-                  and short motion that stops when the system asks for reduced motion. They ship in {site.nextVersion};{" "}
-                  <C>pip install spidder</C> gives {site.version} today.
+                  and short motion that stops when the system asks for reduced motion. Upgrade with{" "}
+                  <C>pip install -U spidder</C>.
                 </Callout>
                 <List>
                   <li>
@@ -1466,7 +1466,7 @@ Card("Profile", children=[
                 </P>
                 <H3 id="customising">Customising the library</H3>
                 <P>
-                  New in {site.nextVersion}. Two settings, neither needing a stylesheet:
+                  New in 0.4.0. Two settings, neither needing a stylesheet:
                 </P>
                 <Table
                   head={["To change", "Write", "Where"]}
@@ -1498,6 +1498,12 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
 # 'hover:bg-zinc-50 bg-black': hover: is a different variant, so it stays`}
                 />
                 <P>
+                  Merging costs about 2 KB gzipped in a release build, and only an app that restyles something pays
+                  it. If no component is given a <C>className</C>, and no component in your entry file takes one (a
+                  page can mount those with any props), <C>spidder build</C> compiles each <C>merge_classes</C> to the
+                  component&apos;s own classes and leaves the merging out.
+                </P>
+                <P>
                   Try both live, and see every rule, on the <A href="/components#customise">Components page</A>.
                 </P>
               </DocSection>
@@ -1516,7 +1522,7 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                     ["Logic", <><C key="n">not</C>, <C key="a">and</C>, <C key="o">or</C>, <C key="c">a if cond else b</C></>],
                     ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
                     ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
-                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from {site.nextVersion}, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
+                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from 0.4.0, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
                     [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
                     [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
                     [<>Top of a file </>, <>constants and helper functions; see <A key="a" href="#helpers">Helpers and constants</A></>],
@@ -1688,7 +1694,6 @@ spidder --version`}
                 <H3>Not supported yet</H3>
                 <P>The next milestones, roughly in order:</P>
                 <List ordered>
-                  <li>Release {site.nextVersion}: Dialog, Menu, Table and the new look on PyPI</li>
                   <li>A router</li>
                   <li>Custom table cells, such as a badge or a button in a row</li>
                   <li>File uploads and form data</li>

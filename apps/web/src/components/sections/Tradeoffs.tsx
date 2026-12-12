@@ -16,7 +16,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "There's no router and no file uploads yet. Dialogs, menus and tables are built and ship in 0.4.0. It installs from PyPI, but it's version 0.3.0: don't build production apps on it today.",
+    body: "There's no router and no file uploads yet. It installs from PyPI, but it's version 0.4.0: don't build production apps on it today.",
   },
 ];
 

@@ -1,9 +1,9 @@
 /**
  * The spidder.ui components, as the components page shows them.
  *
- * Props, types and defaults are copied from python/spidder/ui.py in the compiler repo (the ui-redesign branch, with className=). Keep
- * them in step with it: the page states them as fact. Anything marked `next` is not on PyPI yet: it ships in
- * `site.nextVersion`.
+ * Props, types and defaults are copied from python/spidder/ui.py in the compiler repo (as released in 0.4.0). Keep
+ * them in step with it: the page states them as fact. `since` is the version that added a
+ * component or prop; one equal to `site.nextVersion` is not on PyPI yet.
  */
 
 export type Prop = {
@@ -12,8 +12,8 @@ export type Prop = {
   /** The default, as Python writes it. Missing means the prop is required. */
   default?: string;
   description: string;
-  /** New in the next release, not on PyPI yet. */
-  next?: boolean;
+  /** The version that added it, if after 0.3.0. */
+  since?: string;
 };
 
 export type ComponentDoc = {
@@ -27,8 +27,8 @@ export type ComponentDoc = {
   exportName: string;
   props: Prop[];
   notes: string[];
-  /** The whole component is new in the next release, not on PyPI yet. */
-  next?: boolean;
+  /** The version that added the whole component, if after 0.3.0. */
+  since?: string;
 };
 
 const children: Prop = { name: "children", type: "element or list", default: "None", description: "What goes inside." };
@@ -39,7 +39,7 @@ const className = (where = "its outer element"): Prop => ({
   type: "str",
   default: '""',
   description: `Your Tailwind classes, put on ${where}. One that sets what the component sets replaces it; the rest are added.`,
-  next: true,
+  since: "0.4.0",
 });
 
 export const componentDocs: Record<string, ComponentDoc> = {
@@ -56,9 +56,9 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
       { name: "disabled", type: "bool", default: "False", description: "Greys it out and ignores clicks." },
       { name: "type", type: "str", default: '"button"', description: '`"submit"` submits its form; the page never reloads.' },
-      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown before the label.", next: true },
-      { name: "loading", type: "bool", default: "False", description: "Shows a spinner in place of the icon and disables the button. Made for `loading=saving` with `post`.", next: true },
-      { name: "end_icon", type: "str", default: '""', description: 'An `Icon` name, shown after the label, such as `"chevron-down"`.', next: true },
+      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown before the label.", since: "0.4.0" },
+      { name: "loading", type: "bool", default: "False", description: "Shows a spinner in place of the icon and disables the button. Made for `loading=saving` with `post`.", since: "0.4.0" },
+      { name: "end_icon", type: "str", default: '""', description: 'An `Icon` name, shown after the label, such as `"chevron-down"`.', since: "0.4.0" },
       className(),
     ],
     notes: [
@@ -77,8 +77,8 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "title", type: "str", default: '""', description: "The heading. Leave it empty for a card without one." },
       children,
       { name: "description", type: "str", default: '""', description: "A line of grey text under the title." },
-      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown in a tinted tile beside the title.", next: true },
-      { name: "highlight", type: "bool", default: "False", description: "Sends light round its border and gives it a soft glow, to set one card apart, such as the plan you recommend.", next: true },
+      { name: "icon", type: "str", default: '""', description: "An `Icon` name, shown in a tinted tile beside the title.", since: "0.4.0" },
+      { name: "highlight", type: "bool", default: "False", description: "Sends light round its border and gives it a soft glow, to set one card apart, such as the plan you recommend.", since: "0.4.0" },
       className(),
     ],
     notes: ["The title is an `h3`, so it fits a page whose sections use `h2`.", "Use `highlight` on one card per page at most: it is meant to draw the eye."],
@@ -93,7 +93,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       children,
       { name: "gap", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
       { name: "horizontal", type: "bool", default: "False", description: "A row instead of a column. Items are centred and wrap." },
-      { name: "justify", type: "str", default: '"start"', description: '`"start"`, `"center"`, `"end"` or `"between"`. `Stack(horizontal=True, justify="end")` lines up a dialog\'s buttons on the right.', next: true },
+      { name: "justify", type: "str", default: '"start"', description: '`"start"`, `"center"`, `"end"` or `"between"`. `Stack(horizontal=True, justify="end")` lines up a dialog\'s buttons on the right.', since: "0.4.0" },
       className(),
     ],
     notes: ["It is a plain `div` with flex classes: use it to space other components without writing CSS."],
@@ -108,7 +108,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "tabs", type: "list", description: "The tab names, a list of strings." },
       { name: "selected", type: "str", description: "The name of the tab that is selected." },
       { name: "on_select", type: "Callable[[str], None]", description: "Receives the name of the tab clicked." },
-      { name: "variant", type: "str", default: '"pills"', description: '`"pills"`, a segmented control, or `"underline"`.', next: true },
+      { name: "variant", type: "str", default: '"pills"', description: '`"pills"`, a segmented control, or `"underline"`.', since: "0.4.0" },
       className("the row of tabs"),
     ],
     notes: ["The row has `role=\"tablist\"` and each tab `role=\"tab\"` with `aria-selected`."],
@@ -120,7 +120,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "A window over the page, to confirm something or ask for a few details. The page behind is dimmed and can't be clicked or tabbed to while it is open.",
     file: "dialog",
     exportName: "DialogDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "title", type: "str", description: "The heading, and the name screen readers announce." },
       { name: "on_close", type: "Callable[[], None]", description: "Runs on its close button, on Escape and on a click outside it. Hide it here." },
@@ -144,7 +144,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "A button that opens a list of actions, with icons, keyboard shortcuts and red items for the dangerous ones.",
     file: "menu",
     exportName: "MenuDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "label", type: "str", description: "The text on its button." },
       { name: "items", type: "list", description: 'A list of dicts: `{"label": "Edit"}`, plus optional `"icon"` (an `Icon` name), `"shortcut"` (shown on the right as a key) and `"danger": True` (red).' },
@@ -174,8 +174,8 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "placeholder", type: "str", default: '""', description: "Grey text shown while it is empty." },
       { name: "type", type: "str", default: '"text"', description: '`"email"`, `"password"`, `"number"` and other input types.' },
       { name: "hint", type: "str", default: '""', description: "Small grey text below the box." },
-      { name: "error", type: "str", default: '""', description: "Turns the box red and shows the message below it, in place of the hint.", next: true },
-      { name: "icon", type: "str", default: '""', description: 'An `Icon` name, shown inside the box on the left, such as `"search"`.', next: true },
+      { name: "error", type: "str", default: '""', description: "Turns the box red and shows the message below it, in place of the hint.", since: "0.4.0" },
+      { name: "icon", type: "str", default: '""', description: 'An `Icon` name, shown inside the box on the left, such as `"search"`.', since: "0.4.0" },
       className("the text box"),
     ],
     notes: ["With an `error`, the box has `aria-invalid=\"true\"`."],
@@ -190,7 +190,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "checked", type: "bool", description: "Whether it is ticked. Pass your state." },
       { name: "on_change", type: "Callable[[bool], None]", description: "Receives the new value, `True` or `False`." },
       { name: "label", type: "str", description: "The text beside it. Required, so it is never unlabelled." },
-      { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", next: true },
+      { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", since: "0.4.0" },
       className(),
     ],
     notes: ["A real checkbox is underneath, so keyboards and forms treat it as one."],
@@ -206,7 +206,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "checked", type: "bool", description: "Whether it is on. Pass your state." },
       { name: "on_change", type: "Callable[[bool], None]", description: "Receives the new value." },
       { name: "label", type: "str", default: '""', description: "Shown beside it, and read out by screen readers. Clicking it toggles the switch. Shown since 0.4.0; in 0.3.0 it is only read out." },
-      { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", next: true },
+      { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", since: "0.4.0" },
       className(),
     ],
     notes: ["It is a `button` with `role=\"switch\"` and `aria-checked`, so it works from the keyboard."],
@@ -237,7 +237,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     props: [
       { name: "label", type: "str", description: "The text." },
       { name: "tone", type: "str", default: '"slate"', description: '`"slate"`, `"green"`, `"amber"`, `"red"`, `"blue"` or `"indigo"`. `"indigo"` is new in 0.4.0.' },
-      { name: "dot", type: "bool", default: "False", description: "A coloured dot before the label. A green one gently pulses, for something live.", next: true },
+      { name: "dot", type: "bool", default: "False", description: "A coloured dot before the label. A green one gently pulses, for something live.", since: "0.4.0" },
       className(),
     ],
     notes: [],
@@ -248,7 +248,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "One of 24 icons, drawn in the current text colour. Button, TextField and Menu take icon names too.",
     file: "icon",
     exportName: "IconDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "name", type: "str", description: "One of the 24 names shown above." },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
@@ -266,7 +266,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "Rows of dicts under labelled columns, with avatar and status-badge columns. Click a header to sort by it, again to reverse, and a third time for the original order.",
     file: "table",
     exportName: "TableDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "columns", type: "list", description: 'A list of dicts: `{"key": "age", "label": "Age"}`, plus any of `"align": "right"` for numbers, `"sortable": False`, `"avatar": True` to show a name with its `Avatar`, and `"badge": {"Active": "green", "Away": "amber"}` to show the value as a `Badge` in that tone (others are grey).' },
       { name: "rows", type: "list", description: "A list of dicts, one per row. Each column's `key` picks the value shown." },
@@ -287,7 +287,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "A person's initials in a coloured circle. The colour comes from the name, so the same person always gets the same one.",
     file: "avatar",
     exportName: "AvatarDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "name", type: "str", description: "The person's name. The first letters of its first two words are shown." },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
@@ -302,7 +302,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "A progress bar, with an optional label and the percentage above it.",
     file: "progress",
     exportName: "ProgressDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "value", type: "float", description: "From 0 to 100. Values outside are clamped." },
       { name: "label", type: "str", default: '""', description: "Shown above the bar with the percentage, and read out by screen readers." },
@@ -318,7 +318,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     summary: "A shimmering placeholder in the shape of content that is still loading.",
     file: "skeleton",
     exportName: "SkeletonDemo",
-    next: true,
+    since: "0.4.0",
     props: [
       { name: "width", type: "str", default: '"100%"', description: 'Any CSS width: `"60%"` for a line of text, `"2.5rem"` for an avatar.' },
       { name: "height", type: "str", default: '"1rem"', description: "Any CSS height." },
@@ -350,8 +350,8 @@ export const componentDocs: Record<string, ComponentDoc> = {
     exportName: "SpinnerDemo",
     props: [
       { name: "label", type: "str", default: '"Loading"', description: 'Shown beside it, and announced by screen readers. From 0.4.0, `""` shows the spinner alone, still announced as "Loading".' },
-      { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.', next: true },
-      { name: "variant", type: "str", default: '"ring"', description: '`"ring"`, a spinning arc, or `"dots"`, three dots bouncing in a wave.', next: true },
+      { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.', since: "0.4.0" },
+      { name: "variant", type: "str", default: '"ring"', description: '`"ring"`, a spinning arc, or `"dots"`, three dots bouncing in a wave.', since: "0.4.0" },
       className(),
     ],
     notes: [
@@ -371,7 +371,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "on_close", type: "Callable[[], None]", description: "Runs when it closes, by its timer or its ×. Hide it here." },
       { name: "seconds", type: "float", default: "3", description: "How long it stays." },
       { name: "tone", type: "str", default: '"info"', description: '`"info"`, `"success"` or `"error"`.' },
-      { name: "title", type: "str", default: '""', description: "A bold line above the message.", next: true },
+      { name: "title", type: "str", default: '""', description: "A bold line above the message.", since: "0.4.0" },
       className("the toast"),
     ],
     notes: [
@@ -390,7 +390,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "error", type: "Optional[str]", default: "None", description: "The `error` value from `fetch`." },
       { name: "children", type: "element or list", default: "None", description: "Shown once the data is here." },
       { name: "label", type: "str", default: '"Loading"', description: "The Spinner's label." },
-      { name: "on_retry", type: "Callable[[], None]", default: "None", description: "Adds a Try again button to the error. Pass `fetch`'s `reload`.", next: true },
+      { name: "on_retry", type: "Callable[[], None]", default: "None", description: "Adds a Try again button to the error. Pass `fetch`'s `reload`.", since: "0.4.0" },
       className("the element around what it shows"),
     ],
     notes: ["Made for the values `fetch` gives: `data, loading, error, reload = fetch(url)`, then `AsyncView(loading, error, on_retry=reload, children=...)`."],

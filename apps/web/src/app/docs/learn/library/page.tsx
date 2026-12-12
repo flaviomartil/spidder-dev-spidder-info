@@ -9,7 +9,6 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
-import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "The component library · Learn" };
 
@@ -104,11 +103,11 @@ export default async function Page() {
           head={["Component", "Props", "For"]}
           rows={components.map(([name, props, body]) => [<C key="n">{name}</C>, <span key="p" className="font-mono text-[12.5px]">{props}</span>, body])}
         />
-        <Callout kind="note" title={`Seven of them are new in ${site.nextVersion}`}>
+        <Callout kind="note" title="Seven of them are new in 0.4.0">
           <C>Avatar</C>, <C>Icon</C>, <C>Dialog</C>, <C>Menu</C>, <C>Table</C>, <C>Progress</C> and <C>Skeleton</C>, and
-          the newer props such as <C>icon</C>, <C>loading</C>, <C>error</C> and <C>description</C>, ship in{" "}
-          {site.nextVersion}. <C>pip install spidder</C> gives
-          you {site.version} today, with the other thirteen. The <A href="/components">Components</A> page marks each one.
+          the newer props such as <C>icon</C>, <C>loading</C>, <C>error</C> and <C>description</C>, are new in 0.4.0.
+          If you have 0.3.0, which had the other thirteen, upgrade with <C>pip install -U spidder</C>. The{" "}
+          <A href="/components">Components</A> page marks each one.
         </Callout>
         <P>
           Each component&apos;s first parameters can be passed by position, like <C>Button(&quot;Save&quot;)</C> or{" "}
@@ -191,6 +190,8 @@ export default async function Page() {
         <P>
           Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
           classes, the <C>Spinner</C> and <C>Icon</C> it draws with, and none of the other seventeen components.
+          Restyling one with <C>className=</C> adds about 2 KB more, for merging your classes with the
+          component&apos;s; an app that restyles nothing leaves that out.
         </P>
       </Part>
 
@@ -252,7 +253,7 @@ accent = "blue-600"`}
           The <A href="/components#customise">Components page</A> has an accent picker that recolours every preview,
           and a box where you type classes and watch the merge happen.
         </Callout>
-        <P>Both are new in {site.nextVersion}.</P>
+        <P>Both are new in 0.4.0.</P>
       </Part>
 
       <Part id="mistakes" kind="build" title="Mistakes you will make">
