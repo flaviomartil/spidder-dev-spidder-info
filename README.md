@@ -1,6 +1,6 @@
 # spidder-ui
 
-The website for [spidder](../startup): the landing page today, then docs and examples.
+The website for [spidder](../startup): the landing page, docs, a tutorial, the component library and examples.
 
 ```
 apps/web      Next.js 16 (App Router, Tailwind v4, motion, Lenis, Shiki)
@@ -41,6 +41,11 @@ SPIDDER_REPO=~/Desktop/startup pnpm demos
 
 The code shown on the page is read from these same files at build time, so it can't drift from
 what runs.
+
+The examples page (`/examples`) shows the compiler repo's own `examples/`: `pnpm demos` copies
+them into `apps/web/spidder/examples/` and compiles them, so edit them in the compiler repo, not
+here. `team.py` fetches `/team.json` and `/team/<id>.json`, so those are copied to `apps/web/public/`.
+Which examples appear, and the notes beside them, are in `apps/web/src/lib/examples.ts`.
 
 ## Keep the claims true
 
