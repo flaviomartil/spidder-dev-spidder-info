@@ -360,9 +360,14 @@ Router({"/people/<user>/posts/<post>": Post})   # /people/ada/posts/notes`}
         <H3>A param is always a string</H3>
         <P>
           An address is text, so a param is a <C>str</C>, and the page must declare it as one, or not give it a type at
-          all. For a number, convert it inside the page: <C>n = int(id)</C>. That behaves as Python&apos;s{" "}
-          <C>int</C> does, so <C>/people/abc</C> raises a <C>ValueError</C>. Where you can, keep ids as text, as this
-          app does: an id no one has gives &quot;No one called nobody&quot;, not an error.
+          all. For a number, convert it inside the page, and check first, because anyone can type any address:
+        </P>
+        <CodeBlock lang="python" code={`n = int(id) if id.isdigit() else 0`} />
+        <P>
+          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python, and spidder has no
+          error pages yet: the error goes to the browser&apos;s console, and the page is left showing an old or wrong
+          value. Where you can, keep ids as text, as this app does: an id no one has gives &quot;No one called
+          nobody&quot;, not an error.
         </P>
         <Callout kind="note" title="Checked when you compile">
           Each page in the table must be a component; each param must be one of its props, of type <C>str</C> or
