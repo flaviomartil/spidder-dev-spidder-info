@@ -21,14 +21,14 @@ function Inline({ text }: { text: string }) {
   return <>{text.split(/(`[^`]+`)/).map((part, i) => (part.startsWith("`") ? <C key={i}>{part.slice(1, -1)}</C> : part))}</>;
 }
 
-/** Marks what is new in the next release: on the compiler's main line, not on PyPI yet. */
-function NextTag({ title }: { title: string }) {
+/** Marks the version that added a component or prop. */
+function SinceTag({ since }: { since: string }) {
   return (
     <span
-      title={title}
+      title={since === site.nextVersion ? `New in ${since}, not on PyPI yet` : `New in ${since}`}
       className="ml-2 inline-block rounded-full border border-venom/40 bg-venom/10 px-2 py-0.5 align-middle font-mono text-[11px] font-normal tracking-normal text-venom-bright"
     >
-      {site.nextVersion}
+      {since}
     </span>
   );
 }
@@ -60,7 +60,7 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
         <>
           <span className="font-mono">{doc.name}</span>
           {doc.alias && <span className="ml-3 align-middle text-[14px] font-normal tracking-normal text-silk-3">also called {doc.alias}</span>}
-          {doc.next && <NextTag title={`New in ${site.nextVersion}, not on PyPI yet`} />}
+          {doc.since && <SinceTag since={doc.since} />}
         </>
       }
     >
@@ -75,7 +75,7 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
         rows={doc.props.map((p) => [
           <span key="n" className="whitespace-nowrap">
             <C>{p.name}</C>
-            {p.next && <NextTag title={`New in ${site.nextVersion}, not on PyPI yet`} />}
+            {p.since && <SinceTag since={p.since} />}
           </span>,
           <span key="t" className="font-mono text-[12.5px] whitespace-nowrap text-silk-3">
             {p.type}
@@ -106,7 +106,7 @@ async function ComponentSection({ doc, group }: { doc: ComponentDoc; group: stri
 export default function ComponentsPage() {
   const groups = componentsToc.slice(1);
   const count = Object.keys(componentDocs).length;
-  const newCount = Object.values(componentDocs).filter((d) => d.next).length;
+  const newCount = Object.values(componentDocs).filter((d) => d.since).length;
 
   return (
     <>
@@ -163,8 +163,8 @@ export default function ComponentsPage() {
                             >
                               <span className="font-mono text-[14px] text-silk">
                                 {item.label}
-                                {componentDocs[item.id].next && (
-                                  <span className="ml-2 font-mono text-[11px] text-venom-bright">{site.nextVersion}</span>
+                                {componentDocs[item.id].since && (
+                                  <span className="ml-2 font-mono text-[11px] text-venom-bright">{componentDocs[item.id].since}</span>
                                 )}
                               </span>
                               <span className="truncate text-[12.5px] text-silk-3">{componentDocs[item.id].alias ?? ""}</span>
@@ -184,13 +184,12 @@ export default function ComponentsPage() {
                   keyboard support: Escape closes a dialog or a menu, and the arrow keys move through a menu. They are
                   made for a light page, which is why the previews below have a light background.
                 </P>
-                <Callout kind="note" title={`New in ${site.nextVersion}`}>
+                <Callout kind="note" title="New in 0.4.0">
                   <P>
                     The components and props marked{" "}
-                    <span className="font-mono text-[12.5px] text-venom-bright">{site.nextVersion}</span>, this look, the
-                    accent setting and <C>className=</C> ship in {site.nextVersion}. <C>pip install spidder</C> gives you{" "}
-                    {site.version} today, which has the other {count - newCount} components in a plainer slate style.
-                    The previews run the new version.
+                    <span className="font-mono text-[12.5px] text-venom-bright">0.4.0</span>, this look, the accent
+                    setting and <C>className=</C> are new in 0.4.0. 0.3.0 had the other {count - newCount} components,
+                    in a plainer slate style. Upgrade with <C>pip install -U spidder</C>.
                   </P>
                 </Callout>
               </Section>
@@ -246,7 +245,7 @@ def Signup():
                   for every component, set once for the project, and <Strong>
                     <C>className=</C>
                   </Strong>{" "}
-                  on any one component, to change just that call. Both are new in {site.nextVersion}.
+                  on any one component, to change just that call. Both are new in 0.4.0.
                 </P>
 
                 <H3>The accent</H3>

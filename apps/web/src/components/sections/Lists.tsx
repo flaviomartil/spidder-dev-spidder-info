@@ -13,9 +13,9 @@ const measured = [
   { change: "Replace every row", moved: "1,000", created: "1,000" },
 ];
 
-/** From spidder's README and docs/PHASE-10.md, with the ui-redesign changes. The injected bugs are Phase 1's 11, Phase 2's 13, Phase 3's 10, Phase 4's 8, Phase 5's 7, Phase 6's 10, Phase 7's 11, Phase 8's 12, Phase 9's 6 and Phase 10's 5. */
+/** From spidder's README and docs/PHASE-10.md, at the v0.4.0 tag. The injected bugs are Phase 1's 11, Phase 2's 13, Phase 3's 10, Phase 4's 8, Phase 5's 7, Phase 6's 10, Phase 7's 11, Phase 8's 12, Phase 9's 6 and Phase 10's 5. */
 const proof = [
-  { value: "189", label: "compiler tests" },
+  { value: "191", label: "compiler tests" },
   { value: "869", label: "checks in a real browser" },
   { value: "5,200", label: "random list operations verified on every run" },
   { value: "93 / 93", label: "deliberately injected bugs caught" },

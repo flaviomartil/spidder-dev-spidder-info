@@ -176,109 +176,6 @@ return;
 const next=value===true?"":str(value);
 if(el.getAttribute(name)!==next)el.setAttribute(name,next);
 }
-function mergeClasses(ours,yours){
-const theirs=String(yours??"").split(/\s+/).filter(Boolean);
-if(!theirs.length)return String(ours??"");
-const taken=new Set();
-for(const cls of theirs){
-const[variants,group]=classGroup(cls);
-if(!group)continue;
-taken.add(variants+group);
-for(const narrower of CLASS_COVERS[group]??[])taken.add(variants+narrower);
-}
-const kept=String(ours??"").split(/\s+/).filter((cls)=>{
-if(!cls)return false;
-const[variants,group]=classGroup(cls);
-return!group||!taken.has(variants+group);
-});
-return[...kept,...theirs].join(" ");
-}
-const CLASS_COVERS={
-p:["px","py","pt","pr","pb","pl","ps","pe"],
-px:["pl","pr","ps","pe"],
-py:["pt","pb"],
-m:["mx","my","mt","mr","mb","ml","ms","me"],
-mx:["ml","mr","ms","me"],
-my:["mt","mb"],
-size:["w","h"],
-inset:["inset-x","inset-y","top","right","bottom","left"],
-"inset-x":["left","right"],
-"inset-y":["top","bottom"],
-gap:["gap-x","gap-y"],
-rounded:["rounded-t","rounded-r","rounded-b","rounded-l","rounded-tl","rounded-tr","rounded-br","rounded-bl"],
-"border-w":["border-x-w","border-y-w","border-t-w","border-r-w","border-b-w","border-l-w"],
-};
-const SINGLE_CLASSES={
-display:"block inline-block inline flex inline-flex grid inline-grid hidden contents table table-row table-cell flow-root",
-position:"static fixed absolute relative sticky",
-"text-transform":"uppercase lowercase capitalize normal-case",
-"font-style":"italic not-italic",
-"text-decoration":"underline overline line-through no-underline",
-visibility:"visible invisible collapse",
-"flex-direction":"flex-row flex-row-reverse flex-col flex-col-reverse",
-"flex-wrap":"flex-wrap flex-wrap-reverse flex-nowrap",
-"sr-only":"sr-only not-sr-only",
-};
-const SINGLE=new Map(
-Object.entries(SINGLE_CLASSES).flatMap(([group,names])=>names.split(" ").map((name)=>[name,group])),
-);
-const COLOURED=["inset-shadow","inset-ring","from","via","to","text","bg","border","ring","shadow","outline","divide","fill","stroke","decoration","accent","caret","placeholder"];
-const HUES="slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
-const COLOUR=new RegExp(`^(inherit|current|transparent|black|white|(${HUES})-\\d+|accent(-[a-z]+)?)(/.+)?$|^\\[(#|rgb|hsl|oklch|oklab|color|var\\(--color)`);
-const TEXT_SIZE=/^(xs|sm|base|lg|[2-9]?xl|\[\d.*(px|rem|em)\])(\/.+)?$/;
-const FONT_WEIGHT=/^(thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])$/;
-function classGroup(cls){
-let depth=0;
-let cut=0;
-for(let i=0;i<cls.length;i++){
-if(cls[i]==="[")depth++;
-else if(cls[i]==="]")depth--;
-else if(cls[i]===":"&&depth===0)cut=i+1;
-}
-const variants=cls.slice(0,cut);
-const utility=cls.slice(cut).replace(/^!|!$/g,"").replace(/^-/,"");
-if(!utility)return[variants,null];
-if(SINGLE.has(utility))return[variants,SINGLE.get(utility)];
-for(const family of COLOURED){
-if(utility!==family&&!utility.startsWith(family+"-"))continue;
-const value=utility.slice(family.length+1);
-if(COLOUR.test(value))return[variants,`${family}-color`];
-if(family==="text"){
-if(TEXT_SIZE.test(value))return[variants,"text-size"];
-if(/^(left|center|right|justify|start|end)$/.test(value))return[variants,"text-align"];
-return[variants,`text-${value.split("-")[0]}`];
-}
-if(family==="bg"){
-if(/^(linear|radial|conic|none)|^\[.*gradient/.test(value))return[variants,"bg-image"];
-if(/^(size|cover|contain|auto)/.test(value))return[variants,"bg-size"];
-if(/^(fixed|local|scroll|clip|origin|repeat|no-repeat|center|top|bottom|left|right)/.test(value)){
-return[variants,`bg-${value.split("-")[0]}`];
-}
-return[variants,"bg-color"];
-}
-if(family==="border"||family==="outline"){
-if(/^(solid|dashed|dotted|double|hidden|none)$/.test(value))return[variants,`${family}-style`];
-if(family==="outline"&&value.startsWith("offset"))return[variants,"outline-offset"];
-const side=family==="border"?value.match(/^([xytrblse])(-|$)/):null;
-return[variants,side?`border-${side[1]}-w`:`${family}-w`];
-}
-if(family==="ring"||family==="inset-ring"){
-if(value==="inset")return[variants,"ring-inset"];
-if(value.startsWith("offset"))return[variants,`${family}-offset`];
-return[variants,`${family}-w`];
-}
-if(family==="shadow"||family==="inset-shadow")return[variants,`${family}-size`];
-return[variants,`${family}-${value.split("-")[0]}`];
-}
-if(utility.startsWith("font-")){
-return[variants,FONT_WEIGHT.test(utility.slice(5))?"font-weight":"font-family"];
-}
-const name=utility
-.replace(/-\[.*\]$/,"")
-.replace(/-(\d+(\.\d+)?|\d+\/\d+|px|full|screen|auto|fit|min|max|dvh|svh|lvh|none|xs|sm|md|lg|[2-9]?xl|base|prose)$/,"")
-.replace(/-(normal|tight|tighter|snug|relaxed|loose|wide|wider|widest|nowrap|pre|pre-line|pre-wrap|break-spaces|hidden|visible|scroll|clip|pointer|default|wait|text|move|not-allowed|in|out|in-out|linear|start|end|center|between|around|evenly|stretch|baseline)$/,"");
-return[variants,name];
-}
 function every(seconds,fn){
 let id=null;
 const alive=lifetime(()=>clearInterval(id));
@@ -393,21 +290,6 @@ return error;
 }
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
-function fixed(value,digits){
-if(!Number.isFinite(value))return String(value);
-if(Math.abs(value)>=1e21){
-return BigInt(value).toString()+(digits>0?"."+"0".repeat(digits):"");
-}
-const exact=value.toFixed(Math.min(100,digits+30));
-const point=exact.indexOf(".");
-const rest=exact.slice(point+1+digits);
-if(/^50*$/.test(rest)){
-const kept=exact.slice(0,point+1+digits).replace(/\.$/,"");
-const last=kept[kept.length-1];
-if(Number(last)%2===0)return kept;
-}
-return value.toFixed(digits);
-}
 function receiver(value,kind,method){
 const ok=kind==="str"?typeof value==="string":isDict(value);
 if(!ok){
@@ -418,9 +300,6 @@ return value;
 function pyGet(dict,key,fallback=null){
 receiver(dict,"dict","get");
 return Object.hasOwn(dict,key)?dict[key]:fallback;
-}
-function group(digits){
-return digits.replace(/\B(?=(\d{3})+(?!\d))/g,",");
 }
 function scope(fn){
 const cleanups=[];
@@ -472,7 +351,7 @@ run(node);
 }
 flushing=false;
 }
-return{effect,attr,mergeClasses,str,pyGet,when,each,value,eq,signal,mount};
+return{effect,attr,str,pyGet,when,each,value,eq,signal,mount};
 })();
 const __m_spidder_ui=(()=>{
 const ICONS=({"check":"M5 12.5l4.5 4.5L19 7.5","x":"M6 6l12 12M18 6L6 18","plus":"M12 5v14M5 12h14","minus":"M5 12h14","chevron-down":"M6 9l6 6 6-6","chevron-up":"M6 15l6-6 6 6","chevron-right":"M9 6l6 6-6 6","chevron-left":"M15 6l-6 6 6 6","chevrons-up-down":"M8 9l4-4 4 4M8 15l4 4 4-4","arrow-right":"M5 12h14M13 6l6 6-6 6","info":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01","success":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5","warning":"M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01","error":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5","search":"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4","mail":"M4 6h16v12H4zM4 7l8 6 8-6","user":"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0","settings":"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8","edit":"M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4","copy":"M9 9h11v11H9zM5 15H4V4h11v1","trash":"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3","download":"M12 4v11M7 10l5 5 5-5M5 20h14","more":"M5 12h.01M12 12h.01M19 12h.01","calendar":"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
@@ -484,7 +363,7 @@ const name=__props.name;
 const size=__props.size??(()=>"md");
 const className=__props.className??(()=>"");
 const __el1=document.createElementNS("http://www.w3.org/2000/svg","svg");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("shrink-0 "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-5":"size-4")))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("shrink-0 "+__rt.str(((size()==="sm")?"size-3.5":((size()==="lg")?"size-5":"size-4"))))));
 __el1.setAttribute("viewBox","0 0 24 24");
 __el1.setAttribute("fill","none");
 __el1.setAttribute("stroke","currentColor");
@@ -503,7 +382,7 @@ const size=__props.size??(()=>"md");
 const variant=__props.variant??(()=>"ring");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses("inline-flex items-center gap-2.5 text-sm text-zinc-500",className())));
+__el1.className="inline-flex items-center gap-2.5 text-sm text-zinc-500";
 __el1.setAttribute("role","status");
 __rt.effect(()=>__rt.attr(__el1,"aria-label",(label()?label():"Loading")));
 const __show2=__rt.when(()=>(variant()==="dots"),()=>{
@@ -562,7 +441,7 @@ const loading=__props.loading??(()=>false);
 const end_icon=__props.end_icon??(()=>"");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("button");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("group/button relative isolate inline-flex w-fit shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden font-medium whitespace-nowrap transition duration-150 ease-out select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0 "+__rt.str(ACCENT_RING)+" "+__rt.str(((size()==="sm")?"h-8 rounded-lg px-3 text-xs ":((size()==="lg")?"h-11 rounded-xl px-5 text-base ":"h-9 rounded-lg px-3.5 text-sm ")))+__rt.str(((variant()==="secondary")?"bg-white text-zinc-800 ring-1 ring-zinc-950/10 shadow-[0_1px_2px_rgb(24_24_27/0.06)] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/15":((variant()==="soft")?"bg-accent-soft text-accent-ink ring-1 ring-inset ring-accent/10 hover:bg-accent/10":((variant()==="ghost")?"text-zinc-600 hover:bg-zinc-950/5 hover:text-zinc-950":((variant()==="beam")?"border border-transparent font-semibold text-zinc-900 animate-spidder-beam [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_55%,var(--color-accent-light)_75%,var(--color-accent)_88%,var(--color-zinc-200)_100%)_border-box] shadow-md shadow-accent/15 hover:shadow-lg hover:shadow-accent/20 motion-reduce:animate-none":((variant()==="danger")?("bg-red-600 bg-linear-to-b from-white/15 to-transparent text-white ring-1 ring-red-700/70 inset-shadow-[0_1px_0_rgb(255_255_255/0.22)] shadow-[0_1px_2px_rgb(127_29_29/0.25),0_6px_16px_-6px_rgb(220_38_38/0.55)] hover:bg-red-500 "+"before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"):"bg-accent bg-linear-to-b from-white/15 to-transparent text-accent-contrast ring-1 ring-accent-strong inset-shadow-[0_1px_0_rgb(255_255_255/0.18)] shadow-md shadow-accent/25 hover:shadow-lg hover:shadow-accent/30 before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"))))))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("group/button relative isolate inline-flex w-fit shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden font-medium whitespace-nowrap transition duration-150 ease-out select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0 "+__rt.str(ACCENT_RING)+" "+__rt.str(((size()==="sm")?"h-8 rounded-lg px-3 text-xs ":((size()==="lg")?"h-11 rounded-xl px-5 text-base ":"h-9 rounded-lg px-3.5 text-sm ")))+__rt.str(((variant()==="secondary")?"bg-white text-zinc-800 ring-1 ring-zinc-950/10 shadow-[0_1px_2px_rgb(24_24_27/0.06)] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/15":((variant()==="soft")?"bg-accent-soft text-accent-ink ring-1 ring-inset ring-accent/10 hover:bg-accent/10":((variant()==="ghost")?"text-zinc-600 hover:bg-zinc-950/5 hover:text-zinc-950":((variant()==="beam")?"border border-transparent font-semibold text-zinc-900 animate-spidder-beam [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_55%,var(--color-accent-light)_75%,var(--color-accent)_88%,var(--color-zinc-200)_100%)_border-box] shadow-md shadow-accent/15 hover:shadow-lg hover:shadow-accent/20 motion-reduce:animate-none":((variant()==="danger")?("bg-red-600 bg-linear-to-b from-white/15 to-transparent text-white ring-1 ring-red-700/70 inset-shadow-[0_1px_0_rgb(255_255_255/0.22)] shadow-[0_1px_2px_rgb(127_29_29/0.25),0_6px_16px_-6px_rgb(220_38_38/0.55)] hover:bg-red-500 "+"before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden"):"bg-accent bg-linear-to-b from-white/15 to-transparent text-accent-contrast ring-1 ring-accent-strong inset-shadow-[0_1px_0_rgb(255_255_255/0.18)] shadow-md shadow-accent/25 hover:shadow-lg hover:shadow-accent/30 before:absolute before:inset-0 before:-z-10 before:-translate-x-full before:bg-linear-to-r before:from-transparent before:via-white/25 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full motion-reduce:before:hidden")))))))));
 __rt.effect(()=>__rt.attr(__el1,"type",type()));
 __rt.effect(()=>__rt.attr(__el1,"disabled",(disabled()||loading())));
 __rt.effect(()=>__rt.attr(__el1,"aria-busy",(loading()?"true":null)));
@@ -599,7 +478,7 @@ const tone=__props.tone??(()=>"slate");
 const dot=__props.dot??(()=>false);
 const className=__props.className??(()=>"");
 const __el1=document.createElement("span");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset "+__rt.str(((tone()==="green")?"bg-emerald-50 text-emerald-700 ring-emerald-600/20":((tone()==="amber")?"bg-amber-50 text-amber-800 ring-amber-600/25":((tone()==="red")?"bg-red-50 text-red-700 ring-red-600/20":((tone()==="blue")?"bg-sky-50 text-sky-700 ring-sky-600/20":((tone()==="indigo")?"bg-indigo-50 text-indigo-700 ring-indigo-600/20":"bg-zinc-50 text-zinc-700 ring-zinc-500/20"))))))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset "+__rt.str(((tone()==="green")?"bg-emerald-50 text-emerald-700 ring-emerald-600/20":((tone()==="amber")?"bg-amber-50 text-amber-800 ring-amber-600/25":((tone()==="red")?"bg-red-50 text-red-700 ring-red-600/20":((tone()==="blue")?"bg-sky-50 text-sky-700 ring-sky-600/20":((tone()==="indigo")?"bg-indigo-50 text-indigo-700 ring-indigo-600/20":"bg-zinc-50 text-zinc-700 ring-zinc-500/20")))))))));
 const __show2=__rt.when(()=>dot(),()=>{
 const __el3=document.createElement("span");
 __el3.className="relative flex size-1.5";
@@ -630,7 +509,7 @@ const icon=__props.icon??(()=>"");
 const highlight=__props.highlight??(()=>false);
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("flex flex-col gap-6 rounded-2xl p-6 "+__rt.str((highlight()?"border border-transparent animate-spidder-beam motion-reduce:animate-none [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_50%,var(--color-accent-light)_72%,var(--color-accent)_86%,var(--color-zinc-200)_100%)_border-box] shadow-xl shadow-accent/10":SURFACE))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("flex flex-col gap-6 rounded-2xl p-6 "+__rt.str((highlight()?"border border-transparent animate-spidder-beam motion-reduce:animate-none [background:linear-gradient(white,white)_padding-box,conic-gradient(from_var(--spidder-angle),var(--color-zinc-200)_0%,var(--color-zinc-200)_50%,var(--color-accent-light)_72%,var(--color-accent)_86%,var(--color-zinc-200)_100%)_border-box] shadow-xl shadow-accent/10":SURFACE)))));
 const __show2=__rt.when(()=>title(),()=>{
 const __el3=document.createElement("div");
 __el3.className="flex items-start gap-3.5";
@@ -674,7 +553,7 @@ const horizontal=__props.horizontal??(()=>false);
 const justify=__props.justify??(()=>"start");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("flex "+__rt.str((horizontal()?"flex-row flex-wrap items-center ":"flex-col "))+__rt.str(((gap()==="sm")?"gap-2 ":((gap()==="lg")?"gap-6 ":"gap-4 ")))+__rt.str(((justify()==="end")?"justify-end":((justify()==="center")?"justify-center":((justify()==="between")?"justify-between":"justify-start"))))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("flex "+__rt.str((horizontal()?"flex-row flex-wrap items-center ":"flex-col "))+__rt.str(((gap()==="sm")?"gap-2 ":((gap()==="lg")?"gap-6 ":"gap-4 ")))+__rt.str(((justify()==="end")?"justify-end":((justify()==="center")?"justify-center":((justify()==="between")?"justify-between":"justify-start")))))));
 const __slot2=children?children():document.createDocumentFragment();
 __el1.appendChild(__slot2);
 return __el1;
@@ -711,7 +590,7 @@ return __el7;
 },null);
 __el5.appendChild(__show6);
 const __el9=document.createElement("input");
-__rt.effect(()=>__rt.attr(__el9,"class",__rt.mergeClasses(("h-10 w-full rounded-lg bg-white px-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset transition duration-150 placeholder:text-zinc-400 focus:outline-4 focus:outline-offset-0 "+__rt.str((icon()?"pl-9.5 ":""))+__rt.str((error()?"ring-red-300 focus:ring-red-500 focus:outline-red-500/15":"ring-zinc-950/12 hover:ring-zinc-950/20 focus:ring-accent focus:outline-accent/10"))),className())));
+__rt.effect(()=>__rt.attr(__el9,"class",("h-10 w-full rounded-lg bg-white px-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset transition duration-150 placeholder:text-zinc-400 focus:outline-4 focus:outline-offset-0 "+__rt.str((icon()?"pl-9.5 ":""))+__rt.str((error()?"ring-red-300 focus:ring-red-500 focus:outline-red-500/15":"ring-zinc-950/12 hover:ring-zinc-950/20 focus:ring-accent focus:outline-accent/10")))));
 __rt.effect(()=>__rt.attr(__el9,"type",type()));
 __rt.effect(()=>__rt.attr(__el9,"value",value()));
 __rt.effect(()=>__rt.attr(__el9,"placeholder",placeholder()));
@@ -752,7 +631,7 @@ const label=__props.label;
 const description=__props.description??(()=>"");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("label");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses("group flex w-fit cursor-pointer items-start gap-3 select-none",className())));
+__el1.className="group flex w-fit cursor-pointer items-start gap-3 select-none";
 const __el2=document.createElement("input");
 __el2.className="peer sr-only";
 __el2.setAttribute("type","checkbox");
@@ -795,7 +674,7 @@ const label=__props.label??(()=>"");
 const description=__props.description??(()=>"");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses("flex w-fit items-start gap-3",className())));
+__el1.className="flex w-fit items-start gap-3";
 const __el2=document.createElement("button");
 __rt.effect(()=>__rt.attr(__el2,"class",("group/switch relative mt-px inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none "+__rt.str(ACCENT_RING)+" "+__rt.str((checked()?"bg-accent inset-shadow-[0_1px_2px_rgb(0_0_0/0.25)] justify-end":"bg-zinc-200 inset-shadow-[0_1px_2px_rgb(0_0_0/0.1)] hover:bg-zinc-300 justify-start")))));
 __el2.setAttribute("type","button");
@@ -851,7 +730,7 @@ __el1.appendChild(__show2);
 const __el5=document.createElement("div");
 __el5.className="relative flex items-center";
 const __el6=document.createElement("select");
-__rt.effect(()=>__rt.attr(__el6,"class",__rt.mergeClasses("h-10 w-full cursor-pointer appearance-none rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset ring-zinc-950/12 transition duration-150 hover:ring-zinc-950/20 focus:outline-4 focus:outline-offset-0 focus:outline-accent/10 focus:ring-accent",className())));
+__el6.className="h-10 w-full cursor-pointer appearance-none rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-950 shadow-[0_1px_2px_rgb(24_24_27/0.05)] ring-1 ring-inset ring-zinc-950/12 transition duration-150 hover:ring-zinc-950/20 focus:outline-4 focus:outline-offset-0 focus:outline-accent/10 focus:ring-accent";
 __rt.effect(()=>__rt.attr(__el6,"aria-label",label()));
 __el6.addEventListener("change",(__e)=>{if(on_change)on_change(__rt.value(__e));});
 const __list7=__rt.each(()=>options(),(choice)=>choice,(choice)=>{
@@ -880,7 +759,7 @@ const on_select=__props.on_select;
 const variant=__props.variant??(()=>"pills");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(((variant()==="underline")?"flex gap-2 border-b border-zinc-950/10":"inline-flex w-fit gap-1 rounded-xl bg-zinc-950/[0.04] p-1 ring-1 ring-inset ring-zinc-950/[0.04]"),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",((variant()==="underline")?"flex gap-2 border-b border-zinc-950/10":"inline-flex w-fit gap-1 rounded-xl bg-zinc-950/[0.04] p-1 ring-1 ring-inset ring-zinc-950/[0.04]")));
 __el1.setAttribute("role","tablist");
 const __list2=__rt.each(()=>tabs(),(tab)=>tab,(tab)=>{
 const __el3=document.createElement("button");
@@ -903,7 +782,7 @@ const children=__props.children??null;
 const tone=__props.tone??(()=>"info");
 const className=__props.className??(()=>"");
 const __el1=document.createElement("div");
-__rt.effect(()=>__rt.attr(__el1,"class",__rt.mergeClasses(("relative flex gap-3.5 overflow-hidden rounded-xl bg-white p-4 text-sm ring-1 shadow-[0_1px_2px_rgb(24_24_27/0.04)] "+__rt.str(((tone()==="success")?"bg-linear-to-r from-emerald-50 via-white to-white ring-emerald-600/15":((tone()==="warning")?"bg-linear-to-r from-amber-50 via-white to-white ring-amber-600/20":((tone()==="error")?"bg-linear-to-r from-red-50 via-white to-white ring-red-600/15":"bg-linear-to-r from-sky-50 via-white to-white ring-sky-600/15"))))),className())));
+__rt.effect(()=>__rt.attr(__el1,"class",("relative flex gap-3.5 overflow-hidden rounded-xl bg-white p-4 text-sm ring-1 shadow-[0_1px_2px_rgb(24_24_27/0.04)] "+__rt.str(((tone()==="success")?"bg-linear-to-r from-emerald-50 via-white to-white ring-emerald-600/15":((tone()==="warning")?"bg-linear-to-r from-amber-50 via-white to-white ring-amber-600/20":((tone()==="error")?"bg-linear-to-r from-red-50 via-white to-white ring-red-600/15":"bg-linear-to-r from-sky-50 via-white to-white ring-sky-600/15")))))));
 __el1.setAttribute("role","alert");
 const __el2=document.createElement("span");
 __rt.effect(()=>__rt.attr(__el2,"class",("absolute inset-y-0 left-0 w-1 "+__rt.str(((tone()==="success")?"bg-emerald-500":((tone()==="warning")?"bg-amber-500":((tone()==="error")?"bg-red-500":"bg-sky-500")))))));

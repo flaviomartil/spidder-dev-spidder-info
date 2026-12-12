@@ -68,13 +68,13 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   {
     phase: "Phase 10",
     title: "Dialog, Menu and Table",
-    body: "A modal Dialog that keeps focus and gives it back, a Menu you can drive from the keyboard, and a Table that sorts as Python's sorted does. Plus Avatar, Progress, Skeleton and 24 icons, a redesign of the whole library, one accent colour set in pyproject.toml, and className= on every component. Apps that don't use the library are unchanged, to the byte. Ships in 0.4.0.",
+    body: "A modal Dialog that keeps focus and gives it back, a Menu you can drive from the keyboard, and a Table that sorts as Python's sorted does. Plus Avatar, Progress, Skeleton and 24 icons, a redesign of the whole library, one accent colour set in pyproject.toml, and className= on every component. Apps that don't use the library are unchanged, to the byte, and apps that restyle nothing leave out class merging. Released as 0.4.0.",
     status: "done",
   },
   {
     phase: "Next",
-    title: "Release 0.4.0, then a router",
-    body: "Dialog, Menu, Table and the new look on PyPI. Then apps with more than one page, and custom table cells.",
+    title: "A router",
+    body: "Apps with more than one page. Then custom table cells, such as a badge or a button in a row.",
     status: "next",
   },
   {
