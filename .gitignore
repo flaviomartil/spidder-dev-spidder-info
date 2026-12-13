@@ -9,3 +9,5 @@ apps/server/src/generated
 
 # Agent skill files that some tools (e.g. Prisma 7) install into dot-folders
 **/.*/skills/
+.env.prod
+backups
