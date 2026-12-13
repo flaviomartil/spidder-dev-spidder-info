@@ -23,6 +23,16 @@ export const site = {
   github: null as string | null,
 };
 
+/** spidder's accounts, in the order the footer shows them. Every handle is spidderdev. */
+export const socials = [
+  { name: "discord", label: "Discord", href: site.discord },
+  { name: "x", label: "X", href: "https://x.com/spidderdev" },
+  { name: "youtube", label: "YouTube", href: "https://www.youtube.com/@spidderdev" },
+  { name: "instagram", label: "Instagram", href: "https://www.instagram.com/spidderdev" },
+  { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/spidderdev" },
+  { name: "reddit", label: "Reddit", href: "https://www.reddit.com/r/spidder" },
+] as const;
+
 export const nav = [
   { href: "/docs/learn", label: "Learn" },
   { href: "/docs", label: "Docs" },
