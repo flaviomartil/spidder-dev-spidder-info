@@ -368,8 +368,8 @@ export const componentDocs: Record<string, ComponentDoc> = {
     id: "file-thumbnail",
     name: "FileThumbnail",
     summary: "A picked file's picture: the image itself, or a page with the file's extension on it. The pickers use it; use it to show picked files anywhere else, such as beside a message being written.",
-    file: "file_picker",
-    exportName: "FilePickerDemo",
+    file: "file_thumbnail",
+    exportName: "FileThumbnailDemo",
     since: "0.8.1",
     props: [
       { name: "file", type: "dict", description: "A picked file, from a file input, `on_drop` or a picker." },

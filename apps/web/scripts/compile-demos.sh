@@ -103,9 +103,11 @@ rm -rf "$previews"
 # Files a preview fetches, at the same paths as on the playground.
 (cd "$components/public" && find . -type f -exec cp --parents {} "$here/public/" \;)
 echo "$components_ref" >"$out/components/SOURCE"
-# The components docs' own demos (className=, merge_classes) are the site's.
+# The site's own demos: the components docs' (className=, merge_classes), and
+# previews the components repository doesn't have (file_thumbnail).
 for src in "$here"/spidder/components/*.py; do
   "$repo/target/debug/spidderc" "$src" --out-dir "$out/components"
+  cp "$src" "$out/components/"                 # the code a component page shows
 done
 
 # The multi-file tracker: a development build keeps one module per file, with real imports.
