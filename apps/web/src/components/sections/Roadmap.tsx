@@ -90,6 +90,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.8",
+    title: "File uploads",
+    body: "A file input gives the files picked, on_drop the files dropped, and preview() shows an image before it goes. post sends a file as its bytes, or a dict holding files as a form that FastAPI, Flask and Django read, with progress from 0 to 100 and upload.cancel(). spidder.ui gains FilePicker and MultiFilePicker, which check types and sizes, in spidder-ui 0.3.1. Released as 0.8.0 and 0.8.1.",
+    status: "done",
+  },
+  {
     phase: "Later",
     title: "A WebAssembly backend",
     body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",

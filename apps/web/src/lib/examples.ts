@@ -27,6 +27,11 @@ export type Example = {
   files?: string[];
   /** JSON files it fetches, relative to the site's public/: shown, and named in how to run it. */
   data?: string[];
+  /**
+   * The backend it sends to, relative to its folder: shown, and named in how to run it. On the page, the stand-in
+   * server in StandInApi answers in its place.
+   */
+  server?: string;
   /** Tutorial chapters that teach what it uses. */
   chapters: ChapterSlug[];
 };
@@ -319,6 +324,38 @@ export const exampleGroups: { group: string; intro: string; examples: Example[] 
         ],
         data: ["team.json", "team/1.json"],
         chapters: ["fetching", "lifetime", "library"],
+      },
+      {
+        id: "uploads",
+        title: "Photo uploads",
+        folder: "examples",
+        exportName: "Uploads",
+        summary: "Pick or drop photos, see them before they go, and upload them to an album with progress and a Cancel button.",
+        concepts: ["Files and uploads", "Sending data", "Lists and keys"],
+        notice: [
+          "`input(type=\"file\", accept=\"image/*\", multiple=True, on_change=...)` gives the photos picked, each a dict of `name`, `size` and `type`.",
+          "`on_drop=lambda dropped: ...` takes photos dropped on the dashed area. `on_dragenter` and `on_dragleave` light it up, and run only at its edge, so it doesn't flicker.",
+          "`img(src=preview(f))` shows each photo before it is sent, and spidder frees the picture when the row goes.",
+          "`upload({\"album\": album, \"photos\": files})` sends a multipart form: the album as text, a `photos` field per photo. The fifth name, `progress`, sets the bar's width.",
+          "`on_click=upload.cancel` stops the upload: no error shows, and `then=` doesn't run, so the photos stay.",
+          "On this page, a stand-in server in your browser plays `api/photo_server.py`, and takes uploads at about 300 KB a second so you can watch them.",
+        ],
+        practise: [
+          {
+            task: "Show how much the chosen photos weigh in all, under the grid.",
+            hint: "`p(f\"{sum([f['size'] for f in files]) / 1000:.0f} KB in all\")`, shown only `if files`.",
+          },
+          {
+            task: "Turn away photos larger than 5 MB.",
+            hint: "Add `and f[\"size\"] <= 5_000_000` to the conditions in both `on_drop` and `on_change`.",
+          },
+          {
+            task: "Add a Clear button that removes every photo, disabled while an upload is out.",
+            hint: "`button(\"Clear\", disabled=uploading, on_click=lambda: set_files([]))`, beside Upload and Cancel.",
+          },
+        ],
+        server: "api/photo_server.py",
+        chapters: ["uploads", "sending", "forms"],
       },
     ],
   },

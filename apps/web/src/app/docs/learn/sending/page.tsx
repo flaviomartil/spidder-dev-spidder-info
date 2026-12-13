@@ -269,8 +269,8 @@ api = "http://127.0.0.1:5000"`}
           </li>
         </List>
         <Callout kind="note" title="What isn't covered">
-          No retries or offline queue: a failed request stays failed, and the user tries again. No file uploads: bodies are
-          JSON or text. No built-in optimistic updates.
+          No retries or offline queue: a failed request stays failed, and the user tries again. No built-in optimistic
+          updates. Files are the <A href={chapterHref("uploads")}>next chapter</A>.
         </Callout>
       </Part>
 

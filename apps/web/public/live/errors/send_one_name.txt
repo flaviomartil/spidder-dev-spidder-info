@@ -1,4 +1,4 @@
-error: `post()` gives three or four values to unpack: the function that sends, whether it is sending, the error, and optionally the answer: `create, creating, error = post(url)`
+error: `post()` gives three to five values to unpack: the function that sends, whether it is sending, the error, and optionally the answer and the progress: `create, creating, error = post(url)`
   --> send_one_name.py:6:5
   |
 6 |     save = post("/api/notes")

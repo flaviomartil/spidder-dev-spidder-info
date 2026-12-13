@@ -48,6 +48,7 @@ export const docsToc = [
       { id: "lifetime", label: "Lifetime" },
       { id: "fetching", label: "Fetching data" },
       { id: "sending", label: "Sending data" },
+      { id: "uploads", label: "Files and uploads" },
     ],
   },
   {

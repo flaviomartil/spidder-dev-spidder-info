@@ -146,6 +146,16 @@ export const componentsIntro: Record<"overview" | "usage" | "customise", { title
                   keyboard support: Escape closes a dialog or a menu, and the arrow keys move through a menu. They are
                   made for a light page, which is why the previews below have a light background.
                 </P>
+                <Callout kind="note" title="New in 0.8.1">
+                  <P>
+                    <A href="/components/file-picker">FilePicker</A> for one file and{" "}
+                    <A href="/components/multi-file-picker">MultiFilePicker</A> for several: picked or dropped, with
+                    previews, type and size checks, and an upload bar for <C>post</C>&apos;s progress.{" "}
+                    <A href="/components/file-thumbnail">FileThumbnail</A> shows a picked file anywhere else. They are in
+                    spidder-ui 0.3.1, which needs spidder 0.8.0 or newer: <C>pip install -U spidder</C> brings both. See{" "}
+                    <A href="/docs/learn/uploads">Files and uploads</A> to learn the sending side.
+                  </P>
+                </Callout>
                 <Callout kind="note" title="New in 0.7.0">
                   <P>
                     <A href="/components/table">Table</A> takes <C>cell=</C>, a lambda that puts your own elements in its
@@ -354,8 +364,8 @@ Pill("Live", className="bg-emerald-100 px-4")   # green, wider: bg-zinc-100 and 
                     rings, shadows, gradients and the rest. A class of yours that sets nothing of ours is simply added.
                   </li>
                   <li>
-                    It ships only in apps that use it. Every library component uses it, which is about 2 KB of a library
-                    app&apos;s bundle, gzipped.
+                    It ships only in an app that passes <C>className=</C> to a library component, and costs about 2 KB of
+                    its bundle, gzipped. An app that restyles nothing leaves it out.
                   </li>
                 </List>
         </>

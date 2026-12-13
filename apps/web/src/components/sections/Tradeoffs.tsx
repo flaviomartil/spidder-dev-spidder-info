@@ -17,7 +17,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: `There are no file uploads yet. It installs from PyPI, but it's version ${site.version}: don't build production apps on it today.`,
+    body: `It installs from PyPI, but it's version ${site.version}, and the subset of Python and the web it covers is still growing: don't build production apps on it today.`,
   },
 ];
 

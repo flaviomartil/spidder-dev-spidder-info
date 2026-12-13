@@ -3,9 +3,9 @@ let CURRENT=null;
 let OWNER=null;
 let CATCHER=null;
 const REPORTED=new WeakSet();
-const PENDING=new Set();
-const PENDING_COMPUTED=new Set();
+const QUEUE=[];
 let flushing=false;
+let CREATED=0;
 function signal(initial){
 let value=initial;
 const subscribers=new Set();
@@ -25,7 +25,7 @@ for(const sub of subscribers)schedule(sub);
 };
 }
 function effect(fn){
-const node={fn,sources:new Set(),disposed:false,catcher:CATCHER};
+const node={fn,sources:new Set(),disposed:false,catcher:CATCHER,order:++CREATED};
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
 return()=>dispose(node);
@@ -298,6 +298,7 @@ if(el.type==="checkbox"||el.type==="radio")return el.checked;
 if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.value);
 return el.value;
 }
+const FILE=Symbol("file");
 const isDict=(value)=>
 value!==null&&typeof value==="object"&&!Array.isArray(value);
 const typeName=(value)=>
@@ -314,7 +315,7 @@ if(Array.isArray(a)){
 return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
 }
 if(isDict(a)){
-if(!isDict(b))return false;
+if(!isDict(b)||a[FILE]!==b[FILE])return false;
 const keys=Object.keys(a);
 return keys.length===Object.keys(b).length&&
 keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
@@ -493,23 +494,39 @@ node.sources.clear();
 function dispose(node){
 node.disposed=true;
 unsubscribe(node);
-PENDING.delete(node);
-PENDING_COMPUTED.delete(node);
 }
 function schedule(node){
-(node.derived?PENDING_COMPUTED:PENDING).add(node);
+if(node.queued)return;
+node.queued=true;
+heapPush(node);
 if(flushing)return;
 flushing=true;
 queueMicrotask(flush);
 }
 function flush(){
-while(PENDING_COMPUTED.size||PENDING.size){
-const queue=PENDING_COMPUTED.size?PENDING_COMPUTED:PENDING;
-const node=queue.values().next().value;
-queue.delete(node);
+while(QUEUE.length){
+const node=heapPop();
+node.queued=false;
 run(node);
 }
 flushing=false;
+}
+function heapPush(node){
+let at=QUEUE.push(node)-1;
+for(let up;at&&QUEUE[(up=(at-1)>>1)].order>node.order;at=up)QUEUE[at]=QUEUE[up];
+QUEUE[at]=node;
+}
+function heapPop(){
+const top=QUEUE[0];
+const last=QUEUE.pop();
+let at=0;
+for(let child=1;child<QUEUE.length;at=child,child=2*at+1){
+if(QUEUE[child+1]?.order<QUEUE[child].order)child++;
+if(QUEUE[child].order>=last.order)break;
+QUEUE[at]=QUEUE[child];
+}
+if(QUEUE.length)QUEUE[at]=last;
+return top;
 }
 return{effect,str,pyFormat,appUrl,router,mount,signal};
 })();

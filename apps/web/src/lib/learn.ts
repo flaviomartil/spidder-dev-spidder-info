@@ -162,6 +162,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "uploads",
+    title: "Files and uploads",
+    summary: "Pick files or take them dropped on the page, show them before they go, and upload them with progress and a Cancel button.",
+    concepts: ["file input", "preview()", "multipart form", "progress", "cancel()", "on_drop", "FilePicker"],
+    minutes: 20,
+  },
+  {
     slug: "pages",
     title: "Pages",
     summary: "Give an app several pages with a Router, pass part of the address as a prop, and put it online on any static host.",

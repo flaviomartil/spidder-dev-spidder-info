@@ -4,6 +4,110 @@ What changed in each release of spidder on
 [PyPI](https://pypi.org/project/spidder/). Install or upgrade with
 `pip install -U spidder`.
 
+## 0.8.2
+
+Two fixes. A release build leaves out the helpers nothing in it uses, so an
+app with one `spidder.ui` button is about 4 KB gzipped smaller than in
+0.8.1. And effects and computed values now run in a fixed order, so a branch
+that is closing no longer runs one last time with the values that close it.
+No change to `spidder.ui`: spidder-ui 0.3.1 is current.
+
+### Fixed
+
+- **A release build shipped every helper of a file it used.** Importing one
+  component from a file brought all of that file's helpers and constants,
+  even ones nothing called. For `spidder.ui` that was the file pickers'
+  size, type and limit code, in every app that used any component. Now a
+  release keeps only the helpers and constants that what it ships reaches,
+  following calls from helper to helper and across files. The file you
+  compile keeps all of its own, since the bundle exports them. Gzipped
+  release builds of the site's Learn demos, against 0.8.1:
+
+  | App | 0.8.1 | 0.8.2 |
+  |---|---|---|
+  | `one_button` (one `Button`) | 10,063 B | 5,854 B |
+  | `settings` | 13,688 B | 9,649 B |
+  | `counter` (no `spidder.ui`) | 1,748 B | 1,879 B |
+  | `tasks` (no `spidder.ui`) | 3,377 B | 3,502 B |
+
+  The 125 to 131 B more in every app is the scheduler below.
+- **A closing branch could run once more with the values that close it.**
+  In `Card(file) if file else p("none")`, a computed value or effect inside
+  `Card` could run after `file` became None and before the branch was
+  removed, and throw reading `file["size"]`. It happened when the branch
+  and something inside it both depended on what changed: a computed value
+  in the branch, or one handler setting two states, such as a `then=` that
+  clears a `FilePicker`'s file. This has been possible since computed
+  values came in 0.3.0. Effects and computed values now run oldest first,
+  in the order they were made: a branch is made before what is inside it,
+  so it closes first and what was inside does not run. The compiler makes a
+  computed value before anything that reads it (a name must be defined above
+  its use, and the page's own effects come after the component's body), so
+  what reads one still sees it up to date. The queue is a heap, which
+  is also faster with many effects on one value: 100,000 effects on one
+  value take about 90 ms to update in Node, where they took about 1.5 s.
+
+## 0.8.1
+
+The file pickers from spidder-ui 0.3.1 in the built-in `spidder.ui`, and
+`pip install -U spidder` brings them. No change to the compiler itself.
+
+### Changed
+
+- The built-in `spidder.ui` is taken from components b717f3b, spidder-ui
+  0.3.1: `FilePicker` for one file and `MultiFilePicker` for several,
+  chosen or dropped, with previews, limits and upload progress, and
+  `FileThumbnail`.
+- `pip install spidder` now needs spidder-ui 0.3.1 or newer, the
+  components this compiler ships a copy of, so upgrading spidder brings
+  them too.
+
+## 0.8.0
+
+File uploads: pick files or drop them on the page, see them before they
+go, and send them with progress and a Cancel button. `examples/uploads.py`
+shows all of it. No change to `spidder.ui`: `spidder-ui` 0.2.0 is current.
+
+### Added
+
+- **File uploads.** A file input's `on_change` receives the picked files, a
+  list of dicts with `name`, `size` and `type`. `post`, `put`, `patch` and
+  `delete` send them: a file on its own as its bytes with its type, and a
+  dict holding files as `multipart/form-data` (other values as their
+  `str()`, a list once per item). `{**file, ...}` keeps the file; `str()`,
+  `keys()` and JSON show only the three fields.
+- **Upload progress.** A fifth name, `upload, uploading, error, answer,
+  progress = post(...)`, is 0 to 100 while the body goes up. Such a request
+  is sent with `XMLHttpRequest`, as `fetch` cannot report upload progress;
+  requests without it still use `fetch`. Leaving the page cancels it.
+- **`preview(file)`**, an address to show a picked file from (`img(src=...)`)
+  before it is sent. It is freed when the file shown changes and when the
+  component leaves the page.
+- **Cancelling.** `upload.cancel()`, or `on_click=upload.cancel`, stops a
+  request from `post`, `put`, `patch` or `delete` that is still out:
+  `uploading` goes back to False and progress to 0, with no error, and
+  `then=` does not run.
+- **Dropping files.** `on_drop=lambda dropped: ...` on any element receives
+  the files dropped on it, as `on_change` does for a file input. The drop is
+  cancelled so the browser doesn't open the file in place of the app, and
+  while a drop zone is on the page, a file dropped beside it is refused.
+  `on_dragenter` and `on_dragleave` fire at the element's edge only, not as
+  the drag crosses its children, so a highlight doesn't flicker off.
+- `examples/uploads.py`: pick or drop photos, preview them, and upload them
+  with progress and Cancel, to `examples/api/photo_server.py`.
+- `accept=`, `multiple=` and `capture=` on `input`.
+- `value=` on a file input is a compile error, since only the person can
+  choose its files.
+
+### Changed
+
+- Release bundles that compare dicts with `==` grow by 26 to 35 bytes
+  gzipped, so that two different files with the same name, size and type are
+  not equal. Apps that send data grow by about 130 bytes, for progress and
+  cancelling (measured on the test app that sends). The multipart, progress,
+  preview and drop code ships only in apps that use them; of the 27 example
+  and test apps that existed in 0.7.0, 8 are byte-identical.
+
 ## 0.7.0
 
 Error pages for apps with pages, Python's `urllib.parse` for text in a URL,

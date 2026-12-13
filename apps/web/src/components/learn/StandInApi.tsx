@@ -5,18 +5,34 @@ import { useSyncExternalStore } from "react";
 import { LiveExample } from "@/components/docs/LiveExample";
 
 /**
- * A small to-do API that runs in the page, so the sending demos work on a static site.
+ * A small API that runs in the page, so the demos that send data work on a static site.
  *
- * It answers requests under /learn-api/ by wrapping window.fetch: the compiled demo calls the real
- * fetch with a real Request, exactly as it would talk to a server, and this answers it. Every request
- * it receives is logged, so a learner can see what spidder sent.
+ * It answers requests under /learn-api/, and /api/photos for the examples page's uploads.py, by wrapping
+ * window.fetch and window.XMLHttpRequest: the compiled demo makes a real request, exactly as it would to a
+ * server, and this answers it. spidder sends with XMLHttpRequest only when the app reads an upload's progress,
+ * since fetch cannot report it. Every request is logged, so a learner can see what spidder sent.
  */
 
 type Todo = { id: number; text: string; done: boolean };
 type Entry = { id: number; method: string; path: string; body: string; status: string; pending: boolean };
 
+/** A request's body, as the stand-in reads it. */
+type Body =
+  | { kind: "none" }
+  | { kind: "json"; value: unknown; raw: string }
+  | { kind: "text"; raw: string }
+  | { kind: "form"; entries: [string, FormDataEntryValue][] }
+  | { kind: "file"; type: string; size: number };
+
 const DELAY_MS = 700;
-const PREFIX = "/learn-api/";
+/** How fast an upload goes: slow enough to watch, and to cancel. */
+const UPLOAD_BYTES_PER_SECOND = 300_000;
+const UPLOAD_MIN_MS = 1500;
+const UPLOAD_MAX_MS = 6000;
+
+function handled(path: string) {
+  return path.startsWith("/learn-api/") || path === "/api/photos";
+}
 
 const store = {
   todos: [
@@ -36,59 +52,153 @@ function emit() {
   store.listeners.forEach((l) => l());
 }
 
-function json(value: unknown, status = 200, statusText = "OK") {
-  return new Response(JSON.stringify(value), { status, statusText, headers: { "Content-Type": "application/json" } });
+function size(bytes: number) {
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-function answer(method: string, path: string, body: unknown): Response {
+/** What the log shows of a body: JSON or text as sent, and a file or a form as what is in it. */
+function describe(body: Body): string {
+  switch (body.kind) {
+    case "none":
+      return "";
+    case "json":
+    case "text":
+      return body.raw;
+    case "file":
+      return `a file: ${body.type || "no type"}, ${size(body.size)}`;
+    case "form":
+      return (
+        "form: " +
+        body.entries
+          .map(([key, value]) => (typeof value === "string" ? `${key}=${value}` : `${key}=${value.name} (${size(value.size)})`))
+          .join(", ")
+      );
+  }
+}
+
+/** How many bytes a body is, for the pace of an upload. */
+function bytes(body: Body): number {
+  switch (body.kind) {
+    case "none":
+      return 0;
+    case "json":
+    case "text":
+      return body.raw.length;
+    case "file":
+      return body.size;
+    case "form":
+      return body.entries.reduce((sum, [, value]) => sum + (typeof value === "string" ? value.length : value.size), 0);
+  }
+}
+
+/** Read what XMLHttpRequest.send was given. */
+function readSent(sent: Document | XMLHttpRequestBodyInit | null | undefined, type: string): Body {
+  if (sent == null) return { kind: "none" };
+  if (sent instanceof FormData) return { kind: "form", entries: [...sent.entries()] };
+  if (sent instanceof Blob) return { kind: "file", type: sent.type || type, size: sent.size };
+  const raw = String(sent);
+  if (type.includes("application/json")) return { kind: "json", value: JSON.parse(raw), raw };
+  return { kind: "text", raw };
+}
+
+/** Read a fetch Request's body. */
+async function readRequest(request: Request): Promise<Body> {
+  if (request.method === "GET" || request.method === "HEAD") return { kind: "none" };
+  const type = request.headers.get("Content-Type") ?? "";
+  if (type.includes("multipart/form-data")) return { kind: "form", entries: [...(await request.formData()).entries()] };
+  if (type && !type.startsWith("text/") && !type.includes("json")) {
+    const blob = await request.blob();
+    return { kind: "file", type, size: blob.size };
+  }
+  const raw = await request.text();
+  if (!raw) return { kind: "none" };
+  if (type.includes("application/json")) return { kind: "json", value: JSON.parse(raw), raw };
+  return { kind: "text", raw };
+}
+
+type Answer = { status: number; statusText: string; type: string; text: string };
+
+function json(value: unknown, status = 200, statusText = "OK"): Answer {
+  return { status, statusText, type: "application/json", text: JSON.stringify(value) };
+}
+
+function plain(status: number, statusText: string): Answer {
+  return { status, statusText, type: "text/plain", text: status === 204 ? "" : statusText };
+}
+
+function answer(method: string, path: string, body: Body): Answer {
+  // An avatar: one file, sent as its own bytes.
+  if (path === "/learn-api/avatar") {
+    if (method !== "PUT") return plain(405, "Method Not Allowed");
+    if (body.kind !== "file") return plain(415, "Unsupported Media Type");
+    return json({ type: body.type, size: body.size });
+  }
+  // Photos: a form holding files, as a FastAPI or Flask route would read it.
+  if (path === "/learn-api/photos" || path === "/api/photos") {
+    if (method !== "POST") return plain(405, "Method Not Allowed");
+    if (body.kind !== "form") return plain(415, "Unsupported Media Type");
+    const files = body.entries.flatMap(([, value]) => (typeof value === "string" ? [] : [value]));
+    const album = body.entries.find(([key, value]) => key === "album" && typeof value === "string")?.[1] ?? "";
+    return json({ album, saved: files.map((f) => ({ name: f.name, type: f.type, size: f.size })) });
+  }
+
   const match = path.match(/^\/learn-api\/todos(?:\/(\d+))?$/);
-  if (!match) return new Response("Not Found", { status: 404, statusText: "Not Found" });
+  if (!match) return plain(404, "Not Found");
   const id = match[1] ? Number(match[1]) : null;
+  const value = body.kind === "json" && typeof body.value === "object" && body.value ? (body.value as Record<string, unknown>) : {};
 
   if (id === null && method === "GET") return json(store.todos);
   if (id === null && method === "POST") {
-    const text = typeof body === "object" && body && "text" in body ? String((body as { text: unknown }).text) : "";
-    const todo = { id: store.nextTodo++, text, done: false };
+    const todo = { id: store.nextTodo++, text: "text" in value ? String(value.text) : "", done: false };
     store.todos = [...store.todos, todo];
     return json(todo, 201, "Created");
   }
   const todo = store.todos.find((t) => t.id === id);
-  if (!todo) return new Response("Not Found", { status: 404, statusText: "Not Found" });
+  if (!todo) return plain(404, "Not Found");
   if (method === "PATCH") {
-    const changed = { ...todo, ...(typeof body === "object" && body ? body : {}) } as Todo;
+    const changed = { ...todo, ...value } as Todo;
     store.todos = store.todos.map((t) => (t.id === id ? changed : t));
     return json(changed);
   }
   if (method === "DELETE") {
     store.todos = store.todos.filter((t) => t.id !== id);
-    return new Response(null, { status: 204, statusText: "No Content" });
+    return plain(204, "No Content");
   }
-  return new Response("Method Not Allowed", { status: 405, statusText: "Method Not Allowed" });
+  return plain(405, "Method Not Allowed");
 }
 
-let installed = false;
+/** Log a request, and give the function that records how it ended. */
+function logRequest(method: string, path: string, body: Body) {
+  const entry: Entry = { id: store.nextEntry++, method, path, body: describe(body), status: "…", pending: true };
+  store.log = [...store.log.slice(-7), entry];
+  emit();
+  return (status: string) => {
+    store.log = store.log.map((e) => (e.id === entry.id ? { ...e, status, pending: false } : e));
+    emit();
+  };
+}
 
-/** Answer /learn-api/ in this page; pass everything else to the real fetch. Installed once, never removed. */
-function install() {
-  if (installed) return;
-  installed = true;
+/** The answer, unless "Fail the next change" is ticked and this is a change. */
+function answerOrFail(method: string, path: string, body: Body): Answer {
+  if (store.failNext && method !== "GET") {
+    store.failNext = false;
+    emit();
+    return plain(500, "Internal Server Error");
+  }
+  return answer(method, path, body);
+}
+
+function installFetch() {
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (!url.pathname.startsWith(PREFIX)) return realFetch(input, init);
+    if (!handled(url.pathname)) return realFetch(input, init);
 
-    const raw = request.method === "GET" || request.method === "HEAD" ? "" : await request.text();
-    let body: unknown = raw;
-    if (raw && request.headers.get("Content-Type")?.includes("application/json")) body = JSON.parse(raw);
-
-    const entry: Entry = { id: store.nextEntry++, method: request.method, path: url.pathname, body: raw, status: "…", pending: true };
-    store.log = [...store.log.slice(-7), entry];
-    emit();
-    const finish = (status: string) => {
-      store.log = store.log.map((e) => (e.id === entry.id ? { ...e, status, pending: false } : e));
-      emit();
-    };
+    const body = await readRequest(request);
+    const finish = logRequest(request.method, url.pathname, body);
 
     // Wait, as a network would. Aborting counts only while waiting: the runtime also aborts a request that has
     // already been answered when its component goes away, and that answer must stay logged as it was.
@@ -105,15 +215,123 @@ function install() {
       request.signal.addEventListener("abort", onAbort, { once: true });
     });
 
-    if (store.failNext && request.method !== "GET") {
-      store.failNext = false;
-      finish("500 Internal Server Error");
-      return new Response("Internal Server Error", { status: 500, statusText: "Internal Server Error" });
-    }
-    const response = answer(request.method, url.pathname, body);
-    finish(`${response.status} ${response.statusText}`);
-    return response;
+    const a = answerOrFail(request.method, url.pathname, body);
+    finish(`${a.status} ${a.statusText}`);
+    return new Response(a.status === 204 ? null : a.text, {
+      status: a.status,
+      statusText: a.statusText,
+      headers: { "Content-Type": a.type },
+    });
   };
+}
+
+/** What a stand-in XMLHttpRequest knows about its request. */
+type Fake = {
+  method: string;
+  path: string;
+  headers: Record<string, string>;
+  upload: { onprogress: ((event: ProgressEvent) => void) | null };
+  status: number;
+  statusText: string;
+  responseText: string;
+  type: string;
+  timer: ReturnType<typeof setTimeout> | null;
+  finish: ((status: string) => void) | null;
+  done: boolean;
+};
+
+function installXhr() {
+  const RealXhr = window.XMLHttpRequest;
+
+  /** An XMLHttpRequest that answers the stand-in's paths itself, reporting upload progress as it goes. */
+  class StandInXhr extends RealXhr {
+    fake: Fake | null = null;
+
+    override open(method: string, url: string | URL, async = true, username?: string | null, password?: string | null) {
+      const path = new URL(String(url), location.href).pathname;
+      if (!handled(path)) return super.open(method, url, async, username, password);
+      this.fake = {
+        method: method.toUpperCase(),
+        path,
+        headers: {},
+        upload: { onprogress: null },
+        status: 0,
+        statusText: "",
+        responseText: "",
+        type: "",
+        timer: null,
+        finish: null,
+        done: false,
+      };
+    }
+
+    override setRequestHeader(name: string, value: string) {
+      if (this.fake) this.fake.headers[name.toLowerCase()] = value;
+      else super.setRequestHeader(name, value);
+    }
+
+    override getResponseHeader(name: string) {
+      if (!this.fake) return super.getResponseHeader(name);
+      return name.toLowerCase() === "content-type" && this.fake.done ? this.fake.type : null;
+    }
+
+    override send(sent?: Document | XMLHttpRequestBodyInit | null) {
+      const fake = this.fake;
+      if (!fake) return super.send(sent);
+      const body = readSent(sent, fake.headers["content-type"] ?? "");
+      fake.finish = logRequest(fake.method, fake.path, body);
+      const total = Math.max(bytes(body), 1);
+      const duration = Math.min(Math.max((total / UPLOAD_BYTES_PER_SECOND) * 1000, UPLOAD_MIN_MS), UPLOAD_MAX_MS);
+      const started = performance.now();
+      const tick = () => {
+        const loaded = Math.min(total, Math.round((total * (performance.now() - started)) / duration));
+        fake.upload.onprogress?.(new ProgressEvent("progress", { lengthComputable: true, loaded, total }));
+        if (loaded < total) {
+          fake.timer = setTimeout(tick, 100);
+          return;
+        }
+        // All of it has gone; the server answers a moment later.
+        fake.timer = setTimeout(() => {
+          const a = answerOrFail(fake.method, fake.path, body);
+          Object.assign(fake, { status: a.status, statusText: a.statusText, responseText: a.text, type: a.type, done: true, timer: null });
+          fake.finish?.(`${a.status} ${a.statusText}`);
+          this.onload?.(new ProgressEvent("load"));
+        }, 300);
+      };
+      fake.timer = setTimeout(tick, 100);
+    }
+
+    override abort() {
+      const fake = this.fake;
+      if (!fake) return super.abort();
+      if (fake.done || fake.timer === null) return;
+      clearTimeout(fake.timer);
+      fake.timer = null;
+      fake.finish?.("cancelled");
+    }
+  }
+
+  // Read the stand-in's own values for its requests, and the real ones otherwise.
+  for (const name of ["status", "statusText", "responseText", "upload"] as const) {
+    const real = Object.getOwnPropertyDescriptor(RealXhr.prototype, name)!;
+    Object.defineProperty(StandInXhr.prototype, name, {
+      configurable: true,
+      get(this: StandInXhr) {
+        return this.fake ? this.fake[name] : real.get!.call(this);
+      },
+    });
+  }
+  window.XMLHttpRequest = StandInXhr;
+}
+
+let installed = false;
+
+/** Answer the stand-in's paths in this page; pass everything else on. Installed once, never removed. */
+function install() {
+  if (installed) return;
+  installed = true;
+  installFetch();
+  installXhr();
 }
 
 function subscribe(listener: () => void) {
@@ -127,16 +345,30 @@ if (typeof window !== "undefined") install();
 const serverSnapshot = { log: [] as Entry[], failNext: false };
 
 /** A live demo that talks to the stand-in server, with the server's request log below it. */
-export function StandInApi({ src, exportName, title }: { src: string; exportName: string; title: string }) {
+export function StandInApi({
+  src,
+  exportName,
+  title,
+  light = false,
+}: {
+  src: string;
+  exportName: string;
+  title: string;
+  /** Show the demo on a light page, for one built from spidder.ui. */
+  light?: boolean;
+}) {
   const { log, failNext } = useSyncExternalStore(subscribe, () => store.snapshot, () => serverSnapshot);
 
   return (
     <div>
-      <LiveExample src={src} exportName={exportName} title={title} />
+      <LiveExample src={src} exportName={exportName} title={title} light={light} />
       <div className="keep-dark -mt-3 mb-6 overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-2.5">
           <span className="text-[12.5px] text-silk-2">
-            Stand-in server <span className="text-silk-3">· runs in your browser, answers after {DELAY_MS} ms</span>
+            Stand-in server{" "}
+            <span className="text-silk-3">
+              · runs in your browser, answers after {DELAY_MS} ms, and takes uploads at about {UPLOAD_BYTES_PER_SECOND / 1000} KB a second
+            </span>
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-silk-2">
             <input
@@ -157,7 +389,7 @@ export function StandInApi({ src, exportName, title }: { src: string; exportName
             <li key={e.id} className="flex flex-wrap items-baseline gap-x-2 py-1">
               <span className="w-14 shrink-0 text-venom-bright">{e.method}</span>
               <span className="text-silk">{e.path}</span>
-              {e.body && <span className="truncate text-silk-3">{e.body}</span>}
+              {e.body && <span className="min-w-0 truncate text-silk-3">{e.body}</span>}
               <span
                 className={clsx(
                   "ml-auto shrink-0",
