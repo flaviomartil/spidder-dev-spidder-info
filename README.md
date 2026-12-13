@@ -194,6 +194,7 @@ Components are developed in [spidder-dev/components](https://github.com/spidder-
 
 ## Community
 
+- **Chat with us:** [Discord](https://discord.gg/Gth6aVUfzR), for questions, help and what you're building.
 - **Bugs and ideas for the site:** [issues](https://github.com/spidder-dev/spidder-info/issues/new/choose), through the forms there.
 - **Questions about spidder:** [Discussions](https://github.com/spidder-dev/components/discussions), in the components' repository.
 - **Security problems:** report them privately, as [SECURITY.md](SECURITY.md) explains.
