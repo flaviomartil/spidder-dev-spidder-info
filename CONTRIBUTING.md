@@ -78,6 +78,10 @@ DATABASE_URL=postgresql://spidder:spidder@localhost:5435/spidder_ui pnpm --filte
 
 The server build only generates the database client and type-checks; it doesn't need the database running.
 
+The lint fails on any warning. The compiled demos in `apps/web/public/live/` are left out of it, since they're the compiler's output.
+
+CI also checks that the migrations in `apps/server/prisma/migrations/` build exactly the database `schema.prisma` describes. If you change the schema, run `pnpm db:migrate` and commit the migration it writes.
+
 ## Pull requests
 
 Once the issue is assigned to you:

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The live demos: the spidder compiler's output, regenerated with
+    // `pnpm demos` and never edited by hand.
+    "public/live/**",
   ]),
 ]);
 
