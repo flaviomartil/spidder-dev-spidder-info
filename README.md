@@ -186,6 +186,22 @@ Bundle sizes are measured by `pnpm demos` into `apps/web/public/live/learn/relea
 
 </details>
 
+## Waitlist emails
+
+The form on the home page adds an address to the `waitlist_entries` table. With `RESEND_API_KEY` set (see `.env.prod.example`), the API also:
+
+- adds the address to [Resend](https://resend.com) as a contact, in the segment `RESEND_SEGMENT_ID`;
+- sends one welcome email, whose unsubscribe link (`/api/waitlist/unsubscribe`) removes the address from the table and marks the contact unsubscribed. The link opens a page that asks first, because mail scanners open links by themselves. Mail apps' own one-click unsubscribe works too.
+
+Without the key, joining still works and nothing is sent. The code is in `apps/server/src/email.ts`.
+
+**A release email** goes out as a Broadcast in Resend's dashboard, to that segment:
+
+- write it from the release's CHANGELOG section: what changed, and `pip install -U spidder`;
+- put `{{{RESEND_UNSUBSCRIBE_URL}}}` in it, so Resend adds an unsubscribe link and honours it.
+
+Contacts who unsubscribe from a Broadcast stay in the table but get no more Broadcasts. Resend's free plan sends 100 single emails a day, so on a day with more sign-ups than that, the later welcome emails fail and are logged. Broadcasts are free up to 1,000 contacts.
+
 ## Contributing
 
 Fixes and improvements are welcome. **Start from an issue, and start work once a maintainer has assigned it to you:** a pull request without an assigned issue is closed without review. The [contributing guide](CONTRIBUTING.md) has the rules, then how the site is put together.

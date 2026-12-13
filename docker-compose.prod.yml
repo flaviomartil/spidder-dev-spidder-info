@@ -37,6 +37,13 @@ services:
       DATABASE_URL: postgresql://spidder:${POSTGRES_PASSWORD}@db:5432/spidder_ui
       PORT: "4000"
       CORS_ORIGINS: ${SITE_ORIGIN:-https://spidder.in}
+      SITE_ORIGIN: ${SITE_ORIGIN:-https://spidder.in}
+      # Email through Resend; without RESEND_API_KEY, joining works and nothing is sent.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_SEGMENT_ID: ${RESEND_SEGMENT_ID:-}
+      EMAIL_FROM: ${EMAIL_FROM:-spidder <updates@spidder.in>}
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
       # Requests reach the API through the proxy and the site, both on private
       # addresses: trust those, so each visitor keeps their own rate limit.
       TRUST_PROXY: uniquelocal
