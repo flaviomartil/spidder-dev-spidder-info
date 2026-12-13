@@ -19,13 +19,11 @@ waitlistRouter.post("/", async (req, res) => {
   }
 
   const { email, role } = parsed.data;
-  const existing = await prisma.waitlistEntry.findUnique({ where: { email } });
-  if (existing) {
-    // Same answer either way, so the endpoint can't be used to check who signed up.
-    res.status(200).json({ ok: true });
-    return;
-  }
-
-  await prisma.waitlistEntry.create({ data: { email, role } });
-  res.status(201).json({ ok: true });
+  // One INSERT ... ON CONFLICT DO NOTHING, so two requests for the same new
+  // email at once (a double click, a retry) can't both try to insert it: one
+  // adds it, the other adds nothing. Looking it up first and then inserting
+  // left a gap between the two, and the loser of the race got a 500.
+  const { count } = await prisma.waitlistEntry.createMany({ data: [{ email, role }], skipDuplicates: true });
+  // ok either way, so the endpoint can't be used to check who signed up.
+  res.status(count === 1 ? 201 : 200).json({ ok: true });
 });
