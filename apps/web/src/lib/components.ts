@@ -2,7 +2,7 @@
  * The spidder.ui components, as the components page shows them.
  *
  * Props, types and defaults are copied from the components in github.com/spidder-dev/components (as released in
- * spidder-ui 0.2.0, with spidder 0.7.0). Keep them in step with it: the page states them as fact. `since` is the
+ * spidder-ui 0.3.1, with spidder 0.8.1). Keep them in step with it: the page states them as fact. `since` is the
  * spidder version that added a component or prop; one equal to `site.nextVersion` is not on PyPI yet.
  */
 
@@ -249,18 +249,19 @@ export const componentDocs: Record<string, ComponentDoc> = {
   icon: {
     id: "icon",
     name: "Icon",
-    summary: "One of 24 icons, drawn in the current text colour. Button, TextField and Menu take icon names too.",
+    summary: "One of 27 icons, drawn in the current text colour. Button, TextField and Menu take icon names too.",
     file: "icon",
     exportName: "IconDemo",
     since: "0.4.0",
     props: [
-      { name: "name", type: "str", description: "One of the 24 names shown above." },
+      { name: "name", type: "str", description: "One of the 27 names shown above." },
       { name: "size", type: "str", default: '"md"', description: '`"sm"`, `"md"` or `"lg"`.' },
       className("the `svg`"),
     ],
     notes: [
       "It is an inline `svg` with `aria-hidden`: put the meaning in text beside it, or in a label.",
-      "The set is one dict, so an app that uses any icon ships all 24 (about 600 B gzipped).",
+      "The set is one dict, so an app that uses any icon ships all 27 (about 740 B gzipped).",
+      "`upload`, `file` and `image` are new in 0.8.1, for the file pickers.",
     ],
   },
   table: {
@@ -302,6 +303,84 @@ export const componentDocs: Record<string, ComponentDoc> = {
       className(),
     ],
     notes: ["It has `role=\"img\"` with the full name as its label, and shows the name on hover.", "A `Table` column with `\"avatar\": True` puts one beside each name."],
+  },
+  "file-picker": {
+    id: "file-picker",
+    name: "FilePicker",
+    alias: "file upload, dropzone",
+    summary: "Pick one file, by clicking or by dropping it on the picker. Once picked, it shows as a card with its picture, name and size, and buttons to replace or remove it. The preview below has both pickers and `FileThumbnail`; Upload pretends to send.",
+    file: "file_picker",
+    exportName: "FilePickerDemo",
+    since: "0.8.1",
+    props: [
+      { name: "file", type: "Optional[dict]", description: "The picked file, or `None`: a dict of `\"name\"`, `\"size\"` and `\"type\"`, as a file input or `on_drop` gives it." },
+      { name: "on_change", type: "Callable[[Optional[dict]], None]", description: "Receives the new file, or `None` when it is removed. A setter works: `set_photo`." },
+      { name: "label", type: "str", default: '""', description: "The label above the picker." },
+      { name: "accept", type: "str", default: '""', description: 'The types it takes, as for an input: `".pdf"`, `"image/*"`, `".png,.jpg"`. Checked for dropped files too.' },
+      { name: "hint", type: "str", default: '""', description: 'The line under the prompt, such as `"PNG or JPG, up to 5 MB"`.' },
+      { name: "max_size", type: "int", default: "0", description: "The largest file in bytes: `5_000_000` is 5 MB. `0` means no limit." },
+      { name: "uploading", type: "bool", default: "False", description: "Shows the upload bar and locks the picker: pass `post`'s second name." },
+      { name: "progress", type: "float", default: "0", description: "From 0 to 100, for the bar: `post`'s fifth name." },
+      { name: "error", type: "str", default: '""', description: "Shows the picker in red, with the message under it: `error or \"\"` from `post`." },
+      { name: "disabled", type: "bool", default: "False", description: "Locks it." },
+      className(),
+    ],
+    notes: [
+      "A file of the wrong type or size is turned away with a message that names it, such as \"report.docx can't be used: it isn't an accepted type.\" The file already picked stays.",
+      "An image shows itself, through `preview()`. Any other file shows a page with its extension on it, such as PDF.",
+      "Send the file with `post`: `upload({\"photo\": file})` sends a form, or `upload(file)` the file on its own. See [Files and uploads](/docs/uploads).",
+      "The drop area lights up while a file is held over it, without flickering as the drag crosses the text inside, and a file dropped beside it doesn't replace the page.",
+      "It is a real file input underneath, so it works from the keyboard, with a focus ring, and screen readers announce it by its label. Picking the file just removed picks it again.",
+    ],
+  },
+  "multi-file-picker": {
+    id: "multi-file-picker",
+    name: "MultiFilePicker",
+    alias: "multiple file upload",
+    summary: "Pick several files, by clicking or by dropping them, a few at a time. Each shows with its picture, name and size and a button to remove it, as rows or as a grid of tiles; a header counts them and clears them all.",
+    file: "file_picker",
+    exportName: "FilePickerDemo",
+    since: "0.8.1",
+    props: [
+      { name: "files", type: "list", description: "The files picked so far, each a dict of `\"name\"`, `\"size\"` and `\"type\"`. Start with `state([])`." },
+      { name: "on_change", type: "Callable[[list], None]", description: "Receives the new list: with files added, one removed, or none after Clear." },
+      { name: "label", type: "str", default: '""', description: "The label above the picker." },
+      { name: "accept", type: "str", default: '""', description: 'The types it takes, as for an input: `".pdf"`, `"image/*"`. Checked for dropped files too.' },
+      { name: "hint", type: "str", default: '""', description: "The line under the prompt." },
+      { name: "max_size", type: "int", default: "0", description: "The largest each file can be, in bytes. `0` means no limit." },
+      { name: "max_files", type: "int", default: "0", description: "How many files there can be. `0` means no limit. When it is full, the drop area says so." },
+      { name: "view", type: "str", default: '"list"', description: '`"list"`, rows with a thumbnail, or `"grid"`, square tiles: for photos.' },
+      { name: "uploading", type: "bool", default: "False", description: "Shows the upload bar under the files and locks them: `post`'s second name." },
+      { name: "progress", type: "float", default: "0", description: "From 0 to 100: `post`'s fifth name." },
+      { name: "error", type: "str", default: '""', description: "Shows the picker in red, with the message under it." },
+      { name: "disabled", type: "bool", default: "False", description: "Locks it." },
+      className(),
+    ],
+    notes: [
+      "New files are added to the list, not put in its place. A file already in it, with the same name and size, isn't added twice.",
+      "Files that break `accept` or `max_size` are left out, and the rest are added. A message says which and why: \"notes.txt wasn't added: it isn't an accepted type.\", or for several, how many. Past `max_files` it says \"You can add up to 5 files.\"",
+      "The header shows how many files there are and their total size, such as \"3 files · 4.2 MB\". Sizes count in thousands, as `max_size` is written.",
+      "Send them with `post`: `upload({\"photos\": files})` sends a form with a `photos` field per file. See [Files and uploads](/docs/uploads).",
+      "While uploading, the remove buttons and Clear are hidden or disabled, so the list can't change under an upload.",
+    ],
+  },
+  "file-thumbnail": {
+    id: "file-thumbnail",
+    name: "FileThumbnail",
+    summary: "A picked file's picture: the image itself, or a page with the file's extension on it. The pickers use it; use it to show picked files anywhere else, such as beside a message being written.",
+    file: "file_picker",
+    exportName: "FilePickerDemo",
+    since: "0.8.1",
+    props: [
+      { name: "file", type: "dict", description: "A picked file, from a file input, `on_drop` or a picker." },
+      { name: "size", type: "str", default: '"md"', description: '`"md"`, a 44px square for a row, or `"fill"`, the whole of its box, for a tile.' },
+      className("the box"),
+    ],
+    notes: [
+      "It is always one element, so it can be a list row of its own: `[FileThumbnail(f, key=f[\"name\"]) for f in files]`. Give each a `key`.",
+      "Images are shown with `preview()`, which frees the picture's memory when the file changes or the thumbnail leaves the page.",
+      "A hairline edge is drawn over the picture, so a white image keeps its shape on a white page.",
+    ],
   },
   progress: {
     id: "progress",
@@ -432,6 +511,14 @@ export const componentsToc = [
       { id: "checkbox", label: "Checkbox" },
       { id: "switch", label: "Switch" },
       { id: "select", label: "Select" },
+    ],
+  },
+  {
+    group: "Files",
+    items: [
+      { id: "file-picker", label: "FilePicker" },
+      { id: "multi-file-picker", label: "MultiFilePicker" },
+      { id: "file-thumbnail", label: "FileThumbnail" },
     ],
   },
   {

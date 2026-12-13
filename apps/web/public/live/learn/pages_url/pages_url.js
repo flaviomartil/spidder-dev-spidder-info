@@ -444,6 +444,7 @@ if(el.type==="checkbox"||el.type==="radio")return el.checked;
 if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.value);
 return el.value;
 }
+const FILE=Symbol("file");
 function longestIncreasing(values){
 const tails=[];
 const previous=new Int32Array(values.length).fill(-1);
@@ -487,7 +488,7 @@ if(Array.isArray(a)){
 return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
 }
 if(isDict(a)){
-if(!isDict(b))return false;
+if(!isDict(b)||a[FILE]!==b[FILE])return false;
 const keys=Object.keys(a);
 return keys.length===Object.keys(b).length&&
 keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));

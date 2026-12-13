@@ -112,10 +112,10 @@ export default async function Page() {
             [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
             [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
-            ["Tooltips, pagination", <>The <C key="a">spidder.ui</C> library has twenty components. A <C key="b">Table</C> shows every row at once, though its cells can hold your own elements (<Ch key="c" slug="builders">Props that build elements</Ch>).</>],
+            ["Tooltips, pagination", <>The <C key="a">spidder.ui</C> library has twenty-three components. A <C key="b">Table</C> shows every row at once, though its cells can hold your own elements (<Ch key="c" slug="builders">Props that build elements</Ch>).</>],
             [<>Most of the standard library, such as <C key="a">import math</C></>, <>Only <C key="b">quote</C>, <C key="c">quote_plus</C> and <C key="d">urlencode</C> from <C key="e">urllib.parse</C> are compiled (<Ch key="f" slug="pages">Pages</Ch>).</>],
-            ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
-            ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
+            ["Retries, caching, resumable uploads", "A failed request stays failed, two components fetching one URL make two requests, and an upload goes in one request that starts again from the beginning."],
+            ["Mouse position, dragging elements to reorder them", <>Event values cover forms and files: text, ticks, picks, numbers, keys, and files picked or dropped (<Ch key="a" slug="uploads">Files and uploads</Ch>).</>],
             ["WebAssembly output", "spidder compiles to JavaScript only."],
           ]}
         />

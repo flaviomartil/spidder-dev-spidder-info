@@ -1,6 +1,7 @@
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, List, P } from "@/components/docs/prose";
+import { StandInApi } from "@/components/learn/StandInApi";
 import { readDemo } from "@/lib/demos";
 import type { Example } from "@/lib/examples";
 import { chapterHref, chapterIndex, chapters } from "@/lib/learn";
@@ -26,6 +27,7 @@ export async function ExampleBody({ example, size }: { example: Example; size: n
   ]);
   // The first data file is the list; show it, and say where the rest go.
   const data = example.data ? await readDemo(`public/${example.data[0]}`) : null;
+  const server = example.server ? await readDemo(`${dir}/${example.server}`) : null;
 
   return (
     <>
@@ -39,7 +41,11 @@ export async function ExampleBody({ example, size }: { example: Example; size: n
         ))}
       </div>
 
-      <LiveExample src={`/live/${example.folder}/${example.id}.js`} exportName={example.exportName} light title={`${file}, live`} />
+      {example.server ? (
+        <StandInApi src={`/live/${example.folder}/${example.id}.js`} exportName={example.exportName} light title={`${file}, live`} />
+      ) : (
+        <LiveExample src={`/live/${example.folder}/${example.id}.js`} exportName={example.exportName} light title={`${file}, live`} />
+      )}
       <CodeBlock code={python.trimEnd()} lang="python" title={file} />
       {others.map((other, i) => (
         <CodeBlock key={other} code={otherSources[i].trimEnd()} lang="python" title={other} />
@@ -52,6 +58,17 @@ export async function ExampleBody({ example, size }: { example: Example; size: n
             <C>public/{example.data[1]}</C>.
           </P>
           <CodeBlock code={data.trimEnd()} lang="javascript" title={`public/${example.data[0]}`} numbers={false} />
+        </>
+      )}
+
+      {server && example.server && (
+        <>
+          <P>
+            It sends to a small server, <C>{example.server}</C>, written with Python&apos;s standard library. It reads the
+            form and answers with what it received, and writes nothing to disk. A real app would read the form with its
+            framework, such as Flask&apos;s <C>request.files</C> or FastAPI&apos;s <C>UploadFile</C>.
+          </P>
+          <CodeBlock code={server.trimEnd()} lang="python" title={example.server} />
         </>
       )}
 
@@ -95,7 +112,15 @@ export async function ExampleBody({ example, size }: { example: Example; size: n
       <div className="mt-8 grid gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-5 py-4 text-[14px] text-silk-2 sm:grid-cols-[auto_1fr] sm:gap-x-6">
         <span className="text-silk-3">Run it</span>
         <span>
-          <C>spidder dev {file}</C>
+          {server && example.server && (
+            <>
+              <C>python3 {example.server}</C>, then in another terminal{" "}
+            </>
+          )}
+          <C>
+            spidder dev {file}
+            {server ? " --api http://127.0.0.1:5000" : ""}
+          </C>
           {others.length > 0 && (
             <>
               {" "}

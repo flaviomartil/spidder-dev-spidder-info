@@ -237,7 +237,7 @@ fi
 # The examples page's full apps: the compiler repo's examples/, copied in as they are, so the site
 # shows exactly what the repo has. Edit them there, not here. Each one is compiled with the files it
 # imports, and its release bundle is measured.
-examples=(dashboard team gallery projects)
+examples=(dashboard team gallery projects uploads)
 src="$repo/examples"
 dest="$here/spidder/examples"
 rm -rf "$dest" "$out/examples"
@@ -245,6 +245,8 @@ mkdir -p "$dest/widgets" "$out/examples"
 for name in "${examples[@]}"; do cp "$src/$name.py" "$dest/"; done
 cp "$src/parts.py" "$dest/"                    # dashboard.py imports it
 cp "$src/widgets/stat.py" "$dest/widgets/"     # and this
+mkdir -p "$dest/api"
+cp "$src/api/photo_server.py" "$dest/api/"     # uploads.py sends to it; the site's stand-in server plays it
 # team.py fetches /team.json and /team/<id>.json, which spidder dev serves from examples/public/.
 # The site serves them from its own public/ at the same paths.
 rm -rf "$here/public/team"

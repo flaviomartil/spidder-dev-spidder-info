@@ -24,11 +24,14 @@ const components: [string, string, ReactNode][] = [
   ["Avatar", "name, size", "A person's initials in a circle, always the same colour for the same name."],
   ["Card", "title, children, description, icon, highlight", "A panel, with an optional title, description and icon."],
   ["Stack", "children, gap, horizontal, justify", <>Spaces its children in a column, or a row with <C key="a">horizontal=True</C>.</>],
-  ["Icon", "name, size", <>One of 24 icons, such as <C key="a">&quot;check&quot;</C> or <C key="b">&quot;trash&quot;</C>.</>],
+  ["Icon", "name, size", <>One of 27 icons, such as <C key="a">&quot;check&quot;</C> or <C key="b">&quot;trash&quot;</C>.</>],
   ["TextField", "value, on_input, label, placeholder, type, hint, error, icon", <>A text box. <C key="a">on_input</C> receives the text; <C key="b">error</C> turns it red.</>],
   ["Checkbox", "checked, on_change, label, description, disabled", <>Yes or no. Clicking the label toggles it too. <C key="a">on_change</C> receives a bool; <C key="b">disabled</C> locks it.</>],
   ["Switch", "checked, on_change, label, description", "On or off, announced to screen readers as a switch."],
   ["Select", "value, options, on_change, label", <>One of a list of strings. <C key="a">on_change</C> receives the one picked.</>],
+  ["FilePicker", "file, on_change, label, accept, hint, max_size, uploading, progress, error, disabled", <>One file, picked or dropped, checked against <C key="a">accept</C> and <C key="b">max_size</C>, with a preview and an upload bar. New in 0.8.1: <Ch key="c" slug="uploads" />.</>],
+  ["MultiFilePicker", "files, on_change, label, accept, hint, max_size, max_files, view, uploading, progress, error, disabled", <>Several files, as a list or a grid of tiles, with the same checks, no repeats, and <C key="a">max_files</C>. New in 0.8.1.</>],
+  ["FileThumbnail", "file, size", "A picked file's picture: the image itself, or a page with its extension. New in 0.8.1."],
   ["Tabs", "tabs, selected, on_select, variant", "A row of tabs. You show the matching content yourself."],
   ["Dialog", "title, on_close, children, description, size, icon, tone", "A window over the page. Focus stays inside until it closes."],
   ["Menu", "label, items, on_select, align, variant, icon", "A button that opens a list of actions, driven by mouse or keyboard."],
@@ -58,7 +61,7 @@ export default async function Page() {
       slug="library"
       learn={[
         "import ready-made components from spidder.ui instead of styling your own",
-        "know the twenty components and the props each one takes",
+        "know the twenty-three components and the props each one takes",
         "build a settings page with tabs, fields, a switch and an alert, without a single class of your own",
         "see that a release build ships only the library components you use",
       ]}
@@ -98,7 +101,7 @@ export default async function Page() {
         </List>
       </Part>
 
-      <Part id="components" kind="concept" title="The twenty components">
+      <Part id="components" kind="concept" title="The twenty-three components">
         <Table
           head={["Component", "Props", "For"]}
           rows={components.map(([name, props, body]) => [<C key="n">{name}</C>, <span key="p" className="font-mono text-[12.5px]">{props}</span>, body])}
@@ -189,7 +192,10 @@ export default async function Page() {
         />
         <P>
           Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
-          classes, the <C>Spinner</C> and <C>Icon</C> it draws with, and none of the other seventeen components.
+          classes, the <C>Spinner</C> and <C>Icon</C> it draws with, and none of the other twenty components. It also
+          carries the plain helper functions the library keeps beside its components, such as the file pickers&apos;
+          type and size checks, and the parts of the runtime they call. A release build leaves out the components you
+          don&apos;t use, but in 0.8.1 not yet the helpers, which is about half of that figure.
           Restyling one with <C>className=</C> adds about 2 KB more, for merging your classes with the
           component&apos;s; an app that restyles nothing leaves that out.
         </P>
@@ -311,7 +317,7 @@ accent = "blue-600"`}
         <Recap
           points={[
             <>
-              <C>from spidder.ui import Button, Card, TextField</C> gives you twenty styled, accessible components.
+              <C>from spidder.ui import Button, Card, TextField</C> gives you twenty-three styled, accessible components.
             </>,
             <>They are ordinary spidder components: calls are checked, props carry wires, callbacks work as in your own.</>,
             <>A release build ships only the library components your app reaches.</>,

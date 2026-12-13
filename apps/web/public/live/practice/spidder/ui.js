@@ -5,9 +5,63 @@ export const ACCENT_RING = "focus-visible:outline-3 focus-visible:outline-offset
 
 export const SURFACE = "bg-white ring-1 ring-zinc-950/[0.07] shadow-[0_1px_2px_rgb(24_24_27/0.04),0_8px_24px_-8px_rgb(24_24_27/0.08)]";
 
-export const ICONS = ({"check": "M5 12.5l4.5 4.5L19 7.5", "x": "M6 6l12 12M18 6L6 18", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "chevron-down": "M6 9l6 6 6-6", "chevron-up": "M6 15l6-6 6 6", "chevron-right": "M9 6l6 6-6 6", "chevron-left": "M15 6l-6 6 6 6", "chevrons-up-down": "M8 9l4-4 4 4M8 15l4 4 4-4", "arrow-right": "M5 12h14M13 6l6 6-6 6", "info": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01", "success": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5", "warning": "M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01", "error": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5", "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", "mail": "M4 6h16v12H4zM4 7l8 6 8-6", "user": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0", "settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8", "edit": "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4", "copy": "M9 9h11v11H9zM5 15H4V4h11v1", "trash": "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", "download": "M12 4v11M7 10l5 5 5-5M5 20h14", "more": "M5 12h.01M12 12h.01M19 12h.01", "calendar": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
+export const ICONS = ({"check": "M5 12.5l4.5 4.5L19 7.5", "x": "M6 6l12 12M18 6L6 18", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "chevron-down": "M6 9l6 6 6-6", "chevron-up": "M6 15l6-6 6 6", "chevron-right": "M9 6l6 6-6 6", "chevron-left": "M15 6l-6 6 6 6", "chevrons-up-down": "M8 9l4-4 4 4M8 15l4 4 4-4", "arrow-right": "M5 12h14M13 6l6 6-6 6", "info": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01", "success": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5", "warning": "M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01", "error": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5", "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", "mail": "M4 6h16v12H4zM4 7l8 6 8-6", "user": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0", "settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8", "edit": "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4", "copy": "M9 9h11v11H9zM5 15H4V4h11v1", "trash": "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", "download": "M12 4v11M7 10l5 5 5-5M5 20h14", "upload": "M7 17.5A4.5 4.5 0 0 1 6.3 8.55 6 6 0 0 1 17.75 9.1 4 4 0 0 1 17 17.5M12 12v8M9 15l3-3 3 3", "file": "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5", "image": "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 18M15.5 8.5v.01", "more": "M5 12h.01M12 12h.01M19 12h.01", "calendar": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
 
 export const AVATAR_TONES = ["bg-linear-to-br from-zinc-600 to-zinc-900", "bg-linear-to-br from-emerald-400 to-teal-500", "bg-linear-to-br from-amber-400 to-orange-500", "bg-linear-to-br from-sky-400 to-blue-500", "bg-linear-to-br from-rose-400 to-pink-500", "bg-linear-to-br from-lime-500 to-green-600"];
+
+export function file_size_label(size) {
+  let kb = __rt.pyDiv(size, 1000);
+  let mb = __rt.pyDiv(kb, 1000);
+  return ((size < 1000) ? (__rt.str(size) + " B") : ((kb < 999.5) ? (__rt.pyFormat(kb, ".0f", false) + " KB") : ((mb < 999.5) ? (((mb >= 10) || __rt.eq(mb, __rt.pyInt(mb))) ? (__rt.pyFormat(mb, ".0f", false) + " MB") : (__rt.pyFormat(mb, ".1f", false) + " MB")) : (__rt.pyFormat(__rt.pyDiv(mb, 1000), ".1f", false) + " GB"))));
+}
+
+export function file_extension(file) {
+  let parts = __rt.pySplit(file["name"], ".");
+  return (__rt.truthy(__rt.and((__rt.len(parts) > 1), () => parts.at(-1))) ? __rt.pySlice(__rt.pyUpper(parts.at(-1)), null, 4, null) : "FILE");
+}
+
+export function file_is_image(file) {
+  return __rt.pyStartswith(file["type"], "image/");
+}
+
+export function file_problem(file, accept, max_size) {
+  let name = __rt.pyLower(file["name"]);
+  let kind = __rt.pyLower(file["type"]);
+  let wanted = __rt.pySplit(accept, ",").filter((entry) => __rt.pyStrip(entry)).map((entry) => __rt.pyLower(__rt.pyStrip(entry)));
+  let matches = __rt.list(wanted).filter((entry) => (__rt.pyStartswith(entry, ".") ? __rt.pyEndswith(name, entry) : (__rt.pyEndswith(entry, "/*") ? __rt.pyStartswith(kind, __rt.pySlice(entry, null, -1, null)) : __rt.eq(kind, entry))));
+  return (__rt.truthy(__rt.and(wanted, () => (!__rt.truthy(matches)))) ? "it isn't an accepted type" : (__rt.truthy(__rt.and(max_size, () => (file["size"] > max_size))) ? ("it's larger than " + __rt.str(file_size_label(max_size))) : ""));
+}
+
+export function file_turned_away(chosen, accept, max_size) {
+  let problem = (__rt.truthy(chosen) ? file_problem(chosen.at(0), accept, max_size) : "");
+  return (__rt.truthy(problem) ? (__rt.str(chosen.at(0)["name"]) + " can't be used: " + __rt.str(problem) + ".") : "");
+}
+
+export function files_fresh(files, chosen, accept, max_size) {
+  return __rt.list(chosen).filter((f) => ((!__rt.truthy(file_problem(f, accept, max_size))) && (!__rt.truthy(__rt.list(files).filter((g) => (__rt.eq(g["name"], f["name"]) && __rt.eq(g["size"], f["size"])))))));
+}
+
+export function files_added(files, chosen, accept, max_size, max_files) {
+  let fresh = files_fresh(files, chosen, accept, max_size);
+  let room = (__rt.truthy(max_files) ? __rt.pyMax(__rt.pySub(max_files, __rt.len(files)), 0) : __rt.len(fresh));
+  return [...__rt.list(files), ...__rt.list(__rt.pySlice(fresh, null, room, null))];
+}
+
+export function files_skipped(files, chosen, accept, max_size, max_files) {
+  let wrong = __rt.list(chosen).filter((f) => __rt.truthy(file_problem(f, accept, max_size)));
+  let taken = __rt.pySub(__rt.len(files_added(files, chosen, accept, max_size, max_files)), __rt.len(files));
+  let fresh = files_fresh(files, chosen, accept, max_size);
+  let first = (__rt.truthy(wrong) ? (__rt.str(wrong.at(0)["name"]) + " wasn't added: " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
+  let many = (__rt.truthy(wrong) ? (__rt.str(__rt.len(wrong)) + " files weren't added. " + __rt.str(wrong.at(0)["name"]) + ": " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
+  let full = ((taken < __rt.len(fresh)) ? ("You can add up to " + __rt.str(max_files) + " files.") : "");
+  return (((__rt.len(wrong) > 1) ? many : first) + (__rt.truthy(__rt.and(wrong, () => full)) ? " " : "") + full);
+}
+
+export function files_total_label(files) {
+  let count = __rt.len(files);
+  let total = __rt.pySum(__rt.list(files).map((f) => f["size"]));
+  return (__rt.str(count) + " file" + __rt.str(((count === 1) ? "" : "s")) + " · " + __rt.str(file_size_label(total)));
+}
 
 export function Icon(__props = {}) {
   const name = __props.name;
@@ -941,4 +995,420 @@ export function TableCell(__props = {}) {
     return __show6;
   });
   return __show1;
+}
+
+export function FileThumbnail(__props = {}) {
+  const file = __props.file;
+  const size = __props.size ?? (() => "md");
+  const className = __props.className ?? (() => "");
+
+  const __el1 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses((__rt.str(((size() === "fill") ? "size-full" : "size-11 rounded-lg")) + " relative flex shrink-0 items-center justify-center overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-inset " + __rt.str((__rt.truthy(file_is_image(file())) ? "bg-zinc-100 after:ring-zinc-950/5" : "bg-accent-soft text-accent-ink after:ring-accent/10"))), className())));
+  const __show2 = __rt.when(() => __rt.truthy(file_is_image(file())), () => {
+    const __el3 = document.createElement("img");
+    __el3.className = "size-full object-cover";
+    __rt.effect(() => __rt.attr(__el3, "src", __rt.appUrl(__rt.preview(file()))));
+    __el3.setAttribute("alt", "");
+    return __el3;
+  }, () => {
+    const __c4 = Icon({ name: () => "file", size: () => "lg", className: () => ((size() === "fill") ? "size-7 stroke-[1.5]" : "stroke-[1.5]") });
+    return __c4;
+  });
+  __el1.appendChild(__show2);
+  const __show5 = __rt.when(() => __rt.truthy(file_is_image(file())), null, () => {
+    const __el6 = document.createElement("span");
+    __rt.effect(() => __rt.attr(__el6, "class", ("absolute rounded-[4px] bg-accent px-1 font-semibold tracking-wide text-accent-contrast shadow-sm shadow-accent/30 " + __rt.str(((size() === "fill") ? "bottom-[calc(50%-1.6rem)] text-[10px] leading-4" : "bottom-1 text-[8px] leading-3")))));
+    const __txt7 = document.createTextNode("");
+    __rt.effect(() => { __txt7.data = __rt.str(file_extension(file())); });
+    __el6.appendChild(__txt7);
+    return __el6;
+  });
+  __el1.appendChild(__show5);
+  return __el1;
+}
+
+export function _FileDropArea(__props = {}) {
+  const action = __props.action;
+  const rest = __props.rest;
+  const hint = __props.hint;
+  const over = __props.over;
+  const compact = __props.compact;
+  const invalid = __props.invalid;
+  const disabled = __props.disabled;
+  const children = __props.children ?? null;
+  const className = __props.className ?? (() => "");
+
+  const __el1 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses(("relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed text-center transition duration-200 ease-out motion-reduce:transition-none " + __rt.str((compact() ? "px-5 py-5 sm:flex-row sm:gap-4 sm:text-left " : "px-6 py-9 ")) + __rt.str((disabled() ? "cursor-not-allowed border-zinc-950/10 bg-zinc-50 opacity-60" : (over() ? "border-accent bg-accent-soft shadow-[0_0_0_4px] shadow-accent/10" : (invalid() ? "border-red-300 bg-red-50/40 hover:border-red-400" : "border-zinc-950/15 bg-zinc-50/60 hover:border-accent/50 hover:bg-accent-soft/60"))))), className())));
+  const __el2 = document.createElement("span");
+  __rt.effect(() => __rt.attr(__el2, "class", ("pointer-events-none relative flex shrink-0 items-center justify-center rounded-full transition duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] motion-reduce:transition-none " + __rt.str((compact() ? "size-10 " : "size-12 ")) + __rt.str((over() ? "-translate-y-1 scale-110 bg-accent text-accent-contrast shadow-lg shadow-accent/30" : ("bg-white text-accent-ink shadow-[0_1px_2px_rgb(24_24_27/0.06)] ring-1 ring-zinc-950/[0.07] " + __rt.str((disabled() ? "" : "group-hover/drop:-translate-y-0.5"))))))));
+  const __c3 = Icon({ name: () => "upload", size: () => "lg" });
+  __el2.appendChild(__c3);
+  __el1.appendChild(__el2);
+  const __el4 = document.createElement("span");
+  __el4.className = "pointer-events-none flex flex-col gap-1";
+  const __el5 = document.createElement("span");
+  __el5.className = "text-sm text-zinc-600";
+  const __show6 = __rt.when(() => over(), () => {
+    const __el7 = document.createElement("span");
+    __el7.className = "font-semibold text-accent-ink";
+    const __txt8 = document.createTextNode("Drop to add");
+    __el7.appendChild(__txt8);
+    return __el7;
+  }, () => {
+    const __el9 = document.createElement("span");
+    const __show10 = __rt.when(() => action(), () => {
+      const __el11 = document.createElement("span");
+      __el11.className = "font-semibold text-accent-ink";
+      const __txt12 = document.createTextNode("");
+      __rt.effect(() => { __txt12.data = __rt.str(action()); });
+      __el11.appendChild(__txt12);
+      return __el11;
+    }, null);
+    __el9.appendChild(__show10);
+    const __txt13 = document.createTextNode("");
+    __rt.effect(() => { __txt13.data = __rt.str((action() ? (" " + __rt.str(rest())) : rest())); });
+    __el9.appendChild(__txt13);
+    return __el9;
+  });
+  __el5.appendChild(__show6);
+  __el4.appendChild(__el5);
+  const __show14 = __rt.when(() => hint(), () => {
+    const __el15 = document.createElement("span");
+    __el15.className = "text-xs text-zinc-500";
+    const __txt16 = document.createTextNode("");
+    __rt.effect(() => { __txt16.data = __rt.str(hint()); });
+    __el15.appendChild(__txt16);
+    return __el15;
+  }, null);
+  __el4.appendChild(__show14);
+  __el1.appendChild(__el4);
+  const __slot17 = children ? children() : document.createDocumentFragment();
+  __el1.appendChild(__slot17);
+  return __el1;
+}
+
+export function _FileMessage(__props = {}) {
+  const text = __props.text;
+  const className = __props.className ?? (() => "");
+
+  const __el1 = document.createElement("span");
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses("flex items-start gap-1.5 text-xs font-medium text-red-600", className())));
+  __el1.setAttribute("role", "alert");
+  const __c2 = Icon({ name: () => "error", size: () => "sm", className: () => "mt-px" });
+  __el1.appendChild(__c2);
+  const __el3 = document.createElement("span");
+  const __txt4 = document.createTextNode("");
+  __rt.effect(() => { __txt4.data = __rt.str(text()); });
+  __el3.appendChild(__txt4);
+  __el1.appendChild(__el3);
+  return __el1;
+}
+
+export function FilePicker(__props = {}) {
+  const file = __props.file;
+  const on_change = __props.on_change;
+  const label = __props.label ?? (() => "");
+  const accept = __props.accept ?? (() => "");
+  const hint = __props.hint ?? (() => "");
+  const max_size = __props.max_size ?? (() => 0);
+  const uploading = __props.uploading ?? (() => false);
+  const progress = __props.progress ?? (() => 0);
+  const error = __props.error ?? (() => "");
+  const disabled = __props.disabled ?? (() => false);
+  const className = __props.className ?? (() => "");
+
+  const over = __rt.signal(false);
+  const set_over = (v) => over.set(v);
+  const turned_away = __rt.signal("");
+  const set_turned_away = (v) => turned_away.set(v);
+  const locked = __rt.computed(() => (disabled() || uploading()));
+  const message = __rt.computed(() => (error() || turned_away.get()));
+  const picks = __rt.signal(0);
+  const set_picks = (v) => picks.set(v);
+
+  const __el1 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses("flex w-full min-w-0 flex-col gap-2", className())));
+  const __show2 = __rt.when(() => label(), () => {
+    const __el3 = document.createElement("span");
+    __el3.className = "text-sm font-medium text-zinc-800";
+    const __txt4 = document.createTextNode("");
+    __rt.effect(() => { __txt4.data = __rt.str(label()); });
+    __el3.appendChild(__txt4);
+    return __el3;
+  }, null);
+  __el1.appendChild(__show2);
+  const __show5 = __rt.when(() => (!__rt.truthy(file())), () => {
+    const __el6 = document.createElement("label");
+    __rt.effect(() => __rt.attr(__el6, "class", ("group/drop block rounded-2xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent/50 " + __rt.str((locked.get() ? "" : "cursor-pointer")))));
+    __rt.dropZone(__el6);
+    __el6.addEventListener("dragenter", (__e) => { if (!__rt.dragEdge(__e)) return; set_over((!locked.get())); });
+    __el6.addEventListener("dragleave", (__e) => { if (!__rt.dragEdge(__e)) return; set_over(false); });
+    __el6.addEventListener("drop", (__e) => { __e.preventDefault(); const dropped = __rt.dropped(__e); (set_over(false), set_turned_away(file_turned_away(dropped, accept(), max_size())), (__rt.truthy(__rt.and(dropped, () => __rt.and((!locked.get()), () => (!__rt.truthy(file_problem(dropped.at(0), accept(), max_size())))))) ? on_change(dropped.at(0)) : undefined)); });
+    const __c7 = _FileDropArea({ action: () => "Choose a file", rest: () => "or drag it here", hint: () => hint(), over: () => over.get(), compact: () => false, invalid: () => __rt.truthy(message.get()), disabled: () => locked.get(), children: () => {
+      const __list8 = __rt.each(() => [picks.get()], (n) => __rt.str(n), (n) => {
+        const __el9 = document.createElement("input");
+        __el9.className = "sr-only";
+        __el9.setAttribute("type", "file");
+        __rt.effect(() => __rt.attr(__el9, "accept", accept()));
+        __rt.effect(() => __rt.attr(__el9, "disabled", locked.get()));
+        __rt.effect(() => __rt.attr(__el9, "aria-label", (label() ? label() : "Choose a file")));
+        __rt.effect(() => __rt.attr(__el9, "aria-invalid", (message.get() ? "true" : null)));
+        __el9.addEventListener("change", (__e) => { const chosen = __rt.files(__e); (set_picks((picks.get() + 1)), set_turned_away(file_turned_away(chosen, accept(), max_size())), (__rt.truthy(__rt.and(chosen, () => (!__rt.truthy(file_problem(chosen.at(0), accept(), max_size()))))) ? on_change(chosen.at(0)) : undefined)); });
+        return __el9;
+      });
+      return __list8;
+    } });
+    __el6.appendChild(__c7);
+    return __el6;
+  }, () => {
+    const __el10 = document.createElement("div");
+    __rt.effect(() => __rt.attr(__el10, "class", (__rt.str(SURFACE) + " group/card flex items-center gap-3 rounded-2xl p-2.5 pr-3 transition duration-300 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none " + __rt.str((over.get() ? "ring-accent! shadow-[0_0_0_4px] shadow-accent/10!" : "")))));
+    __rt.dropZone(__el10);
+    __el10.addEventListener("dragenter", (__e) => { if (!__rt.dragEdge(__e)) return; set_over((!locked.get())); });
+    __el10.addEventListener("dragleave", (__e) => { if (!__rt.dragEdge(__e)) return; set_over(false); });
+    __el10.addEventListener("drop", (__e) => { __e.preventDefault(); const dropped = __rt.dropped(__e); (set_over(false), set_turned_away(file_turned_away(dropped, accept(), max_size())), (__rt.truthy(__rt.and(dropped, () => __rt.and((!locked.get()), () => (!__rt.truthy(file_problem(dropped.at(0), accept(), max_size())))))) ? on_change(dropped.at(0)) : undefined)); });
+    const __c11 = FileThumbnail({ file: () => file() });
+    __el10.appendChild(__c11);
+    const __el12 = document.createElement("div");
+    __el12.className = "flex min-w-0 flex-1 flex-col gap-0.5 contain-inline-size";
+    const __el13 = document.createElement("span");
+    __el13.className = "truncate text-sm font-medium text-zinc-900";
+    __rt.effect(() => __rt.attr(__el13, "title", file()["name"]));
+    const __txt14 = document.createTextNode("");
+    __rt.effect(() => { __txt14.data = __rt.str(file()["name"]); });
+    __el13.appendChild(__txt14);
+    __el12.appendChild(__el13);
+    const __show15 = __rt.when(() => uploading(), () => {
+      const __el16 = document.createElement("span");
+      __el16.className = "flex flex-col gap-1.5 pt-0.5";
+      const __el17 = document.createElement("span");
+      __el17.className = "text-xs tabular-nums text-zinc-500";
+      const __txt18 = document.createTextNode("");
+      __rt.effect(() => { __txt18.data = ("Uploading… " + __rt.str(__rt.pyRound(__rt.pyMin(__rt.pyMax(progress(), 0), 100))) + "%"); });
+      __el17.appendChild(__txt18);
+      __el16.appendChild(__el17);
+      const __c19 = Progress({ value: () => progress(), className: () => "[&_[role=progressbar]]:h-1" });
+      __el16.appendChild(__c19);
+      return __el16;
+    }, () => {
+      const __el20 = document.createElement("span");
+      __el20.className = "flex items-center gap-1.5 text-xs text-zinc-500";
+      const __el21 = document.createElement("span");
+      __el21.className = "tabular-nums";
+      const __txt22 = document.createTextNode("");
+      __rt.effect(() => { __txt22.data = __rt.str(file_size_label(file()["size"])); });
+      __el21.appendChild(__txt22);
+      __el20.appendChild(__el21);
+      const __el23 = document.createElement("span");
+      __el23.setAttribute("aria-hidden", "true");
+      const __txt24 = document.createTextNode("·");
+      __el23.appendChild(__txt24);
+      __el20.appendChild(__el23);
+      const __el25 = document.createElement("span");
+      const __show26 = __rt.when(() => (file_extension(file()) !== "FILE"), () => {
+        const __txt27 = document.createTextNode("");
+        __rt.effect(() => { __txt27.data = __rt.str(file_extension(file())); });
+        return __txt27;
+      }, () => {
+        const __txt28 = document.createTextNode("File");
+        return __txt28;
+      });
+      __el25.appendChild(__show26);
+      __el20.appendChild(__el25);
+      return __el20;
+    });
+    __el12.appendChild(__show15);
+    __el10.appendChild(__el12);
+    const __el29 = document.createElement("label");
+    __rt.effect(() => __rt.attr(__el29, "class", ("relative inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/10 transition duration-150 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent/50 " + __rt.str((locked.get() ? "pointer-events-none opacity-40" : "cursor-pointer hover:bg-zinc-50 hover:text-zinc-950")))));
+    const __txt30 = document.createTextNode("Replace");
+    __el29.appendChild(__txt30);
+    const __el31 = document.createElement("input");
+    __el31.className = "sr-only";
+    __el31.setAttribute("type", "file");
+    __rt.effect(() => __rt.attr(__el31, "accept", accept()));
+    __rt.effect(() => __rt.attr(__el31, "disabled", locked.get()));
+    __rt.effect(() => __rt.attr(__el31, "aria-label", ("Replace " + __rt.str(file()["name"]))));
+    __el31.addEventListener("change", (__e) => { const chosen = __rt.files(__e); (set_turned_away(file_turned_away(chosen, accept(), max_size())), (__rt.truthy(__rt.and(chosen, () => (!__rt.truthy(file_problem(chosen.at(0), accept(), max_size()))))) ? on_change(chosen.at(0)) : undefined)); });
+    __el29.appendChild(__el31);
+    __el10.appendChild(__el29);
+    const __el32 = document.createElement("button");
+    __rt.attr(__el32, "class", ("flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition duration-150 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40 " + __rt.str(ACCENT_RING)));
+    __el32.setAttribute("type", "button");
+    __rt.effect(() => __rt.attr(__el32, "aria-label", ("Remove " + __rt.str(file()["name"]))));
+    __rt.effect(() => __rt.attr(__el32, "disabled", locked.get()));
+    __el32.addEventListener("click", () => (set_turned_away(""), on_change(null)));
+    const __c33 = Icon({ name: () => "x" });
+    __el32.appendChild(__c33);
+    __el10.appendChild(__el32);
+    return __el10;
+  });
+  __el1.appendChild(__show5);
+  const __show34 = __rt.when(() => message.get(), () => {
+    const __c35 = _FileMessage({ text: () => message.get() });
+    return __c35;
+  }, null);
+  __el1.appendChild(__show34);
+  return __el1;
+}
+
+export function MultiFilePicker(__props = {}) {
+  const files = __props.files;
+  const on_change = __props.on_change;
+  const label = __props.label ?? (() => "");
+  const accept = __props.accept ?? (() => "");
+  const hint = __props.hint ?? (() => "");
+  const max_size = __props.max_size ?? (() => 0);
+  const max_files = __props.max_files ?? (() => 0);
+  const view = __props.view ?? (() => "list");
+  const uploading = __props.uploading ?? (() => false);
+  const progress = __props.progress ?? (() => 0);
+  const error = __props.error ?? (() => "");
+  const disabled = __props.disabled ?? (() => false);
+  const className = __props.className ?? (() => "");
+
+  const over = __rt.signal(false);
+  const set_over = (v) => over.set(v);
+  const turned_away = __rt.signal("");
+  const set_turned_away = (v) => turned_away.set(v);
+  const picks = __rt.signal(0);
+  const set_picks = (v) => picks.set(v);
+  const locked = __rt.computed(() => (disabled() || uploading()));
+  const full = __rt.computed(() => (__rt.truthy(max_files()) && (__rt.len(files()) >= max_files())));
+  const message = __rt.computed(() => (error() || turned_away.get()));
+
+  const __el1 = document.createElement("div");
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses("flex w-full min-w-0 flex-col gap-3", className())));
+  const __show2 = __rt.when(() => __rt.truthy(__rt.or(label(), () => files())), () => {
+    const __el3 = document.createElement("div");
+    __el3.className = "flex min-h-5 items-end justify-between gap-3";
+    const __el4 = document.createElement("span");
+    __el4.className = "text-sm font-medium text-zinc-800";
+    const __txt5 = document.createTextNode("");
+    __rt.effect(() => { __txt5.data = __rt.str(label()); });
+    __el4.appendChild(__txt5);
+    __el3.appendChild(__el4);
+    const __show6 = __rt.when(() => __rt.truthy(files()), () => {
+      const __el7 = document.createElement("span");
+      __el7.className = "flex items-center gap-3 text-xs text-zinc-500";
+      const __el8 = document.createElement("span");
+      __el8.className = "tabular-nums";
+      const __txt9 = document.createTextNode("");
+      __rt.effect(() => { __txt9.data = __rt.str((files_total_label(files()) + (max_files() ? (" of " + __rt.str(max_files())) : ""))); });
+      __el8.appendChild(__txt9);
+      __el7.appendChild(__el8);
+      const __el10 = document.createElement("button");
+      __rt.attr(__el10, "class", ("rounded font-medium text-zinc-600 underline-offset-2 transition hover:text-red-600 hover:underline disabled:pointer-events-none disabled:opacity-40 " + __rt.str(ACCENT_RING)));
+      __el10.setAttribute("type", "button");
+      __rt.effect(() => __rt.attr(__el10, "disabled", locked.get()));
+      __el10.addEventListener("click", () => (set_turned_away(""), on_change([])));
+      const __txt11 = document.createTextNode("Clear all");
+      __el10.appendChild(__txt11);
+      __el7.appendChild(__el10);
+      return __el7;
+    }, null);
+    __el3.appendChild(__show6);
+    return __el3;
+  }, null);
+  __el1.appendChild(__show2);
+  const __el12 = document.createElement("label");
+  __rt.effect(() => __rt.attr(__el12, "class", ("group/drop block rounded-2xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent/50 " + __rt.str(((locked.get() || full.get()) ? "" : "cursor-pointer")))));
+  __rt.dropZone(__el12);
+  __el12.addEventListener("dragenter", (__e) => { if (!__rt.dragEdge(__e)) return; set_over(((!locked.get()) && (!full.get()))); });
+  __el12.addEventListener("dragleave", (__e) => { if (!__rt.dragEdge(__e)) return; set_over(false); });
+  __el12.addEventListener("drop", (__e) => { __e.preventDefault(); const dropped = __rt.dropped(__e); (set_over(false), ((!locked.get()) ? (set_turned_away(files_skipped(files(), dropped, accept(), max_size(), max_files())), on_change(files_added(files(), dropped, accept(), max_size(), max_files()))) : undefined)); });
+  const __c13 = _FileDropArea({ action: () => (full.get() ? "" : "Choose files"), rest: () => (full.get() ? ("All " + __rt.str(max_files()) + " files added") : "or drag them here"), hint: () => (full.get() ? "Remove one to add another." : hint()), over: () => over.get(), compact: () => __rt.truthy(files()), invalid: () => __rt.truthy(message.get()), disabled: () => (locked.get() || full.get()), children: () => {
+    const __list14 = __rt.each(() => [picks.get()], (n) => __rt.str(n), (n) => {
+      const __el15 = document.createElement("input");
+      __el15.className = "sr-only";
+      __el15.setAttribute("type", "file");
+      __el15.setAttribute("multiple", "");
+      __rt.effect(() => __rt.attr(__el15, "accept", accept()));
+      __rt.effect(() => __rt.attr(__el15, "disabled", (locked.get() || full.get())));
+      __rt.effect(() => __rt.attr(__el15, "aria-label", (label() ? label() : "Choose files")));
+      __rt.effect(() => __rt.attr(__el15, "aria-invalid", (message.get() ? "true" : null)));
+      __el15.addEventListener("change", (__e) => { const chosen = __rt.files(__e); (set_picks((picks.get() + 1)), set_turned_away(files_skipped(files(), chosen, accept(), max_size(), max_files())), on_change(files_added(files(), chosen, accept(), max_size(), max_files()))); });
+      return __el15;
+    });
+    return __list14;
+  } });
+  __el12.appendChild(__c13);
+  __el1.appendChild(__el12);
+  const __show16 = __rt.when(() => message.get(), () => {
+    const __c17 = _FileMessage({ text: () => message.get() });
+    return __c17;
+  }, null);
+  __el1.appendChild(__show16);
+  const __show18 = __rt.when(() => __rt.truthy(files()), () => {
+    const __el19 = document.createElement("ul");
+    __rt.effect(() => __rt.attr(__el19, "class", ((view() === "grid") ? "grid grid-cols-3 gap-2 sm:grid-cols-4" : "flex flex-col gap-2")));
+    __el19.setAttribute("aria-label", "Files picked");
+    const __list20 = __rt.each(() => files(), (f) => (__rt.str(f["name"]) + ":" + __rt.str(f["size"])), (f) => {
+      const __el21 = document.createElement("li");
+      __rt.effect(() => __rt.attr(__el21, "class", ((view() === "grid") ? "group/tile relative aspect-square overflow-hidden rounded-xl ring-1 ring-zinc-950/[0.07] transition duration-300 ease-out starting:scale-95 starting:opacity-0 motion-reduce:transition-none" : (__rt.str(SURFACE) + " flex items-center gap-3 rounded-xl p-2 pr-2.5 transition duration-300 ease-out starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none"))));
+      const __show22 = __rt.when(() => (view() === "grid"), () => {
+        const __c23 = FileThumbnail({ file: () => f.get(), size: () => "fill" });
+        return __c23;
+      }, () => {
+        const __c24 = FileThumbnail({ file: () => f.get() });
+        return __c24;
+      });
+      __el21.appendChild(__show22);
+      const __show25 = __rt.when(() => (view() === "grid"), () => {
+        const __el26 = document.createElement("span");
+        __el26.className = "pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-zinc-950/70 to-transparent px-2 pt-6 pb-1.5 text-left";
+        const __el27 = document.createElement("span");
+        __el27.className = "block truncate text-[11px] font-medium text-white";
+        const __txt28 = document.createTextNode("");
+        __rt.effect(() => { __txt28.data = __rt.str(f.get()["name"]); });
+        __el27.appendChild(__txt28);
+        __el26.appendChild(__el27);
+        const __el29 = document.createElement("span");
+        __el29.className = "block text-[10px] tabular-nums text-white/70";
+        const __txt30 = document.createTextNode("");
+        __rt.effect(() => { __txt30.data = __rt.str(file_size_label(f.get()["size"])); });
+        __el29.appendChild(__txt30);
+        __el26.appendChild(__el29);
+        return __el26;
+      }, () => {
+        const __el31 = document.createElement("span");
+        __el31.className = "flex min-w-0 flex-1 flex-col gap-0.5 contain-inline-size";
+        const __el32 = document.createElement("span");
+        __el32.className = "truncate text-sm font-medium text-zinc-900";
+        __rt.effect(() => __rt.attr(__el32, "title", f.get()["name"]));
+        const __txt33 = document.createTextNode("");
+        __rt.effect(() => { __txt33.data = __rt.str(f.get()["name"]); });
+        __el32.appendChild(__txt33);
+        __el31.appendChild(__el32);
+        const __el34 = document.createElement("span");
+        __el34.className = "text-xs tabular-nums text-zinc-500";
+        const __txt35 = document.createTextNode("");
+        __rt.effect(() => { __txt35.data = (__rt.str(file_size_label(f.get()["size"])) + " · " + __rt.str(((file_extension(f.get()) !== "FILE") ? file_extension(f.get()) : "File"))); });
+        __el34.appendChild(__txt35);
+        __el31.appendChild(__el34);
+        return __el31;
+      });
+      __el21.appendChild(__show25);
+      const __el36 = document.createElement("button");
+      __rt.effect(() => __rt.attr(__el36, "class", (((view() === "grid") ? "absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-zinc-950/55 text-white backdrop-blur-sm transition duration-150 hover:bg-red-600 sm:opacity-0 sm:group-hover/tile:opacity-100 focus-visible:opacity-100 disabled:invisible " : "flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition duration-150 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40 ") + ACCENT_RING)));
+      __el36.setAttribute("type", "button");
+      __rt.effect(() => __rt.attr(__el36, "aria-label", ("Remove " + __rt.str(f.get()["name"]))));
+      __rt.effect(() => __rt.attr(__el36, "disabled", locked.get()));
+      __el36.addEventListener("click", () => (set_turned_away(""), on_change(files().filter((g) => (!(__rt.eq(g["name"], f.get()["name"]) && __rt.eq(g["size"], f.get()["size"])))))));
+      const __c37 = Icon({ name: () => "x", size: () => "sm" });
+      __el36.appendChild(__c37);
+      __el21.appendChild(__el36);
+      return __el21;
+    });
+    __el19.appendChild(__list20);
+    return __el19;
+  }, null);
+  __el1.appendChild(__show18);
+  const __show38 = __rt.when(() => uploading(), () => {
+    const __c39 = Progress({ value: () => progress(), label: () => ("Uploading " + __rt.str(__rt.len(files())) + " file" + __rt.str(((__rt.len(files()) === 1) ? "" : "s"))) });
+    return __c39;
+  }, null);
+  __el1.appendChild(__show38);
+  return __el1;
 }

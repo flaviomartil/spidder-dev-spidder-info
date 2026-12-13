@@ -34,8 +34,8 @@ export async function Hero() {
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">0.7.0: error pages, your own table cells</span>
-              <span className="hidden sm:inline">0.7.0 shipped: error pages, text in a URL, and your own elements in table cells</span>
+              <span className="sm:hidden">0.8: file uploads and file pickers</span>
+              <span className="hidden sm:inline">0.8 shipped: file uploads with progress and drop zones, and two file pickers</span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>

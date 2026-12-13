@@ -185,6 +185,7 @@ if(el.type==="checkbox"||el.type==="radio")return el.checked;
 if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.value);
 return el.value;
 }
+const FILE=Symbol("file");
 function longestIncreasing(values){
 const tails=[];
 const previous=new Int32Array(values.length).fill(-1);
@@ -222,6 +223,30 @@ if(Array.isArray(value)||typeof value==="string")return value.length>0;
 if(isDict(value))return Object.keys(value).length>0;
 return Boolean(value);
 }
+function and(value,rest){
+return truthy(value)?rest():value;
+}
+function eq(a,b){
+if(a===b)return true;
+if(Array.isArray(a)){
+return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+}
+if(isDict(a)){
+if(!isDict(b)||a[FILE]!==b[FILE])return false;
+const keys=Object.keys(a);
+return keys.length===Object.keys(b).length&&
+keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
+}
+return false;
+}
+function len(value){
+if(Array.isArray(value)||typeof value==="string")return value.length;
+if(isDict(value))return Object.keys(value).length;
+throw new TypeError(`object of type '${typeName(value)}' has no len()`);
+}
+function list(value){
+return[...toList(value)];
+}
 function toList(value){
 if(Array.isArray(value))return value;
 if(typeof value==="string")return[...value];
@@ -257,8 +282,100 @@ const error=new Error(message);
 error.name=name;
 return error;
 }
+const isNum=(value)=>typeof value==="number"||typeof value==="boolean";
+const isInt=(value)=>typeof value==="boolean"||Number.isInteger(value);
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
+function operands(symbol,a,b){
+if(!isNum(a)||!isNum(b)){
+throw pyError(
+"TypeError",
+`unsupported operand type(s) for ${symbol}: '${typeOf(a)}' and '${typeOf(b)}'`,
+);
+}
+return[Number(a),Number(b)];
+}
+function pySub(a,b){
+const[x,y]=operands("-",a,b);
+return x-y;
+}
+function pyDiv(a,b){
+const[x,y]=operands("/",a,b);
+if(y===0)throw pyError("ZeroDivisionError","division by zero");
+return x/y;
+}
+function integer(value){
+if(!isInt(value)){
+throw pyError("TypeError",`'${typeOf(value)}' object cannot be interpreted as an integer`);
+}
+return Number(value);
+}
+function compare(a,b){
+if(isNum(a)&&isNum(b))return Number(a)-Number(b);
+if(typeof a==="string"&&typeof b==="string")return a<b?-1:a>b?1:0;
+if(Array.isArray(a)&&Array.isArray(b)){
+for(let i=0;i<Math.min(a.length,b.length);i++){
+if(!eq(a[i],b[i]))return compare(a[i],b[i]);
+}
+return a.length-b.length;
+}
+throw pyError(
+"TypeError",
+`'<' not supported between instances of '${typeOf(a)}' and '${typeOf(b)}'`,
+);
+}
+function extreme(name,args,better){
+const items=args.length===1?toList(args[0]):args;
+if(items.length===0)throw pyError("ValueError",`${name}() arg is an empty sequence`);
+return items.reduce((best,item)=>(better(compare(item,best))?item:best));
+}
+function pyMax(...args){
+return extreme("max",args,(order)=>order>0);
+}
+function pySum(iterable,start=0){
+if(typeof start==="string"){
+throw pyError("TypeError","sum() can't sum strings [use ''.join(seq) instead]");
+}
+return toList(iterable).reduce((total,item)=>{
+if(Array.isArray(total)&&Array.isArray(item))return[...total,...item];
+const[x,y]=operands("+",total,item);
+return x+y;
+},start);
+}
+function fixed(value,digits){
+if(!Number.isFinite(value))return String(value);
+if(Math.abs(value)>=1e21){
+return BigInt(value).toString()+(digits>0?"."+"0".repeat(digits):"");
+}
+const exact=value.toFixed(Math.min(100,digits+30));
+const point=exact.indexOf(".");
+const rest=exact.slice(point+1+digits);
+if(/^50*$/.test(rest)){
+const kept=exact.slice(0,point+1+digits).replace(/\.$/,"");
+const last=kept[kept.length-1];
+if(Number(last)%2===0)return kept;
+}
+return value.toFixed(digits);
+}
+function pyInt(value=0){
+if(typeof value==="boolean")return Number(value);
+if(typeof value==="number"){
+if(Number.isNaN(value))throw pyError("ValueError","cannot convert float NaN to integer");
+if(!Number.isFinite(value)){
+throw pyError("OverflowError","cannot convert float infinity to integer");
+}
+return Math.trunc(value)||0;
+}
+if(typeof value==="string"){
+const text=value.trim();
+if(/^[+-]?\d+(_\d+)*$/.test(text))return Number(text.replace(/_/g,""))||0;
+throw pyError("ValueError",`invalid literal for int() with base 10: ${repr(value)}`);
+}
+throw pyError(
+"TypeError",
+`int() argument must be a string, a bytes-like object or a real number, not '${typeOf(value)}'`,
+);
+}
 function receiver(value,kind,method){
 const ok=kind==="str"?typeof value==="string":isDict(value);
 if(!ok){
@@ -266,9 +383,198 @@ throw pyError("AttributeError",`'${typeOf(value)}' object has no attribute '${me
 }
 return value;
 }
+function strArg(value,method){
+if(typeof value!=="string"){
+throw pyError("TypeError",`${method} arg must be None or str`);
+}
+return value;
+}
+function pyUpper(text){
+return receiver(text,"str","upper").toUpperCase();
+}
+function pyLower(text){
+return receiver(text,"str","lower").toLowerCase();
+}
+const WHITESPACE=" \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f\x85\xa0                　";
+function stripChars(text,chars,method,start,end){
+receiver(text,"str",method);
+const set=chars===undefined||chars===null?WHITESPACE:strArg(chars,method);
+let i=0;
+let j=text.length;
+if(start)while(i<j&&set.includes(text[i]))i++;
+if(end)while(j>i&&set.includes(text[j-1]))j--;
+return text.slice(i,j);
+}
+function pyStrip(text,chars){
+return stripChars(text,chars,"strip",true,true);
+}
+function pySplit(text,separator=null,limit=-1){
+receiver(text,"str","split");
+limit=integer(limit);
+if(separator===null||separator===undefined){
+const parts=[];
+let rest=text.replace(/^\s+/,"");
+while(rest!==""){
+if(limit>=0&&parts.length===limit){
+parts.push(rest);
+break;
+}
+const match=/\s+/.exec(rest);
+if(!match){
+parts.push(rest);
+break;
+}
+parts.push(rest.slice(0,match.index));
+rest=rest.slice(match.index+match[0].length);
+}
+return parts;
+}
+separator=strArg(separator,"split");
+if(separator==="")throw pyError("ValueError","empty separator");
+const parts=text.split(separator);
+if(limit<0||parts.length<=limit+1)return parts;
+return[...parts.slice(0,limit),parts.slice(limit).join(separator)];
+}
+function affixes(value,method){
+const wanted=Array.isArray(value)?value:[value];
+return wanted.map((item)=>{
+if(typeof item!=="string"){
+throw pyError(
+"TypeError",
+`${method} first arg must be str or a tuple of str, not ${typeOf(item)}`,
+);
+}
+return item;
+});
+}
+function pyStartswith(text,prefix){
+receiver(text,"str","startswith");
+return affixes(prefix,"startswith").some((item)=>text.startsWith(item));
+}
+function pyEndswith(text,suffix){
+receiver(text,"str","endswith");
+return affixes(suffix,"endswith").some((item)=>text.endsWith(item));
+}
 function pyGet(dict,key,fallback=null){
 receiver(dict,"dict","get");
 return Object.hasOwn(dict,key)?dict[key]:fallback;
+}
+function sequence(value,what){
+if(typeof value==="string"||Array.isArray(value))return value;
+throw pyError("TypeError",`'${typeOf(value)}' object is not ${what}`);
+}
+function pySlice(base,start,stop,step){
+sequence(base,"subscriptable");
+const length=base.length;
+const bound=(value)=>{
+if(value===null||value===undefined)return null;
+if(!isInt(value)){
+throw pyError(
+"TypeError",
+"slice indices must be integers or None or have an __index__ method",
+);
+}
+return Number(value);
+};
+step=bound(step)??1;
+if(step===0)throw pyError("ValueError","slice step cannot be zero");
+const clamp=(value,fallback)=>{
+if(value===null)return fallback;
+if(value<0)value+=length;
+if(step>0)return Math.min(Math.max(value,0),length);
+return Math.min(Math.max(value,-1),length-1);
+};
+const from=clamp(bound(start),step>0?0:length-1);
+const to=clamp(bound(stop),step>0?length:-1);
+const items=typeof base==="string"?[...base]:base;
+if(step===1){
+const part=items.slice(from,Math.max(from,to));
+return typeof base==="string"?part.join(""):part;
+}
+const out=[];
+for(let i=from;step>0?i<to:i>to;i+=step)out.push(items[i]);
+return typeof base==="string"?out.join(""):out;
+}
+function group(digits){
+return digits.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+function exponent(value,digits){
+const[mantissa,power]=value.toExponential(digits).split("e");
+const sign=power[0]==="-"?"-":"+";
+return`${mantissa}e${sign}${power.replace(/^[+-]/, "").padStart(2, "0")}`;
+}
+function general(value,precision){
+if(!Number.isFinite(value))return String(value);
+const p=precision===0?1:precision;
+const power=value===0?0:Number(value.toExponential(p-1).split("e")[1]);
+const text=power>=-4&&power<p?fixed(value,p-1-power):exponent(value,p-1);
+return text.replace(/(\.\d*?)0+(?=$|e)/,"$1").replace(/\.(?=$|e)/,"");
+}
+const SPEC=/^(?:(.)?([<>^=]))?([+\- ])?(0)?(\d+)?(,)?(?:\.(\d+))?([dfes%])?$/;
+function pyFormat(value,spec,useRepr){
+if(useRepr)value=repr(value);
+if(spec==="")return str(value);
+const match=SPEC.exec(spec);
+if(!match)throw pyError("ValueError",`Invalid format specifier '${spec}'`);
+let[,fill,align,sign,zero,width,comma,precision,type]=match;
+if(zero&&!align)[fill,align]=["0","="];
+fill??=" ";
+width=width===undefined?0:Number(width);
+precision=precision===undefined?undefined:Number(precision);
+let body;
+let prefix="";
+if(typeof value==="string"){
+if(type&&type!=="s"){
+throw pyError("ValueError",`Unknown format code '${type}' for object of type 'str'`);
+}
+if(sign)throw pyError("ValueError","Sign not allowed in string format specifier");
+if(comma)throw pyError("ValueError","Cannot specify ',' with 's'.");
+if(align==="="){
+throw pyError("ValueError","'=' alignment not allowed in string format specifier");
+}
+body=precision===undefined?value:[...value].slice(0,precision).join("");
+align??="<";
+}else if(isNum(value)){
+const number=Number(value);
+if(type==="s"){
+throw pyError("ValueError",`Unknown format code 's' for object of type '${typeOf(value)}'`);
+}
+if(type==="d"){
+if(!isInt(value)){
+throw pyError("ValueError",`Unknown format code 'd' for object of type '${typeOf(value)}'`);
+}
+if(precision!==undefined){
+throw pyError("ValueError","Precision not allowed in integer format specifier");
+}
+}
+const negative=number<0||Object.is(number,-0);
+const magnitude=Math.abs(number);
+let digits;
+if(type==="f")digits=fixed(magnitude,precision??6);
+else if(type==="%")digits=fixed(magnitude*100,precision??6)+"%";
+else if(type==="e")digits=exponent(magnitude,precision??6);
+else if(type==="d"||(precision===undefined&&isInt(value))){
+digits=String(magnitude);
+}else if(precision!==undefined)digits=general(magnitude,precision);
+else digits=str(magnitude);
+if(!Number.isFinite(magnitude))digits=Number.isNaN(magnitude)?"nan":"inf";
+if(comma){
+const[whole,...rest]=digits.split(/(?=[.e%])/);
+digits=group(whole)+rest.join("");
+}
+prefix=negative&&!Number.isNaN(number)?"-":sign==="+"?"+":sign===" "?" ":"";
+body=digits;
+align??=">";
+}else{
+throw pyError("TypeError",`unsupported format string passed to ${typeOf(value)}.__format__`);
+}
+const padding=Math.max(0,width-prefix.length-[...body].length);
+if(align==="=")return prefix+fill.repeat(padding)+body;
+const text=prefix+body;
+if(align==="<")return text+fill.repeat(padding);
+if(align===">")return fill.repeat(padding)+text;
+const left=Math.floor(padding/2);
+return fill.repeat(left)+text+fill.repeat(padding-left);
 }
 function scope(fn){
 const cleanups=[];
@@ -331,13 +637,58 @@ run(node);
 }
 flushing=false;
 }
-return{effect,attr,str,pyGet,when,each,signal,mount};
+return{pyDiv,str,pyFormat,eq,pyInt,pySplit,truthy,and,len,pySlice,pyUpper,pyStartswith,pyLower,pyStrip,list,pyEndswith,pyMax,pySub,pySum,effect,attr,pyGet,when,each,signal,mount};
 })();
 const __m_spidder_ui=(()=>{
 const ACCENT_RING="focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent/50";
 const SURFACE="bg-white ring-1 ring-zinc-950/[0.07] shadow-[0_1px_2px_rgb(24_24_27/0.04),0_8px_24px_-8px_rgb(24_24_27/0.08)]";
-const ICONS=({"check":"M5 12.5l4.5 4.5L19 7.5","x":"M6 6l12 12M18 6L6 18","plus":"M12 5v14M5 12h14","minus":"M5 12h14","chevron-down":"M6 9l6 6 6-6","chevron-up":"M6 15l6-6 6 6","chevron-right":"M9 6l6 6-6 6","chevron-left":"M15 6l-6 6 6 6","chevrons-up-down":"M8 9l4-4 4 4M8 15l4 4 4-4","arrow-right":"M5 12h14M13 6l6 6-6 6","info":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01","success":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5","warning":"M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01","error":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5","search":"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4","mail":"M4 6h16v12H4zM4 7l8 6 8-6","user":"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0","settings":"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8","edit":"M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4","copy":"M9 9h11v11H9zM5 15H4V4h11v1","trash":"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3","download":"M12 4v11M7 10l5 5 5-5M5 20h14","more":"M5 12h.01M12 12h.01M19 12h.01","calendar":"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
+const ICONS=({"check":"M5 12.5l4.5 4.5L19 7.5","x":"M6 6l12 12M18 6L6 18","plus":"M12 5v14M5 12h14","minus":"M5 12h14","chevron-down":"M6 9l6 6 6-6","chevron-up":"M6 15l6-6 6 6","chevron-right":"M9 6l6 6-6 6","chevron-left":"M15 6l-6 6 6 6","chevrons-up-down":"M8 9l4-4 4 4M8 15l4 4 4-4","arrow-right":"M5 12h14M13 6l6 6-6 6","info":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01","success":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5","warning":"M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0zM12 9.5v4M12 17v.01","error":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5l5 5M14.5 9.5l-5 5","search":"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4","mail":"M4 6h16v12H4zM4 7l8 6 8-6","user":"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0","settings":"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8","edit":"M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4","copy":"M9 9h11v11H9zM5 15H4V4h11v1","trash":"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3","download":"M12 4v11M7 10l5 5 5-5M5 20h14","upload":"M7 17.5A4.5 4.5 0 0 1 6.3 8.55 6 6 0 0 1 17.75 9.1 4 4 0 0 1 17 17.5M12 12v8M9 15l3-3 3 3","file":"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5","image":"M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 18M15.5 8.5v.01","more":"M5 12h.01M12 12h.01M19 12h.01","calendar":"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"});
 const AVATAR_TONES=["bg-linear-to-br from-zinc-600 to-zinc-900","bg-linear-to-br from-emerald-400 to-teal-500","bg-linear-to-br from-amber-400 to-orange-500","bg-linear-to-br from-sky-400 to-blue-500","bg-linear-to-br from-rose-400 to-pink-500","bg-linear-to-br from-lime-500 to-green-600"];
+function file_size_label(size){
+let kb=__rt.pyDiv(size,1000);
+let mb=__rt.pyDiv(kb,1000);
+return((size<1000)?(__rt.str(size)+" B"):((kb<999.5)?(__rt.pyFormat(kb,".0f",false)+" KB"):((mb<999.5)?(((mb>=10)||__rt.eq(mb,__rt.pyInt(mb)))?(__rt.pyFormat(mb,".0f",false)+" MB"):(__rt.pyFormat(mb,".1f",false)+" MB")):(__rt.pyFormat(__rt.pyDiv(mb,1000),".1f",false)+" GB"))));
+}
+function file_extension(file){
+let parts=__rt.pySplit(file["name"],".");
+return(__rt.truthy(__rt.and((__rt.len(parts)>1),()=>parts.at(-1)))?__rt.pySlice(__rt.pyUpper(parts.at(-1)),null,4,null):"FILE");
+}
+function file_is_image(file){
+return __rt.pyStartswith(file["type"],"image/");
+}
+function file_problem(file,accept,max_size){
+let name=__rt.pyLower(file["name"]);
+let kind=__rt.pyLower(file["type"]);
+let wanted=__rt.pySplit(accept,",").filter((entry)=>__rt.pyStrip(entry)).map((entry)=>__rt.pyLower(__rt.pyStrip(entry)));
+let matches=__rt.list(wanted).filter((entry)=>(__rt.pyStartswith(entry,".")?__rt.pyEndswith(name,entry):(__rt.pyEndswith(entry,"/*")?__rt.pyStartswith(kind,__rt.pySlice(entry,null,-1,null)):__rt.eq(kind,entry))));
+return(__rt.truthy(__rt.and(wanted,()=>(!__rt.truthy(matches))))?"it isn't an accepted type":(__rt.truthy(__rt.and(max_size,()=>(file["size"]>max_size)))?("it's larger than "+__rt.str(file_size_label(max_size))):""));
+}
+function file_turned_away(chosen,accept,max_size){
+let problem=(__rt.truthy(chosen)?file_problem(chosen.at(0),accept,max_size):"");
+return(__rt.truthy(problem)?(__rt.str(chosen.at(0)["name"])+" can't be used: "+__rt.str(problem)+"."):"");
+}
+function files_fresh(files,chosen,accept,max_size){
+return __rt.list(chosen).filter((f)=>((!__rt.truthy(file_problem(f,accept,max_size)))&&(!__rt.truthy(__rt.list(files).filter((g)=>(__rt.eq(g["name"],f["name"])&&__rt.eq(g["size"],f["size"])))))));
+}
+function files_added(files,chosen,accept,max_size,max_files){
+let fresh=files_fresh(files,chosen,accept,max_size);
+let room=(__rt.truthy(max_files)?__rt.pyMax(__rt.pySub(max_files,__rt.len(files)),0):__rt.len(fresh));
+return[...__rt.list(files),...__rt.list(__rt.pySlice(fresh,null,room,null))];
+}
+function files_skipped(files,chosen,accept,max_size,max_files){
+let wrong=__rt.list(chosen).filter((f)=>__rt.truthy(file_problem(f,accept,max_size)));
+let taken=__rt.pySub(__rt.len(files_added(files,chosen,accept,max_size,max_files)),__rt.len(files));
+let fresh=files_fresh(files,chosen,accept,max_size);
+let first=(__rt.truthy(wrong)?(__rt.str(wrong.at(0)["name"])+" wasn't added: "+__rt.str(file_problem(wrong.at(0),accept,max_size))+"."):"");
+let many=(__rt.truthy(wrong)?(__rt.str(__rt.len(wrong))+" files weren't added. "+__rt.str(wrong.at(0)["name"])+": "+__rt.str(file_problem(wrong.at(0),accept,max_size))+"."):"");
+let full=((taken<__rt.len(fresh))?("You can add up to "+__rt.str(max_files)+" files."):"");
+return(((__rt.len(wrong)>1)?many:first)+(__rt.truthy(__rt.and(wrong,()=>full))?" ":"")+full);
+}
+function files_total_label(files){
+let count=__rt.len(files);
+let total=__rt.pySum(__rt.list(files).map((f)=>f["size"]));
+return(__rt.str(count)+" file"+__rt.str(((count===1)?"":"s"))+" · "+__rt.str(file_size_label(total)));
+}
 function Icon(__props={}){
 const name=__props.name;
 const size=__props.size??(()=>"md");
@@ -452,7 +803,7 @@ return __el9;
 __el1.appendChild(__show8);
 return __el1;
 }
-return{ACCENT_RING,SURFACE,ICONS,AVATAR_TONES,Icon,Spinner,Button};
+return{ACCENT_RING,SURFACE,ICONS,AVATAR_TONES,file_size_label,file_extension,file_is_image,file_problem,file_turned_away,files_fresh,files_added,files_skipped,files_total_label,Icon,Spinner,Button};
 })();
 const __m_one_button=(()=>{
 const Button=__m_spidder_ui.Button;

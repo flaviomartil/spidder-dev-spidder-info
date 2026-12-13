@@ -43,10 +43,11 @@ const features = [
   ["Components across files", "`from ui import Button` is a plain Python import. Calls are checked against the other file's real signatures."],
   ["Small release builds", "`--release` ships one minified file with only the runtime your app uses."],
   ["Forms", "A handler receives what was typed, ticked, picked or pressed. Submitting never reloads the page."],
-  ["A component library", "`spidder.ui`: thirteen accessible components, written in spidder, checked like your own."],
+  ["A component library", "`spidder.ui`: twenty-three accessible components, written in spidder, checked like your own."],
   ["Timers that clean up", "`every` and `after` belong to their component and stop when it leaves. There is no cleanup to forget."],
   ["Loading data", "`fetch(url)` gives data, loading and error, and fetches again when state its URL reads changes. No dependency list."],
   ["Sending data", "`post`, `put`, `patch` and `delete` give a function that sends, with no double submits, and `then=reload` to refresh."],
+  ["File uploads", "Pick or drop files, preview them, and send them as a form with progress and Cancel. `FilePicker` does it in one line."],
   ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
   ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
 ];
@@ -115,6 +116,7 @@ export const docsAnchors: Record<string, string> = {
   "lifetime": "/docs/lifetime",
   "fetching": "/docs/fetching",
   "sending": "/docs/sending",
+  "uploads": "/docs/uploads",
   "imports": "/docs/imports",
   "pages": "/docs/pages",
   "release": "/docs/release",
@@ -825,6 +827,7 @@ button("Toggle", on_click=lambda: set_open(not is_open))`}
                     [<C key="1b">lambda: on_delete(task[&quot;id&quot;])</C>, "OK, calls a callback prop"],
                     [<C key="2">lambda: (set_a(1), set_b(2))</C>, "OK: both calls in order, applied together"],
                     [<C key="2b">lambda: add() if text else None</C>, <>OK: the call only when <C key="t">text</C> is truthy</>],
+                    [<C key="2c">upload.cancel</C>, <>OK on an element: stops a request from <C key="p">post</C> (see <A key="u" href="/docs/uploads#cancel">Cancelling</A>)</>],
                     [<C key="3">lambda: todos.append(x)</C>, "Rejected: changes state in place (the error shows the fix)"],
                     [<C key="4">lambda e: set_count(1)</C>, <>Rejected on <C key="c">on_click</C>: a click gives no value</>],
                   ]}
@@ -855,6 +858,8 @@ input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
                     ["the same on a checkbox or radio", <>whether it is ticked, a <C key="a">bool</C></>],
                     [<>the same on a <C key="a">type=&quot;number&quot;</C> or range input</>, <>a number, or <C key="b">None</C> when empty</>],
                     [<><C key="a">on_keydown</C>, <C key="b">on_keyup</C></>, <>the key&apos;s name, such as <C key="c">&quot;Enter&quot;</C></>],
+                    [<><C key="a">on_change</C> on a <C key="b">type=&quot;file&quot;</C> input</>, <>the files picked, a list of dicts with <C key="c">name</C>, <C key="d">size</C> and <C key="e">type</C></>],
+                    [<><C key="a">on_drop</C> on any element</>, <>the files dropped on it, the same list (see <A key="b" href="/docs/uploads">Files and uploads</A>)</>],
                   ]}
                 />
                 <List>
@@ -893,8 +898,8 @@ input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
 )`}
                 />
                 <P>
-                  Not covered yet: mouse position, drag and drop, files from a file input, and stopping an event from
-                  bubbling. The tutorial&apos;s <A href="/docs/learn/forms">Forms and input</A> chapter builds forms step
+                  Not covered yet: mouse position, dragging elements to reorder them, and stopping an event from bubbling.
+                  Files, picked or dropped, are in <A href="/docs/uploads">Files and uploads</A>. The tutorial&apos;s <A href="/docs/learn/forms">Forms and input</A> chapter builds forms step
                   by step.
                 </P>
       </>
@@ -1451,8 +1456,185 @@ form(
                   in the backend.
                 </P>
                 <P>
+                  Files are sent the same way, as their bytes or in a form, with progress and <C>cancel()</C>: see{" "}
+                  <A href="/docs/uploads">Files and uploads</A>.
+                </P>
+                <P>
                   The tutorial&apos;s <A href="/docs/learn/sending">Sending data</A> chapter builds a to-do list that saves,
                   running live against a stand-in server.
+                </P>
+      </>
+    ),
+  },
+  uploads: {
+    title: "Files and uploads",
+    body: () => (
+      <>
+                <P>
+                  New in 0.8.0. A file input gives the files someone picks, <C>on_drop</C> gives the files dropped on an
+                  element, <C>preview()</C> shows an image before it goes, and <C>post</C>, <C>put</C>, <C>patch</C> and{" "}
+                  <C>delete</C> send files, with progress and a way to cancel.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`files, set_files = state([])
+upload, uploading, error, answer, progress = post("/api/photos", then=lambda saved: set_files([]))
+
+input(type="file", accept="image/*", multiple=True, on_change=lambda chosen: set_files(files + chosen))
+div("Drop photos here", on_drop=lambda dropped: set_files(files + dropped))
+[img(src=preview(f), key=f["name"]) for f in files]
+button("Upload", disabled=not files or uploading, on_click=lambda: upload({"album": "Holiday", "photos": files}))
+button("Cancel", disabled=not uploading, on_click=upload.cancel)
+div(style=f"width: {progress}%")`}
+                />
+
+                <H3 id="picked">Picked files</H3>
+                <P>
+                  A file input&apos;s <C>on_change</C> receives a <Strong>list</Strong>, even when only one file can be
+                  picked. Each item is a dict:
+                </P>
+                <Table
+                  head={["Key", "Holds"]}
+                  rows={[
+                    [<C key="a">&quot;name&quot;</C>, <>the file&apos;s name, such as <C key="b">&quot;beach.jpg&quot;</C></>],
+                    [<C key="a">&quot;size&quot;</C>, "its size in bytes, an int"],
+                    [<C key="a">&quot;type&quot;</C>, <>its MIME type, such as <C key="b">&quot;image/jpeg&quot;</C>, or <C key="c">&quot;&quot;</C> when the browser can&apos;t tell</>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    The file itself travels with the dict, through state, lists, props and <C>{"{"}**file, ...{"}"}</C>.{" "}
+                    <C>str()</C>, <C>keys()</C> and JSON show only the three keys.
+                  </li>
+                  <li>
+                    Two different files with the same name, size and type are not <C>==</C>. The same file is.
+                  </li>
+                  <li>
+                    <C>accept=</C> (<C>&quot;image/*&quot;</C>, <C>&quot;.pdf,.docx&quot;</C>), <C>multiple=</C> and{" "}
+                    <C>capture=</C> (<C>&quot;user&quot;</C> or <C>&quot;environment&quot;</C>, a phone&apos;s camera)
+                    are attributes of <C>input</C>. <C>accept=</C> shapes the browser&apos;s dialog; it doesn&apos;t stop
+                    a drop, so check types in code too.
+                  </li>
+                  <li>
+                    <C>value=</C> on a file input is a compile error: only the person can choose its files.
+                  </li>
+                </List>
+
+                <H3 id="drop">Dropped files</H3>
+                <P>
+                  <C>on_drop=lambda dropped: ...</C> works on any element, and receives the files dropped on it, as{" "}
+                  <C>on_change</C> does. For every element with <C>on_drop</C>, spidder:
+                </P>
+                <List>
+                  <li>tells the browser the element takes files, so the pointer shows a copy;</li>
+                  <li>stops the browser opening the dropped file in place of the app;</li>
+                  <li>
+                    while any such element is on the page, refuses files dropped anywhere else, which would otherwise open
+                    in place of the app;
+                  </li>
+                  <li>
+                    runs that element&apos;s <C>on_dragenter</C> and <C>on_dragleave</C> only when a drag crosses its own
+                    edge, not each time it crosses a child&apos;s, so a highlight set by one and cleared by the other
+                    doesn&apos;t flicker.
+                  </li>
+                </List>
+                <CodeBlock
+                  lang="python"
+                  code={`div(
+    on_dragenter=lambda: set_over(True),
+    on_dragleave=lambda: set_over(False),
+    on_drop=lambda dropped: (set_files(files + [f for f in dropped if f["type"].startswith("image/")]), set_over(False)),
+    className="border-2 border-dashed " + ("border-blue-500" if over else "border-slate-300"),
+    children=[p("Drop photos here")],
+)`}
+                />
+
+                <H3 id="preview">preview(file)</H3>
+                <P>
+                  <C>preview(file)</C> is an address an <C>img</C> (or <C>video</C>, or <C>audio</C>) can show a picked file
+                  from, before it is sent: <C>img(src=preview(photo))</C>. <C>preview(None)</C> is <C>None</C>. Each place
+                  that shows a preview keeps one address while its file stays the same, and frees it when the file changes
+                  or that place leaves the page. Anything other than a picked file raises <C>TypeError</C>.
+                </P>
+
+                <H3 id="sending">Sending files</H3>
+                <Table
+                  head={["Body", "Sent as", "Content-Type"]}
+                  rows={[
+                    [<C key="a">upload(file)</C>, "the file's bytes, as the whole body", <>the file&apos;s type, or <C key="b">application/octet-stream</C></>],
+                    [<>a dict holding a file, or a list of files</>, "a multipart form", <C key="a">multipart/form-data</C>],
+                    [<>a dict with no file</>, "JSON, as before", <C key="a">application/json</C>],
+                  ]}
+                />
+                <P>In a multipart form:</P>
+                <List>
+                  <li>a file goes as a file, with its name;</li>
+                  <li>
+                    a list goes as its key once per item, so <C>{"{"}&quot;photos&quot;: files{"}"}</C> sends a{" "}
+                    <C>photos</C> field per file;
+                  </li>
+                  <li>
+                    any other value goes as text, as Python&apos;s <C>str()</C> writes it: <C>True</C>, <C>3.5</C>, and{" "}
+                    <C>None</C> as <C>&quot;None&quot;</C>.
+                  </li>
+                </List>
+                <P>
+                  This is what FastAPI&apos;s <C>UploadFile</C> and <C>Form()</C>, Flask&apos;s <C>request.files</C> and{" "}
+                  <C>request.form</C>, and Django&apos;s <C>request.FILES</C> and <C>request.POST</C> read. A{" "}
+                  <C>Content-Type</C> you pass in <C>headers=</C> is used for a file sent on its own.
+                </P>
+
+                <H3 id="progress">Progress</H3>
+                <P>
+                  Unpack a fifth name to have it: <C>upload, uploading, error, answer, progress = post(url)</C>.{" "}
+                  <C>progress</C> is a whole number from 0 to 100, for how much of the body has gone. It is 0 before an
+                  upload and after a cancel, 100 once the server has answered, and stays where it got to if the request
+                  fails.
+                </P>
+                <P>
+                  <C>fetch</C> can&apos;t report upload progress, so a request whose progress is read is sent with{" "}
+                  <C>XMLHttpRequest</C>. The answer, <C>error</C> and <C>then=</C> behave the same. Requests without a fifth
+                  name still use <C>fetch</C>. <C>fetch(url)</C> itself has no progress: it gives three or four names.
+                </P>
+                <Callout kind="tip" title="Seeing it move">
+                  On your own machine an upload reaches 100 almost at once. Throttle the network in the browser&apos;s
+                  DevTools, such as &quot;Slow 4G&quot;, to watch it.
+                </Callout>
+
+                <H3 id="cancel">Cancelling</H3>
+                <P>
+                  The function <C>post</C>, <C>put</C>, <C>patch</C> or <C>delete</C> gives has a <C>cancel</C> method:{" "}
+                  <C>upload.cancel()</C> in a lambda, or <C>on_click=upload.cancel</C> on an element. It stops that
+                  function&apos;s request if one is out: <C>uploading</C> goes back to <C>False</C> and <C>progress</C> to 0,
+                  <C>error</C> stays <C>None</C>, <C>then=</C> doesn&apos;t run, and a late answer is ignored. With nothing
+                  out it does nothing.
+                </P>
+                <P>
+                  A component&apos;s callback prop takes a lambda, not the method itself:{" "}
+                  <C>Button(&quot;Cancel&quot;, on_click=lambda: upload.cancel())</C>. Leaving the page cancels a request
+                  too, as before.
+                </P>
+
+                <H3 id="pickers">The file pickers</H3>
+                <P>
+                  <C>spidder.ui</C> has <A href="/components/file-picker">FilePicker</A> for one file and{" "}
+                  <A href="/components/multi-file-picker">MultiFilePicker</A> for several, with previews, type and size
+                  checks that also apply to dropped files, <C>max_files</C>, and an upload bar, and{" "}
+                  <A href="/components/file-thumbnail">FileThumbnail</A> for a file&apos;s picture anywhere else. New in
+                  0.8.1, from spidder-ui 0.3.1.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder.ui import FilePicker, MultiFilePicker
+
+FilePicker(photo, set_photo, label="Profile photo", accept="image/*", max_size=2_000_000,
+           uploading=uploading, progress=progress)
+MultiFilePicker(files, set_files, label="Attachments", max_files=5)`}
+                />
+                <P>
+                  The code that builds forms, measures progress, makes previews and takes drops ships only in apps that use
+                  it. The tutorial&apos;s <A href="/docs/learn/uploads">Files and uploads</A> chapter builds a profile photo
+                  upload and a photo uploader you can drop onto, running live against a stand-in server.
                 </P>
       </>
     ),
@@ -1803,7 +1985,7 @@ host = "github"`}
     body: () => (
       <>
                 <P>
-                  <C>spidder.ui</C> is a library of thirteen components that look good with no styling of your own. It is one
+                  <C>spidder.ui</C> is a library of twenty-three components that look good with no styling of your own. It is one
                   file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
                   call is checked like your own components&apos; and a release build keeps only the ones you use.
                 </P>
@@ -1830,11 +2012,14 @@ Card("Profile", children=[
                     [<C key="a">Avatar</C>, "name, size", "Initials in a circle; the same name always gets the same colour"],
                     [<C key="a">Card</C>, "title, children, description, icon, highlight", <>All optional. <C key="b">highlight</C> sends light round the border</>],
                     [<C key="a">Stack</C>, "children, gap, horizontal, justify", <><C key="b">gap</C>: sm, md, lg. <C key="c">justify</C>: start, center, end, between</>],
-                    [<C key="a">Icon</C>, "name, size", "24 icons, drawn in the current text colour"],
+                    [<C key="a">Icon</C>, "name, size", "27 icons, drawn in the current text colour"],
                     [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
                     [<C key="a">Checkbox</C>, "checked, on_change, label, description, disabled", <>Clicking anywhere on it toggles it. <C key="b">disabled</C> locks it</>],
                     [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
+                    [<C key="a">FilePicker</C>, "file, on_change, label, accept, hint, max_size, uploading, progress, error, disabled", <>One file, picked or dropped, checked against <C key="b">accept</C> and <C key="c">max_size</C>. New in 0.8.1; see <A key="d" href="/docs/uploads#pickers">Files and uploads</A></>],
+                    [<C key="a">MultiFilePicker</C>, "files, on_change, label, accept, hint, max_size, max_files, view, uploading, progress, error, disabled", <>Several files, as rows or a grid (<C key="b">view=&quot;grid&quot;</C>), with no repeats and <C key="c">max_files</C>. New in 0.8.1</>],
+                    [<C key="a">FileThumbnail</C>, "file, size", "A picked file's picture, or a page with its extension. New in 0.8.1"],
                     [<C key="a">Tabs</C>, "tabs, selected, on_select, variant", <>Shows the tabs; you show the content. <C key="b">variant</C>: pills, underline</>],
                     [<C key="a">Dialog</C>, "title, on_close, children, description, size, icon, tone", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
                     [<C key="a">Menu</C>, "label, items, on_select, align, variant, icon", "A list of actions, driven by the arrow keys, Home, End, Enter and Escape"],
@@ -2078,7 +2263,7 @@ spidder --version`}
                   last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
                   the tab. An app with a <C>Router</C> is served at every path. A compile error
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
-                  state is not kept across saves. Coming in 0.7.0, on main and not on PyPI yet: an error the app raises
+                  state is not kept across saves. An error the app raises
                   while it runs is shown in a panel on the page, such as &quot;ValueError: invalid literal for int() with
                   base 10: &apos;abc&apos; in Num, app.py&quot;. It names the component and file, not the line yet. See{" "}
                   <A href="/docs/pages#errors">Pages</A>.
@@ -2137,7 +2322,7 @@ spidder --version`}
       <>
                 <H3>Not supported yet</H3>
                 <List>
-                  <li>File uploads and form data</li>
+                  <li>Resuming a broken upload, or sending a large file in pieces</li>
                   <li>The WebAssembly back end</li>
                   <li>
                     Python&apos;s standard library, apart from <C>quote</C>, <C>quote_plus</C> and <C>urlencode</C> from{" "}
@@ -2157,8 +2342,9 @@ spidder --version`}
                     Files left in <C>dist/</C> from earlier builds stay there.
                   </li>
                   <li>
-                    <Strong>No retries, uploads or optimistic updates.</Strong> A failed request stays failed, bodies
-                    are JSON or text, and lists change after the server answers.
+                    <Strong>No retries or optimistic updates.</Strong> A failed request stays failed, and lists change after
+                    the server answers. A picked file is only sent or previewed: its contents can&apos;t be read in the
+                    browser.
                   </li>
                   <li>
                     <Strong>No deploy command.</Strong> <C>dist/</C> is a static folder; upload it to your host yourself.
@@ -2178,6 +2364,12 @@ spidder --version`}
                     </Strong>
                     , such as <C>a[&quot;tags&quot;] + b[&quot;tags&quot;]</C>, uses JavaScript&apos;s <C>+</C>, which
                     is wrong if both are lists. Literals and <C>state([])</C> values are handled.
+                  </li>
+                  <li>
+                    <Strong>Helpers ship whole.</Strong> A release build leaves out the components an app doesn&apos;t
+                    use, but keeps every helper function and constant of each file it uses. For <C>spidder.ui</C> in
+                    0.8.1 that means the file pickers&apos; helpers ship with any app that imports a component, about 4 KB
+                    gzipped.
                   </li>
                   <li>
                     <Strong>A prop read always costs an effect</Strong>, even when the caller passes a constant, because a
@@ -2268,6 +2460,10 @@ spidder --version`}
                     ["Error page", "The page a Router shows, given the error as message, in place of a page that raised. Set with error=."],
                     ["Encoding (a URL)", "Writing each character that means something in a URL, such as & or /, as % and two hex digits, so text can go in it. quote and urlencode do it."],
                     ["Element", "What a view is made of: div(...), a component call, or a list of them. Element, from spidder, is the type hint for one."],
+                    ["MIME type", "A label for what kind of data a file holds, such as image/png or application/pdf. A picked file's type."],
+                    ["Multipart form", "A request body that carries files and text fields together, as an HTML form with a file field sends. A dict holding files is sent as one."],
+                    ["Blob URL", "An address the browser makes for data it holds, such as a picked file. preview(file) gives one, and spidder frees it."],
+                    ["Drop zone", "An element that takes dropped files: in spidder, any element with on_drop."],
                     ["Builder prop", "A prop hinted Callable[[...], Element]: the caller passes a lambda, and the component calls it to build elements for each row."],
                   ]}
                 />
