@@ -70,7 +70,7 @@ export default async function Page() {
 
       <Part id="words" kind="concept" title="The vocabulary">
         <P>
-          spidder keeps four React words where they mean the same thing, and adds four of its own for where it works
+          spidder keeps five React words where they mean the same thing, and adds five of its own for where it works
           differently.
         </P>
         <H3>Words kept from React</H3>
@@ -80,6 +80,7 @@ export default async function Page() {
             [<Strong key="a">component</Strong>, "A function, marked @component, that builds a piece of the page.", <Ch key="b" slug="first-component">Your first component</Ch>],
             [<Strong key="a">props</Strong>, "The values a component takes as parameters. Live: if the caller's value changes, the prop does too.", <Ch key="b" slug="props">Components and props</Ch>],
             [<Strong key="a">children</Strong>, "Elements a caller passes in for the component to place.", <Ch key="b" slug="children-callbacks">Children and callbacks</Ch>],
+            [<Strong key="a">render prop</Strong>, <>A prop that takes a function returning elements. spidder calls it a prop that builds elements, hinted <C key="c">Callable[[...], Element]</C>.</>, <Ch key="b" slug="builders">Props that build elements</Ch>],
             [<Strong key="a">key</Strong>, "A stable id on each list row, so the list can keep, move or remove rows.", <Ch key="b" slug="lists">Lists and keys</Ch>],
           ]}
         />
@@ -111,7 +112,8 @@ export default async function Page() {
             [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
             [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
-            ["Tooltips, and custom table cells", <>The <C key="a">spidder.ui</C> library has twenty components. <C key="b">Dialog</C>, <C key="c">Menu</C> and <C key="d">Table</C> ship in 0.4.0; a <C key="e">Table</C> cell shows text, an avatar or a badge.</>],
+            ["Tooltips, pagination", <>The <C key="a">spidder.ui</C> library has twenty components. A <C key="b">Table</C> shows every row at once, though its cells can hold your own elements (<Ch key="c" slug="builders">Props that build elements</Ch>).</>],
+            [<>Most of the standard library, such as <C key="a">import math</C></>, <>Only <C key="b">quote</C>, <C key="c">quote_plus</C> and <C key="d">urlencode</C> from <C key="e">urllib.parse</C> are compiled (<Ch key="f" slug="pages">Pages</Ch>).</>],
             ["File uploads, retries, caching", "Bodies are JSON or text. A failed request stays failed, and two components fetching one URL make two requests."],
             ["Mouse position, drag and drop", "Event values cover forms: text, ticks, picks, numbers and keys."],
             ["WebAssembly output", "spidder compiles to JavaScript only."],

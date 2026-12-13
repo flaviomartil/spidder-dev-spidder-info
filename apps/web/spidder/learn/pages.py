@@ -1,3 +1,4 @@
+from urllib.parse import urlencode
 from spidder import component, state, location, navigate, Router, div, nav, a, h1, h2, p, ul, li, button, input, span
 
 # A small team directory. Each person's "next" makes a ring, so a person's page can link to the next one.
@@ -94,12 +95,13 @@ def NewPerson():
 @component
 def Search():
     # The search lives in the URL: /search?q=Gr. Typing replaces the visit, so Back skips the keystrokes.
+    # urlencode() encodes the text, so an & or # typed in the box stays part of q.
     _, query = location()
     q = query.get("q", "")
     found = [person for person in PEOPLE if q in person["name"]]
     return div(
         h1("Search", className="text-2xl font-semibold"),
-        input(value=q, on_input=lambda text: navigate("?q=" + text, replace=True), placeholder="Type a name",
+        input(value=q, on_input=lambda text: navigate("?" + urlencode({"q": text}), replace=True), placeholder="Type a name",
               className="mt-4 w-full rounded-lg border border-white/15 bg-transparent px-3 py-2"),
         ul(
             className="mt-3 flex flex-col gap-1 text-sm",

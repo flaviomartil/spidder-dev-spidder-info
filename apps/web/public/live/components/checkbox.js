@@ -14,11 +14,15 @@ export function CheckboxDemo() {
   __el1.appendChild(__c2);
   const __c3 = Checkbox({ checked: () => news.get(), on_change: set_news, label: () => "Send me product news", description: () => "One email a month. Unsubscribe at any time." });
   __el1.appendChild(__c3);
-  const __el4 = document.createElement("p");
-  __el4.className = "text-sm text-zinc-500";
-  const __txt5 = document.createTextNode("");
-  __rt.effect(() => { __txt5.data = __rt.str((terms.get() ? "Ready to sign up." : "Accept the terms to continue.")); });
-  __el4.appendChild(__txt5);
-  __el1.appendChild(__el4);
+  const __c4 = Checkbox({ checked: () => true, on_change: set_terms, label: () => "Terms accepted", disabled: () => true });
+  __el1.appendChild(__c4);
+  const __c5 = Checkbox({ checked: () => false, on_change: set_news, label: () => "Beta features", description: () => "Not available on your plan.", disabled: () => true });
+  __el1.appendChild(__c5);
+  const __el6 = document.createElement("p");
+  __el6.className = "text-sm text-zinc-500";
+  const __txt7 = document.createTextNode("");
+  __rt.effect(() => { __txt7.data = __rt.str((terms.get() ? "Ready to sign up." : "Accept the terms to continue.")); });
+  __el6.appendChild(__txt7);
+  __el1.appendChild(__el6);
   return __el1;
 }

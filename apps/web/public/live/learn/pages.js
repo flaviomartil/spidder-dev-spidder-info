@@ -154,7 +154,7 @@ export function Search() {
   __el4.className = "mt-4 w-full rounded-lg border border-white/15 bg-transparent px-3 py-2";
   __rt.effect(() => __rt.attr(__el4, "value", q.get()));
   __el4.setAttribute("placeholder", "Type a name");
-  __el4.addEventListener("input", (__e) => { const text = __rt.value(__e); __rt.navigate(("?q=" + __rt.str(text)), true); });
+  __el4.addEventListener("input", (__e) => { const text = __rt.value(__e); __rt.navigate(("?" + __rt.str(__rt.pyUrlencode(({"q": text}), false, ""))), true); });
   __el1.appendChild(__el4);
   const __el5 = document.createElement("ul");
   __el5.className = "mt-3 flex flex-col gap-1 text-sm";

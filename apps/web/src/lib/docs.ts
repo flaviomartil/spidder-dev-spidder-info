@@ -39,6 +39,7 @@ export const docsToc = [
       { id: "props", label: "Props" },
       { id: "children", label: "Children" },
       { id: "callbacks", label: "Callbacks" },
+      { id: "builders", label: "Props that build elements" },
     ],
   },
   {

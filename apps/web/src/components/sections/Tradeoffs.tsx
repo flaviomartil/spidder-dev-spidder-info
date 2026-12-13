@@ -1,5 +1,6 @@
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
+import { site } from "@/lib/site";
 
 const tradeoffs = [
   {
@@ -16,7 +17,7 @@ const tradeoffs = [
   },
   {
     title: "It's pre-alpha",
-    body: "There are no file uploads yet. It installs from PyPI, but it's version 0.6.1: don't build production apps on it today.",
+    body: `There are no file uploads yet. It installs from PyPI, but it's version ${site.version}: don't build production apps on it today.`,
   },
 ];
 

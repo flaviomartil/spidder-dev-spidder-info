@@ -2,8 +2,8 @@
  * The spidder.ui components, as the components page shows them.
  *
  * Props, types and defaults are copied from the components in github.com/spidder-dev/components (as released in
- * spidder 0.4.0). Keep them in step with it: the page states them as fact. `since` is the version that added a
- * component or prop; one equal to `site.nextVersion` is not on PyPI yet.
+ * spidder-ui 0.2.0, with spidder 0.7.0). Keep them in step with it: the page states them as fact. `since` is the
+ * spidder version that added a component or prop; one equal to `site.nextVersion` is not on PyPI yet.
  */
 
 export type Prop = {
@@ -194,6 +194,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "on_change", type: "Callable[[bool], None]", description: "Receives the new value, `True` or `False`." },
       { name: "label", type: "str", description: "The text beside it. Required, so it is never unlabelled." },
       { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", since: "0.4.0" },
+      { name: "disabled", type: "bool", default: "False", description: "Locks it as it is: dimmed, and neither mouse nor keyboard can toggle it. From spidder-ui 0.2.0.", since: "0.7.0" },
       className(),
     ],
     notes: ["A real checkbox is underneath, so keyboards and forms treat it as one."],
@@ -275,13 +276,17 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "rows", type: "list", description: "A list of dicts, one per row. Each column's `key` picks the value shown." },
       { name: "empty", type: "str", default: '"Nothing here yet"', description: "Shown when there are no rows." },
       { name: "striped", type: "bool", default: "False", description: "Shades every other row." },
+      { name: "cell", type: "Callable[[dict, str], Element]", default: "None", description: 'Your own elements in cells: a lambda given the row and the column\'s key, which returns elements for that cell, or `None` for the table\'s own. `cell=lambda row, key: Button("Remove", ...) if key == "actions" else None`. The lambda can use your state. From spidder-ui 0.2.0; see [Props that build elements](/docs/builders).', since: "0.7.0" },
       className(),
     ],
     notes: [
       "It sorts as Python's `sorted` does: numbers as numbers, and rows with equal values keep their order, reversed too. In the demo, Ada and Linus are both 36 and never swap.",
       "Sorting moves the rows' elements; it doesn't rebuild them. The sorted column has `aria-sort`.",
       "A bar marks the row under the pointer.",
-      "Apart from avatar and badge columns, a cell shows `str(value)`: there are no other custom cells, no pagination and no selection yet. A column mixing numbers and text can't be sorted, as in Python.",
+      "Without `cell`, a cell shows `str(value)`, or its `Avatar` or `Badge`. A column only your `cell` lambda fills, such as `{\"key\": \"actions\", \"label\": \"\", \"sortable\": False}`, needs no value in the rows if it isn't sortable.",
+      "`TableCell(column, row)` is what the table shows in a cell when `cell` gives `None`: text, an `Avatar` or a `Badge`, as the column says. Put it in your lambda to show the table's own cell beside a button of yours: `div(TableCell(STATUS, row), Button(...))`.",
+      "When a row's data changes, what your lambda built is updated in place; it is rebuilt only when the lambda's choice for that cell changes.",
+      "There is no pagination and no selection yet. A column mixing numbers and text can't be sorted, as in Python.",
     ],
   },
   avatar: {

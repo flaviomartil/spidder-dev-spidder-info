@@ -1,0 +1,39 @@
+pages_url.py
+
+Tags (line 15)
+  tag  row item of the list in <ul>, line 21
+    → `href` of <a>                            line 23  (in each row)
+    → text in <a>                              line 23  (in each row)
+    → text in <span>                           line 24  (in each row)
+
+Tag (line 37)
+  name  prop, line 37
+    → text in <h1>                             line 40
+    → text in <p>                              line 41
+
+Search (line 47)
+  _  from the URL, line 49
+    · never read
+  query  from the URL, line 49
+    → `q`, computed                            line 50
+  q  computed, line 50
+    → `found`, computed                        line 51
+    → `value` of <input>                       line 54
+    → text in <p>                              line 57
+  found  computed, line 51
+    → text in <p>                              line 58
+
+NotFound (line 63)
+  path  from the URL, line 64
+    → text in <p>                              line 67
+  _  from the URL, line 64
+    · never read
+
+App (line 72)
+  the URL's path  changes on navigation, line 81
+    → which page the Router shows              line 81
+    → prop `name` of Tag                       line 81  (while `/tags/<name>` shows)
+
+5 components · 9 live values · 13 wires
+23 elements and 9 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

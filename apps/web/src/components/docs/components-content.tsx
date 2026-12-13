@@ -8,9 +8,17 @@ import { componentDocs, componentsToc, type ComponentDoc } from "@/lib/component
 import { readDemo } from "@/lib/demos";
 import { site } from "@/lib/site";
 
-/** Render `code` spans in a short string. */
+/** Render `code` spans and [links](/path) in a short string. */
 function Inline({ text }: { text: string }) {
-  return <>{text.split(/(`[^`]+`)/).map((part, i) => (part.startsWith("`") ? <C key={i}>{part.slice(1, -1)}</C> : part))}</>;
+  return (
+    <>
+      {text.split(/(`[^`]+`|\[[^\]]+\]\([^)]+\))/).map((part, i) => {
+        if (part.startsWith("`")) return <C key={i}>{part.slice(1, -1)}</C>;
+        const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        return link ? <A key={i} href={link[2]}>{link[1]}</A> : part;
+      })}
+    </>
+  );
 }
 
 /** Marks the version that added a component or prop. */
@@ -138,6 +146,14 @@ export const componentsIntro: Record<"overview" | "usage" | "customise", { title
                   keyboard support: Escape closes a dialog or a menu, and the arrow keys move through a menu. They are
                   made for a light page, which is why the previews below have a light background.
                 </P>
+                <Callout kind="note" title="New in 0.7.0">
+                  <P>
+                    <A href="/components/table">Table</A> takes <C>cell=</C>, a lambda that puts your own elements in its
+                    cells, such as a Remove button in each row, and <C>TableCell</C> shows the table&apos;s own cell beside
+                    them. <A href="/components/checkbox">Checkbox</A> takes <C>disabled=</C>. They are in spidder-ui 0.2.0,
+                    which needs spidder 0.7.0: <C>pip install -U spidder spidder-ui</C>.
+                  </P>
+                </Callout>
                 <Callout kind="note" title="New in 0.4.0">
                   <P>
                     The components and props marked{" "}

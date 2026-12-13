@@ -134,6 +134,13 @@ export const chapters = [
     minutes: 12,
   },
   {
+    slug: "builders",
+    title: "Props that build elements",
+    summary: "Put your own buttons in every row of someone else's list: a prop that takes a lambda, and Table's cell=.",
+    concepts: ["Callable[[...], Element]", "lambda", "fallback", "Table cell="],
+    minutes: 15,
+  },
+  {
     slug: "lifetime",
     title: "Lifetime: timers, setup and cleanup",
     summary: "Run code when a component appears and leaves, and start timers that stop by themselves.",
@@ -158,7 +165,7 @@ export const chapters = [
     slug: "pages",
     title: "Pages",
     summary: "Give an app several pages with a Router, pass part of the address as a prop, and put it online on any static host.",
-    concepts: ["Router", "param", "navigate", "location()", "error page", "rewrite"],
+    concepts: ["Router", "param", "navigate", "location()", "encoding", "error page", "rewrite"],
     minutes: 30,
   },
   {
