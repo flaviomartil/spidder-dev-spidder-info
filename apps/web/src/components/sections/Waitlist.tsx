@@ -19,9 +19,12 @@ export function Waitlist() {
             </h2>
             <p className="mt-5 text-[16.5px] leading-relaxed text-silk-2">
               spidder is on PyPI now: <code className="font-mono text-[15px] text-silk">pip install spidder</code>. Leave
-              your email and we&apos;ll write when a new phase ships, with what changed and how to upgrade.
+              your email and we&apos;ll write when a new version ships, with what changed and how to upgrade.
             </p>
             <WaitlistForm />
+            <p className="mt-4 text-[13px] text-silk-3">
+              Only release emails, nothing else. Every one has an unsubscribe link.
+            </p>
           </div>
         </div>
       </Reveal>
