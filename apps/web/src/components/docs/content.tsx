@@ -111,6 +111,7 @@ export const docsAnchors: Record<string, string> = {
   "props": "/docs/props",
   "children": "/docs/children",
   "callbacks": "/docs/callbacks",
+  "builders": "/docs/builders",
   "lifetime": "/docs/lifetime",
   "fetching": "/docs/fetching",
   "sending": "/docs/sending",
@@ -1153,8 +1154,10 @@ Card("Counter", children=[
                     <C>{'p(f"Clicked {count} times")'}</C> updates in place when the caller&apos;s <C>count</C> changes.
                   </li>
                   <li>
-                    <Strong>Only <C>children</C> takes elements.</Strong> Passing elements to any other parameter is a
-                    compile error that says so.
+                    <Strong>Only <C>children</C> takes elements as they are.</Strong> Passing elements to any other
+                    parameter is a compile error that says so. For elements built from values the component gives,
+                    such as a button in each row of a list, see{" "}
+                    <A href="/docs/builders">Props that build elements</A>.
                   </li>
                 </List>
       </>
@@ -1203,6 +1206,94 @@ Toolbar(on_pick=lambda c: set_color(c))      # the parent owns the state`}
                     <C>spidder.ui</C>&apos;s <C>TextField</C> passes typing up to you.
                   </li>
                 </List>
+      </>
+    ),
+  },
+  builders: {
+    title: "Props that build elements",
+    body: () => (
+      <>
+                <P>
+                  <C>children</C> holds elements the caller builds once. Sometimes a component needs elements{" "}
+                  <Strong>for each of its rows</Strong>: a Delete button in every row of a table, a badge beside some
+                  names. Only the component knows the rows; only the caller knows what to put in them. A prop hinted{" "}
+                  <C>Callable[[...], Element]</C> joins the two: the caller passes a lambda that builds elements, and the
+                  component calls it with each row. New in 0.7.0.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from typing import Callable
+from spidder import component, state, Element, ul, li, span, button
+
+
+@component
+def Board(players: list, action: Callable[[dict], Element] = None):
+    return ul([
+        li(
+            span(player["name"]),
+            action(player) or span("resting") if action else span("resting"),
+            key=player["id"],
+        )
+        for player in players
+    ])
+
+
+@component
+def Game():
+    players, set_players = state(PLAYERS)
+    return Board(
+        players,
+        action=lambda player: button("Rest", on_click=lambda: set_players(
+            [{**x, "playing": False} if x["id"] == player["id"] else x for x in players]))
+        if player["playing"] else None,
+    )`}
+                />
+                <H3>The component&apos;s side</H3>
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["The hint", <><C key="a">Callable[[dict], Element]</C>: the types it is given, then <C key="b">Element</C>, from <C key="c">spidder</C>. <C key="d">Callable[[dict, str], Element]</C> takes two. The result can be written <C key="e">Element | None</C> or <C key="f">Optional[Element]</C>, and the whole hint wrapped in <C key="g">Optional[...]</C>. <C key="h">Callable[..., Element]</C> works too, but then the number of arguments isn&apos;t checked.</>],
+                    ["The default", <><C key="a">= None</C> makes it optional. Any other default is a compile error. With no default, every caller must pass one.</>],
+                    ["Calling it", <>In the view, where an element goes: <C key="a">action(player)</C>. The compiler checks that it is called with as many arguments as the hint says.</>],
+                    ["Your own, for None", <><C key="a">action(player) or span(...)</C> shows the span wherever the lambda gives <C key="b">None</C>.</>],
+                    ["Optional props", <>Calling it when the caller passed none raises <C key="a">TypeError: &apos;NoneType&apos; object is not callable</C>, as in Python. Test it first: <C key="b">action(player) or own if action else own</C>.</>],
+                    ["Passing it on", <><C key="a">Inner(rows, action=action)</C> hands the caller&apos;s lambda to another component, unchanged.</>],
+                    ["Only in the view", <>It builds elements, so it can&apos;t be used as a value: <C key="a">p(action)</C> or <C key="b">x = action(row)</C> is a compile error.</>],
+                  ]}
+                />
+                <H3>The caller&apos;s side</H3>
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["A lambda", <>It takes as many parameters as the hint says, and returns elements, a component call, or <C key="a">None</C>. Anything else, such as <C key="b">action=button(&quot;Hi&quot;)</C>, is a compile error that shows the right form.</>],
+                    ["Choosing", <><C key="a">X if test else None</C> builds <C key="b">X</C> for some rows and leaves the rest to the component. Tests can be chained: <C key="c">A if key == &quot;id&quot; else B if row[&quot;vip&quot;] else None</C>.</>],
+                    ["Your state", <>The lambda is the caller&apos;s code: it reads the caller&apos;s state, and its handlers call the caller&apos;s setters.</>],
+                  ]}
+                />
+                <H3>How it updates</H3>
+                <List>
+                  <li>
+                    <Strong>What the lambda is given is live.</Strong> When a row&apos;s data changes, what the lambda
+                    built updates in place, like any list row: a name in it is rewritten, nothing is built again.
+                  </li>
+                  <li>
+                    <Strong>Swapped only when the choice changes.</Strong> When a test such as <C>player[&quot;playing&quot;]</C>{" "}
+                    flips, the cell swaps between the lambda&apos;s elements and the component&apos;s own. Other changes
+                    to the row leave it in place.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>spidder explain</C> shows it.
+                    </Strong>{" "}
+                    The lambda&apos;s values are listed under the caller as <C>given by Board&apos;s `action`</C>, with
+                    the wires they drive, such as <C>which branch of Board&apos;s `action` builds</C>.
+                  </li>
+                </List>
+                <P>
+                  <C>spidder.ui</C>&apos;s <A href="/components/table">Table</A> takes one, <C>cell=</C>, from{" "}
+                  <C>spidder-ui</C> 0.2.0. The tutorial&apos;s{" "}
+                  <A href="/docs/learn/builders">Props that build elements</A> chapter builds both, step by step.
+                </P>
       </>
     ),
   },
@@ -1482,13 +1573,8 @@ def Person(id: str):
                   reported at its line, before anything runs.
                 </P>
                 <H3 id="errors">When a page raises an error</H3>
-                <Callout kind="note" title="Coming in 0.7.0">
-                  This part is on the compiler&apos;s main line, not on PyPI yet. In 0.6.1, an error in a page goes to the
-                  browser&apos;s console, and the page can be left showing an old or wrong value, such as{" "}
-                  <C>Number NaN</C>.
-                </Callout>
                 <P>
-                  A page can fail while it runs: <C>int(id)</C> at <C>/people/abc</C> raises <C>ValueError</C>, as in
+                  New in 0.7.0. A page can fail while it runs: <C>int(id)</C> at <C>/people/abc</C> raises <C>ValueError</C>, as in
                   Python. The router takes that page away and shows the <C>error=</C> page in its place, given the error
                   as <C>message</C>:
                 </P>
@@ -1526,7 +1612,10 @@ Router({"/people/<id>": Person}, not_found=NotFound, error=Oops)`}
                 </P>
                 <CodeBlock
                   lang="python"
-                  code={`@component
+                  code={`from urllib.parse import urlencode
+
+
+@component
 def NavLink(label: str, to: str):
     path, _ = location()
     return a(label, href=to, className="font-semibold" if path == to else "")
@@ -1537,7 +1626,7 @@ def Search():
     _, query = location()
     return div(
         input(value=query.get("q", ""),
-              on_input=lambda text: navigate("?q=" + text, replace=True)),
+              on_input=lambda text: navigate("?" + urlencode({"q": text}), replace=True)),
         p(f"Results for {query.get('q', '')}"),
     )`}
                 />
@@ -1546,10 +1635,50 @@ def Search():
                   the back button. A key that appears twice gives its first value. Going back or forward returns to where
                   the page was scrolled, once it is rebuilt; a new page starts at the top, or at its <C>#section</C>.
                 </P>
-                <Callout kind="warning" title="Text in a URL isn't encoded for you yet">
-                  <C>navigate(&quot;?q=&quot; + text)</C> sends the text as typed. A <C>&amp;</C>, <C>#</C> or{" "}
-                  <C>+</C> in it changes what the URL means. A way to encode values is on the roadmap.
-                </Callout>
+                <H3 id="url">Text in a URL</H3>
+                <P>
+                  Some characters mean something in a URL: <C>/</C> divides the path, <C>?</C> starts the query,{" "}
+                  <C>&amp;</C> divides it, <C>#</C> ends it and <C>+</C> is a space. Text that holds one has to be{" "}
+                  <Strong>encoded</Strong> before it goes in, each such character written as <C>%</C> and two hex
+                  digits. New in 0.7.0, Python&apos;s own functions do it, compiled:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from urllib.parse import quote, quote_plus, urlencode
+
+navigate("?" + urlencode({"q": text}))          # R&D  ->  ?q=R%26D
+a(name, href="/people/" + quote(name, safe=""))  # UI/UX -> /people/UI%2FUX`}
+                />
+                <Table
+                  head={["Function", "For", "Gives"]}
+                  rows={[
+                    [<C key="a">urlencode(query, doseq=False, safe=&quot;&quot;)</C>, "a whole query string, from a dict", <><C key="b">urlencode({"{"}&quot;q&quot;: &quot;a&amp;b c&quot;{"}"})</C> is <C key="c">q=a%26b+c</C>. With <C key="d">doseq=True</C>, a list value gives the key once per item.</>],
+                    [<C key="a">quote(text, safe=&quot;/&quot;)</C>, "one part of a path", <><C key="b">quote(&quot;a b&quot;)</C> is <C key="c">a%20b</C>. Pass <C key="d">safe=&quot;&quot;</C> to encode <C key="e">/</C> too, so a name with a slash stays one param.</>],
+                    [<C key="a">quote_plus(text, safe=&quot;&quot;)</C>, "one value in a query string", <><C key="b">quote_plus(&quot;a b&quot;)</C> is <C key="c">a+b</C>: as <C key="d">quote</C>, with spaces as <C key="e">+</C>.</>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>You get the text back as it was.</Strong> The router decodes each param, and{" "}
+                    <C>location()</C> decodes each query value, so <C>/people/UI%2FUX</C> shows{" "}
+                    <C>Person(name=&quot;UI/UX&quot;)</C>, and <C>?q=R%26D</C> gives <C>query[&quot;q&quot;] == &quot;R&amp;D&quot;</C>.
+                  </li>
+                  <li>
+                    <Strong>CPython&apos;s answers.</Strong> Each function gives what CPython gives, checked against it, and
+                    takes its arguments the same way, by position or by name.
+                  </li>
+                  <li>
+                    <Strong>Imported by name.</Strong> Write <C>from urllib.parse import quote</C>, then{" "}
+                    <C>quote(...)</C>; <C>import urllib.parse</C> with <C>urllib.parse.quote(...)</C> is a compile error
+                    that says so. A helper of your own called <C>quote</C> stays yours unless the file imports
+                    Python&apos;s.
+                  </li>
+                  <li>
+                    <Strong>Not supported:</Strong> <C>encoding=</C>, <C>errors=</C>, <C>quote_via=</C>, and the
+                    module&apos;s other functions. <C>urlencode</C> also takes a list of pairs written as lists, since a
+                    tuple is a list in the browser.
+                  </li>
+                </List>
                 <H3 id="online">Putting an app with pages online</H3>
                 <P>
                   A static host has no file at <C>/people/42</C>, so it must be told to show the app there.{" "}
@@ -1703,13 +1832,13 @@ Card("Profile", children=[
                     [<C key="a">Stack</C>, "children, gap, horizontal, justify", <><C key="b">gap</C>: sm, md, lg. <C key="c">justify</C>: start, center, end, between</>],
                     [<C key="a">Icon</C>, "name, size", "24 icons, drawn in the current text colour"],
                     [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
-                    [<C key="a">Checkbox</C>, "checked, on_change, label, description", "Clicking anywhere on it toggles it"],
+                    [<C key="a">Checkbox</C>, "checked, on_change, label, description, disabled", <>Clicking anywhere on it toggles it. <C key="b">disabled</C> locks it</>],
                     [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
                     [<C key="a">Tabs</C>, "tabs, selected, on_select, variant", <>Shows the tabs; you show the content. <C key="b">variant</C>: pills, underline</>],
                     [<C key="a">Dialog</C>, "title, on_close, children, description, size, icon, tone", "Modal. Escape, its × or a click outside run on_close; focus returns to what opened it"],
                     [<C key="a">Menu</C>, "label, items, on_select, align, variant, icon", "A list of actions, driven by the arrow keys, Home, End, Enter and Escape"],
-                    [<C key="a">Table</C>, "columns, rows, empty, striped", "Click a header to sort, reverse, then restore. Stable, as Python sorts. Avatar and badge columns"],
+                    [<C key="a">Table</C>, "columns, rows, empty, striped, cell", <>Click a header to sort, reverse, then restore. Stable, as Python sorts. Avatar and badge columns. <C key="b">cell</C> puts your own elements in cells; see <A key="c" href="/docs/builders">Props that build elements</A></>],
                     [<C key="a">Alert</C>, "title, children, tone", <><C key="b">tone</C>: info, success, warning, error</>],
                     [<C key="a">Spinner</C>, "label, size, variant", <>A ring, or bouncing dots with <C key="b">variant=&quot;dots&quot;</C>; screen readers announce the label</>],
                     [<C key="a">Progress</C>, "value, label, tone", "A bar from 0 to 100, with the percentage"],
@@ -1812,7 +1941,8 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                     [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
                     [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
                     [<>Top of a file </>, <>constants and helper functions; see <A key="a" href="/docs/helpers">Helpers and constants</A></>],
-                    ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks</>],
+                    ["Standard library", <><C key="a">from urllib.parse import quote, quote_plus, urlencode</C>, from 0.7.0: see <A key="b" href="/docs/pages#url">Text in a URL</A></>],
+                    ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks, and <A key="b" href="/docs/builders">props that build elements</A></>],
                   ]}
                 />
                 <P>
@@ -2006,11 +2136,13 @@ spidder --version`}
     body: () => (
       <>
                 <H3>Not supported yet</H3>
-                <P>The next milestones, roughly in order:</P>
-                <List ordered>
-                  <li>Custom table cells, such as a badge or a button in a row</li>
+                <List>
                   <li>File uploads and form data</li>
                   <li>The WebAssembly back end</li>
+                  <li>
+                    Python&apos;s standard library, apart from <C>quote</C>, <C>quote_plus</C> and <C>urlencode</C> from{" "}
+                    <C>urllib.parse</C>: <C>import math</C> and other modules aren&apos;t compiled
+                  </li>
                 </List>
                 <H3>Known gaps</H3>
                 <List>
@@ -2133,7 +2265,10 @@ spidder --version`}
                     ["Query string", "The part of a URL after ?, such as ?q=ada. location() gives it as a dict."],
                     ["Base", "The folder an app is served from, such as /myapp/. The app's own paths are written without it."],
                     ["Rewrite", "A host's rule to send its index.html for a path that has no file of its own."],
-                    ["Error page", "The page a Router shows, given the error as message, in place of a page that raised. Set with error=; coming in 0.7.0."],
+                    ["Error page", "The page a Router shows, given the error as message, in place of a page that raised. Set with error=."],
+                    ["Encoding (a URL)", "Writing each character that means something in a URL, such as & or /, as % and two hex digits, so text can go in it. quote and urlencode do it."],
+                    ["Element", "What a view is made of: div(...), a component call, or a list of them. Element, from spidder, is the type hint for one."],
+                    ["Builder prop", "A prop hinted Callable[[...], Element]: the caller passes a lambda, and the component calls it to build elements for each row."],
                   ]}
                 />
                 <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">

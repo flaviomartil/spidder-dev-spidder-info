@@ -17,17 +17,19 @@ function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
 }
 
 export default async function Page() {
-  const [first, hello, pages, errors, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
+  const [first, hello, pages, errors, url, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash, urlModule] = await Promise.all([
     readLearnDemo("pages_first"),
     readLearnDemo("pages_hello"),
     readLearnDemo("pages"),
     readLearnDemo("pages_errors"),
+    readLearnDemo("pages_url"),
     readDemo("public/live/learn/build/pages.txt"),
     readDemo("public/live/learn/build/pages-index.html.txt"),
     readError("route_param_name"),
     readError("route_page_called"),
     readError("route_param_int"),
     readError("route_clash"),
+    readError("url_module"),
   ]);
 
   const appSource = pages.python.slice(pages.python.indexOf("@component\ndef App")).trimEnd();
@@ -54,7 +56,8 @@ export default async function Page() {
         "move between pages with links and navigate(), without reloading",
         "read the address as live values with location(), and keep a search in it",
         "know what back, forward and reload do to your pages and their state",
-        "show an error page, not a broken one, when a page raises (coming in 0.7.0)",
+        "put any text in an address, & and / included, with Python's quote() and urlencode()",
+        "show an error page, not a broken one, when a page raises",
         "put an app with pages online, at the root of a site or in a folder",
       ]}
     >
@@ -366,11 +369,9 @@ Router({"/people/<user>/posts/<post>": Post})   # /people/ada/posts/notes`}
         </P>
         <CodeBlock lang="python" code={`n = int(id) if id.isdigit() else 0`} />
         <P>
-          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python. In 0.6.1, the version
-          on PyPI, the error goes to the browser&apos;s console and the page is left showing an old or wrong value.
-          0.7.0 lets you show an error page instead: see <A href="#errors">When a page raises an error</A>. Either
-          way, where you can, keep ids as text, as this app does: an id no one has gives &quot;No one called
-          nobody&quot;, not an error.
+          A bare <C>int(id)</C> raises a <C>ValueError</C> at <C>/people/abc</C>, as in Python. The router can show an
+          error page then: see <A href="#errors">When a page raises an error</A>. But where you can, keep ids as text,
+          as this app does: an id no one has gives &quot;No one called nobody&quot;, not an error.
         </P>
         <Callout kind="note" title="Checked when you compile">
           Each page in the table must be a component; each param must be one of its props, of type <C>str</C> or
@@ -507,8 +508,9 @@ def Person(id: str):
         <CodeBlock lang="python" code={searchSource} />
         <P>
           The search box doesn&apos;t keep its text in state: the text is in the address, and the box shows it. Typing
-          calls <C>navigate(&quot;?q=&quot; + text, replace=True)</C>, which puts the new text in the address, and{" "}
-          <C>q</C>, <C>found</C> and the list follow. Keeping it there costs nothing and gives three things state
+          calls <C>navigate(&quot;?&quot; + urlencode({"{"}&quot;q&quot;: text{"}"}), replace=True)</C>, which puts the
+          new text in the address, and <C>q</C>, <C>found</C> and the list follow. (<C>urlencode</C> makes the text
+          safe to put in an address; it is the <A href="#url">next part</A>.) Keeping it there costs nothing and gives three things state
           can&apos;t:
         </P>
         <List>
@@ -520,11 +522,83 @@ def Person(id: str):
           <C>replace=True</C> changes the address without adding a visit. Without it, typing &quot;Grace&quot; would add
           five visits, and Back would remove one letter at a time.
         </P>
-        <Callout kind="warning" title="Text in the address isn't encoded for you yet">
-          <C>navigate(&quot;?q=&quot; + text)</C> puts the text in the address as typed. A <C>&amp;</C>, <C>#</C> or{" "}
-          <C>+</C> in it changes what the address means: <C>?q=A&amp;B</C> is <C>q</C> = <C>&quot;A&quot;</C> and a
-          second key <C>B</C>. A way to encode values is on the roadmap. Until then, keep values in the address to
-          letters, digits and spaces.
+      </Part>
+
+      <Part id="url" kind="build" title="Text in an address">
+        <P>
+          An address is text, but not any text. A few characters have jobs in it: <C>/</C> divides the path,{" "}
+          <C>?</C> starts the query, <C>&amp;</C> divides it, <C>#</C> ends it, and <C>+</C> stands for a space. Put
+          someone&apos;s text in an address as it is, and those characters do their jobs instead of being text:
+        </P>
+        <Table
+          head={["You build", "You meant", "The browser reads"]}
+          rows={[
+            [<C key="a">&quot;?q=&quot; + &quot;R&amp;D&quot;</C>, <><C key="b">q</C> is <C key="c">&quot;R&amp;D&quot;</C></>, <><C key="d">q</C> is <C key="e">&quot;R&quot;</C>, and an empty key <C key="f">D</C></>],
+            [<C key="a">&quot;?q=&quot; + &quot;1+1&quot;</C>, <><C key="b">q</C> is <C key="c">&quot;1+1&quot;</C></>, <><C key="d">q</C> is <C key="e">&quot;1 1&quot;</C></>],
+            [<C key="a">&quot;/tags/&quot; + &quot;UI/UX&quot;</C>, "one tag, UI/UX", <>two parts of the path, <C key="b">UI</C> and <C key="c">UX</C>, which no page matches</>],
+          ]}
+        />
+        <Definition term="Encoding">
+          Writing each character that has a job in an address as <C>%</C> and two hex digits, so it is read as text:{" "}
+          <C>&amp;</C> is <C>%26</C>, <C>/</C> is <C>%2F</C>, a space is <C>%20</C> or <C>+</C>. The browser and the
+          router decode it, so the page gets the text back as it was.
+        </Definition>
+        <P>
+          You don&apos;t encode by hand. spidder compiles Python&apos;s own functions for it, from{" "}
+          <C>urllib.parse</C>, and they give the same answers as in Python:
+        </P>
+        <Table
+          head={["Function", "Use it for", "Example"]}
+          rows={[
+            [<C key="a">urlencode(dict)</C>, "a whole query string", <><C key="b">urlencode({"{"}&quot;q&quot;: &quot;R&amp;D&quot;{"}"})</C> is <C key="c">q=R%26D</C></>],
+            [<C key="a">quote(text, safe=&quot;&quot;)</C>, "one part of a path, such as a name", <><C key="b">quote(&quot;UI/UX&quot;, safe=&quot;&quot;)</C> is <C key="c">UI%2FUX</C></>],
+            [<C key="a">quote_plus(text)</C>, "one value you add to a query yourself", <><C key="b">quote_plus(&quot;a b&quot;)</C> is <C key="c">a+b</C></>],
+          ]}
+        />
+        <Step n={1} title="Write it">
+          <CodeBlock lang="python" title="pages_url.py" code={url.python} />
+          <List>
+            <li>
+              <C>from urllib.parse import quote, urlencode</C> is an ordinary Python import. spidder compiles these two
+              names; nothing is installed.
+            </li>
+            <li>
+              <C>tag_path</C> is a helper, as in <A href={chapterHref("python")}>Everyday Python</A>. It passes{" "}
+              <C>safe=&quot;&quot;</C> because <C>quote</C> leaves <C>/</C> alone by default, as in Python, and here a{" "}
+              <C>/</C> must be part of the tag.
+            </li>
+            <li>
+              <C>Tag</C> just shows <C>name</C>: the router has decoded it already. <C>Search</C> reads{" "}
+              <C>query.get(&quot;q&quot;, &quot;&quot;)</C>, also decoded.
+            </li>
+          </List>
+        </Step>
+        <Step n={2} title="Try it">
+          <PagesFrame app="pages_url" title="pages_url.py, running in its own page" height={340} />
+          <List ordered>
+            <li>
+              Look at the grey addresses beside the tags: <C>C%2B%2B</C>, <C>R%26D</C>, <C>UI%2FUX</C>. That is what{" "}
+              <C>quote</C> made.
+            </li>
+            <li>
+              Click <Strong>UI/UX</Strong>. The address bar shows <C>/tags/UI%2FUX</C>, and the page says{" "}
+              <C>name=&apos;UI/UX&apos;</C>: one param, decoded. Go back, and try <Strong>Q&amp;A #1</Strong> and{" "}
+              <Strong>Zoë</Strong>.
+            </li>
+            <li>
+              Go back and click <Strong>UI/UX, as typed</Strong>. Its address is <C>/tags/UI/UX</C>, three parts, so no
+              path matches and you get <C>NotFound</C>. That is what encoding prevents.
+            </li>
+            <li>
+              Open <Strong>Search</Strong> and type <C>R&amp;D</C>. The address becomes <C>?q=R%26D</C>, and{" "}
+              <C>q</C> is <C>&apos;R&amp;D&apos;</C>: one value. Try <C>1+1</C> and <C>#1</C> too.
+            </li>
+          </List>
+        </Step>
+        <Callout kind="tip" title="When to reach for it">
+          Any time text you didn&apos;t write yourself goes into an address: something typed, a name from your data, an
+          id from a server. Fixed paths such as <C>&quot;/people&quot;</C>, and ids you know are letters and digits,
+          don&apos;t need it.
         </Callout>
       </Part>
 
@@ -569,10 +643,6 @@ def Person(id: str):
       </Part>
 
       <Part id="errors" kind="build" title="When a page raises an error">
-        <Callout kind="note" title="Coming in 0.7.0">
-          <C>error=</C> is on the compiler&apos;s main line, not on PyPI yet: <C>pip install spidder</C> gives 0.6.1,
-          which doesn&apos;t accept it. The demo below is built with main.
-        </Callout>
         <P>
           Anyone can type any address, and a page that converts a param can fail. <C>int(&quot;ten&quot;)</C> raises a{" "}
           <C>ValueError</C>, in the browser as in Python. Instead of leaving a page half-updated, the router can take
@@ -726,6 +796,7 @@ host = "github"`}
               { id: "route_page_called", label: "Calling the page", file: "route_page_called.py", output: pageCalled },
               { id: "route_param_int", label: "An int param", file: "route_param_int.py", output: paramInt },
               { id: "route_clash", label: "Two paths that tie", file: "route_clash.py", output: clash },
+              { id: "url_module", label: "urllib.parse.quote", file: "url_module.py", output: urlModule },
             ]}
           />
         </div>
@@ -742,6 +813,18 @@ host = "github"`}
             <Strong>An <C>int</C> param.</Strong> The address is text. Declare <C>id: str</C>, and convert inside.
           </li>
           <li>
+            <Strong>
+              <C>import urllib.parse</C>.
+            </Strong>{" "}
+            spidder compiles the names you import from it: write <C>from urllib.parse import quote</C>, then{" "}
+            <C>quote(...)</C>.
+          </li>
+          <li>
+            <Strong>Forgetting to encode.</Strong> It works until someone types an <C>&amp;</C>, or a name has a{" "}
+            <C>/</C>. Build addresses from other people&apos;s text with <C>urlencode</C> or{" "}
+            <C>quote(..., safe=&quot;&quot;)</C>.
+          </li>
+          <li>
             <Strong>Forgetting the host.</Strong> Everything works with <C>spidder dev</C>, and the first reload on the
             real site is a 404. Build with the <C>--host</C> you deploy to.
           </li>
@@ -751,8 +834,8 @@ host = "github"`}
           </li>
         </List>
         <Callout kind="note" title="What isn't covered">
-          No nested routers, where a page has its own table of sub-pages; no guards that stop a page from being left;
-          and no encoding of values for the address yet.
+          No nested routers, where a page has its own table of sub-pages, and no guards that stop a page from being
+          left.
         </Callout>
       </Part>
 
@@ -778,13 +861,22 @@ host = "github"`}
               explanation: "Same page, new param. That is fast, and it is also why the page's state is kept.",
             },
             {
-              question: "Why does the search use navigate(\"?q=\" + text, replace=True)?",
+              question: "A tag is \"UI/UX\". Which link reaches \"/tags/<name>\" with name=\"UI/UX\"?",
+              options: [
+                { text: "\"/tags/\" + \"UI/UX\"" },
+                { text: "\"/tags/\" + quote(\"UI/UX\")" },
+                { text: "\"/tags/\" + quote(\"UI/UX\", safe=\"\")", correct: true },
+              ],
+              explanation: "quote() leaves / alone unless safe=\"\" says otherwise, as in Python, and an unencoded / splits the path in two.",
+            },
+            {
+              question: "Why does the search use navigate(\"?\" + urlencode({\"q\": text}), replace=True)?",
               options: [
                 { text: "So the text survives a reload and can be shared, without a visit per letter", correct: true },
                 { text: "Because state can't hold text" },
                 { text: "Because replace=True is faster than a push" },
               ],
-              explanation: "The address holds the search, so it survives a reload and can be sent to someone. Replacing keeps Back from undoing one letter at a time.",
+              explanation: "The address holds the search, so it survives a reload and can be sent to someone; urlencode keeps an & or # in the text part of it. Replacing keeps Back from undoing one letter at a time.",
             },
             {
               question: "The app works with spidder dev, but reloading /people/ada on Netlify gives 404. What is missing?",
@@ -820,8 +912,12 @@ host = "github"`}
               holds.
             </>,
             <>
-              Coming in 0.7.0: <C>error=Oops</C> shows <C>Oops(message)</C> in place of a page that raised; the next
-              change of path builds its page afresh.
+              Text from people or data goes into an address encoded: <C>urlencode({"{"}&quot;q&quot;: text{"}"})</C> for a
+              query, <C>quote(name, safe=&quot;&quot;)</C> for a part of a path. The page gets it back decoded.
+            </>,
+            <>
+              <C>error=Oops</C> shows <C>Oops(message)</C> in place of a page that raised; the next change of path builds
+              its page afresh.
             </>,
             <>
               <C>spidder build --host</C> writes the host&apos;s rewrite, and <C>--base</C> serves the app from a folder.

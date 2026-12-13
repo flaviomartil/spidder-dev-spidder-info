@@ -4,7 +4,7 @@ import { Button, Stack, Switch, Table } from "./spidder/ui.js";
 
 export const PEOPLE = [({"id": 1, "name": "Ada Lovelace", "role": "Engineer", "status": "Active", "age": 36}), ({"id": 2, "name": "Grace Hopper", "role": "Admiral", "status": "Away", "age": 45}), ({"id": 3, "name": "Linus Torvalds", "role": "Engineer", "status": "Active", "age": 36}), ({"id": 4, "name": "Margaret Hamilton", "role": "Director", "status": "Offline", "age": 33}), ({"id": 5, "name": "Alan Turing", "role": "Researcher", "status": "Away", "age": 41})];
 
-export const COLUMNS = [({"key": "name", "label": "Name", "avatar": true}), ({"key": "role", "label": "Role", "sortable": false}), ({"key": "status", "label": "Status", "badge": ({"Active": "green", "Away": "amber"})}), ({"key": "age", "label": "Age", "align": "right"})];
+export const COLUMNS = [({"key": "name", "label": "Name", "avatar": true}), ({"key": "role", "label": "Role", "sortable": false}), ({"key": "status", "label": "Status", "badge": ({"Active": "green", "Away": "amber"})}), ({"key": "age", "label": "Age", "align": "right"}), ({"key": "actions", "label": "", "sortable": false})];
 
 export function TableDemo() {
   const people = __rt.signal(PEOPLE);
@@ -14,22 +14,28 @@ export function TableDemo() {
 
   const __el1 = document.createElement("div");
   __el1.className = "flex w-[38rem] max-w-full flex-col gap-4";
-  const __c2 = Table({ columns: () => COLUMNS, rows: () => people.get(), empty: () => "Nobody here", striped: () => striped.get() });
+  const __c2 = Table({ columns: () => COLUMNS, rows: () => people.get(), empty: () => "Nobody here", striped: () => striped.get(), cell: (row, key) => {
+    const __build4 = () => {
+      const __c3 = Button({ label: () => "Remove", on_click: () => set_people(people.get().filter((p) => (!__rt.eq(p["id"], row.get()["id"])))), variant: () => "ghost", size: () => "sm" });
+      return __c3;
+    };
+    return () => ((key.get() === "actions") ? __build4 : null);
+  } });
   __el1.appendChild(__c2);
-  const __c3 = Stack({ children: () => {
-    const __frag4 = document.createDocumentFragment();
-    const __c5 = Switch({ checked: () => striped.get(), on_change: set_striped, label: () => "Striped" });
-    __frag4.appendChild(__c5);
-    const __show6 = __rt.when(() => __rt.truthy(people.get()), () => {
-      const __c7 = Button({ label: () => "Clear rows", on_click: () => set_people([]), variant: () => "secondary", size: () => "sm" });
-      return __c7;
+  const __c5 = Stack({ children: () => {
+    const __frag6 = document.createDocumentFragment();
+    const __c7 = Switch({ checked: () => striped.get(), on_change: set_striped, label: () => "Striped" });
+    __frag6.appendChild(__c7);
+    const __show8 = __rt.when(() => __rt.truthy(people.get()), () => {
+      const __c9 = Button({ label: () => "Clear rows", on_click: () => set_people([]), variant: () => "secondary", size: () => "sm" });
+      return __c9;
     }, () => {
-      const __c8 = Button({ label: () => "Bring them back", on_click: () => set_people(PEOPLE), variant: () => "secondary", size: () => "sm" });
-      return __c8;
+      const __c10 = Button({ label: () => "Bring them back", on_click: () => set_people(PEOPLE), variant: () => "secondary", size: () => "sm" });
+      return __c10;
     });
-    __frag4.appendChild(__show6);
-    return __frag4;
+    __frag6.appendChild(__show8);
+    return __frag6;
   }, horizontal: () => true, justify: () => "between" });
-  __el1.appendChild(__c3);
+  __el1.appendChild(__c5);
   return __el1;
 }

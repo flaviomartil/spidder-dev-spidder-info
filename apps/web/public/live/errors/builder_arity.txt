@@ -1,0 +1,5 @@
+error: `action` is called with 1 argument(s), so its lambda takes 1, found 2
+  --> builder_arity.py:12:43
+   |
+12 |     return Board(["Ada", "Grace"], action=lambda name, index: button("Hi " + name))
+   |                                           ^

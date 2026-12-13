@@ -4,7 +4,11 @@ What changed in each release of spidder on
 [PyPI](https://pypi.org/project/spidder/). Install or upgrade with
 `pip install -U spidder`.
 
-## Unreleased
+## 0.7.0
+
+Error pages for apps with pages, Python's `urllib.parse` for text in a URL,
+and props that take a lambda which builds elements: what `spidder.ui`'s
+`Table` uses for cells of your own, from `spidder-ui` 0.2.0.
 
 ### Added
 
@@ -17,6 +21,34 @@ What changed in each release of spidder on
 - `spidder dev` shows an error the app raises while it runs in a panel on
   the page, with the component and the file it came from, as it shows
   compile errors.
+- **Text in a URL.** `from urllib.parse import quote, quote_plus, urlencode`,
+  Python's own functions, compiled. `navigate("?" + urlencode({"q": text}))`
+  keeps an `&`, `#` or `+` that someone typed as part of the value, and
+  `"/people/" + quote(name, safe="")` keeps a name with a `/` in it as one
+  param. Each gives CPython's answer, checked against CPython for 30 cases,
+  and takes CPython's arguments: `safe=` and `doseq=` by position or by
+  name. A mistake in the arguments, or a name `urllib.parse` has that spidder
+  doesn't compile, is a compile error. A function of your own called `quote`
+  is still yours unless the file imports Python's.
+- **Props that build elements.** A prop annotated `Callable[[...], Element]`
+  (`Element` from `spidder`) takes a lambda that builds elements from values
+  the component gives it: `cell=lambda row, key: button("Delete", ...) if key
+  == "id" else None`. The component calls it in its view, `cell(row, key) or
+  span(...)`, and `None` from the lambda shows the component's own. The
+  lambda can use its caller's state and setters; what it is given is live, so
+  what it built updates in place when a row changes, and is swapped only when
+  its choice does. The lambda's argument count, the default (`None`) and each
+  call are checked when you compile, and `spidder explain` shows the lambda's
+  values and what they write. Apps that don't use it compile exactly as
+  before.
+- `spidder.ui`: `Table(..., cell=lambda row, key: ...)` puts elements of
+  your own in a table's cells, such as a Remove button in an actions column,
+  and `TableCell` is what the table shows in a cell when the lambda returns
+  `None`. `Checkbox(..., disabled=True)` locks a checkbox as it is. These
+  are in the copy built into the compiler, which is used only when the
+  `spidder-ui` package is not installed. `pip install spidder` installs
+  `spidder-ui` 0.1.0, which has neither: they reach pip installs with
+  `spidder-ui` 0.2.0.
 
 ### Changed
 

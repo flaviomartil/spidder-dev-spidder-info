@@ -55,7 +55,11 @@ Card("Counter", children=[
     button("+1", on_click=lambda: set_count(count + 1)),
 ])`}
         />
-        <P>The name matters: only a parameter called <C>children</C> can hold elements.</P>
+        <P>
+          The name matters: only a parameter called <C>children</C> holds elements as they are. (A component that needs
+          different elements for each of its rows, such as a button per row, takes a lambda that builds them instead:{" "}
+          <A href={chapterHref("builders")}>chapter {chapterIndex("builders") + 1}</A>.)
+        </P>
 
         <H3>When are children built?</H3>
         <P>
@@ -224,8 +228,9 @@ Dialog("Saved", on_close=lambda: set_open(False))`}
         </div>
         <List>
           <li>
-            <Strong>Elements passed to a value prop.</Strong> Only <C>children</C> holds elements. Rename the parameter{" "}
-            <C>children</C>, or pass a value instead.
+            <Strong>Elements passed to a value prop.</Strong> Only <C>children</C> holds elements as they are. Rename the
+            parameter <C>children</C>, or pass a value instead. For elements built per row, see{" "}
+            <A href={chapterHref("builders")}>Props that build elements</A>.
           </li>
           <li>
             <Strong>The wrong number of arguments.</Strong> The callback&apos;s hint says how many it takes; the call must

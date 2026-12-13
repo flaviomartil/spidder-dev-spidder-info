@@ -1,0 +1,5 @@
+error: call `quote` by its own name: write `from urllib.parse import quote`, then `quote(...)`
+  --> url_module.py:7:38
+  |
+7 |     return a(name, href="/people/" + urllib.parse.quote(name, safe=""))
+  |                                      ^

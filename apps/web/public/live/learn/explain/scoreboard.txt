@@ -1,0 +1,20 @@
+scoreboard.py
+
+Scoreboard (line 12)
+  players  prop, line 12
+    → which rows the list in <ul> has          line 17
+  player  row item of the list in <ul>, line 17
+    → text in <span>                           line 19  (in each row)
+    → text in <span>                           line 20  (in each row)
+    → argument 1 of `action`                   line 22  (in each row, while what `action` builds shows)
+
+Game (line 36)
+  players  state, line 37
+    → prop `players` of Scoreboard             line 40
+    → text in <p>                              line 56
+  player  given by Scoreboard's `action`, line 40
+    → which branch of Scoreboard's `action` builds line 40  (inside Scoreboard's `action`)
+
+2 components · 4 live values · 7 wires
+14 elements and 6 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

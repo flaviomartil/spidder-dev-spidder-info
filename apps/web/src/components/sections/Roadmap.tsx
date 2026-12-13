@@ -84,10 +84,10 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
-    phase: "Next",
-    title: "Error pages, then custom table cells",
-    body: "For 0.7.0. A page that raises an error is replaced by the Router's error page, and spidder dev shows the error on the page: this part is on main, not on PyPI yet. Then a badge or a button in a Table row, and a way to encode a value for a URL, so a link to /search?q=… can carry any text.",
-    status: "next",
+    phase: "0.7.0",
+    title: "Error pages, text in a URL, and your own table cells",
+    body: "A page that raises an error is replaced by the Router's error page, and spidder dev shows the error on the page. quote, quote_plus and urlencode from urllib.parse put any text in an address. A prop hinted Callable[[...], Element] takes a lambda that builds elements, which is how spidder.ui's Table (spidder-ui 0.2.0) puts a button or a badge of your own in a cell.",
+    status: "done",
   },
   {
     phase: "Later",

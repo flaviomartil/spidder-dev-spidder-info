@@ -540,6 +540,7 @@ const error=new Error(message);
 error.name=name;
 return error;
 }
+const isInt=(value)=>typeof value==="boolean"||Number.isInteger(value);
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
 function receiver(value,kind,method){
@@ -568,6 +569,97 @@ return affixes(prefix,"startswith").some((item)=>text.startsWith(item));
 function pyGet(dict,key,fallback=null){
 receiver(dict,"dict","get");
 return Object.hasOwn(dict,key)?dict[key]:fallback;
+}
+const URL_SAFE="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-~";
+function pyQuote(text,safe="/"){
+if(typeof text!=="string")throw pyError("TypeError","quote_from_bytes() expected bytes");
+if(text==="")return text;
+const lone=text.match(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+if(lone){
+throw pyError(
+"UnicodeEncodeError",
+`'utf-8' codec can't encode character '\\u${lone[0].charCodeAt(0).toString(16)}' in position ${lone.index}: surrogates not allowed`,
+);
+}
+if(typeof safe!=="string")throw pyError("TypeError",`'${typeOf(safe)}' object is not iterable`);
+const keep=URL_SAFE+[...safe].filter((c)=>c<"\x80").join("");
+let out="";
+for(const byte of new TextEncoder().encode(text)){
+const c=String.fromCharCode(byte);
+out+=byte<0x80&&keep.includes(c)?c:"%"+byte.toString(16).toUpperCase().padStart(2,"0");
+}
+return out;
+}
+function pyQuotePlus(text,safe=""){
+if(typeof text==="string"&&!text.includes(" "))return pyQuote(text,safe);
+if(typeof safe!=="string"){
+throw pyError("TypeError",`unsupported operand type(s) for +: '${typeOf(safe)}' and 'bytes'`);
+}
+return pyQuote(text,safe+" ").replaceAll(" ","+");
+}
+function pyUrlencode(query,doseq=false,safe=""){
+let pairs;
+if(isDict(query)){
+pairs=Object.entries(query);
+}else{
+let valid;
+try{
+valid=len(query)===0||Array.isArray(pyAt(query,0));
+}catch{
+valid=false;
+}
+if(!valid)throw pyError("TypeError","not a valid non-string sequence or mapping object");
+pairs=toList(query).map((pair)=>{
+const items=toList(pair);
+if(items.length!==2){
+throw pyError(
+"ValueError",
+items.length<2
+?`not enough values to unpack (expected 2, got ${items.length})`
+:`too many values to unpack (expected 2, got ${items.length})`,
+);
+}
+return items;
+});
+}
+const encode=(value)=>pyQuotePlus(str(value),safe);
+const out=[];
+for(const[key,value]of pairs){
+const k=encode(key);
+if(!truthy(doseq)||typeof value==="string"){
+out.push(k+"="+encode(value));
+continue;
+}
+let items;
+try{
+len(value);
+items=toList(value);
+}catch{
+items=[value];
+}
+for(const item of items)out.push(k+"="+encode(item));
+}
+return out.join("&");
+}
+function sequence(value,what){
+if(typeof value==="string"||Array.isArray(value))return value;
+throw pyError("TypeError",`'${typeOf(value)}' object is not ${what}`);
+}
+function pyAt(base,index){
+if(isDict(base)){
+if(Object.hasOwn(base,index))return base[index];
+throw pyError("KeyError",repr(index));
+}
+sequence(base,"subscriptable");
+const kind=typeof base==="string"?"string":"list";
+if(!isInt(index)){
+throw pyError("TypeError",`${kind} indices must be integers, not '${typeOf(index)}'`);
+}
+const position=Number(index)<0?base.length+Number(index):Number(index);
+if(position<0||position>=base.length){
+throw pyError("IndexError",`${kind} index out of range`);
+}
+return base[position];
 }
 function scope(fn){
 const cleanups=[];
@@ -630,7 +722,7 @@ run(node);
 }
 flushing=false;
 }
-return{eq,truthy,appUrl,each,effect,attr,str,signal,computed,navigate,value,urlPath,urlQuery,pyGet,contains,len,pyStartswith,router,mount};
+return{eq,truthy,appUrl,each,effect,attr,str,signal,computed,navigate,value,urlPath,urlQuery,pyGet,contains,pyUrlencode,len,pyStartswith,router,mount};
 })();
 const __m_pages=(()=>{
 const PEOPLE=[({"id":"ada","name":"Ada Lovelace","role":"Mathematician","next":"grace"}),({"id":"grace","name":"Grace Hopper","role":"Rear admiral","next":"alan"}),({"id":"alan","name":"Alan Turing","role":"Logician","next":"katherine"}),({"id":"katherine","name":"Katherine Johnson","role":"Mathematician","next":"edsger"}),({"id":"edsger","name":"Edsger Dijkstra","role":"Computer scientist","next":"barbara"}),({"id":"barbara","name":"Barbara Liskov","role":"Computer scientist","next":"donald"}),({"id":"donald","name":"Donald Knuth","role":"Author","next":"margaret"}),({"id":"margaret","name":"Margaret Hamilton","role":"Engineer","next":"dennis"}),({"id":"dennis","name":"Dennis Ritchie","role":"Systems programmer","next":"frances"}),({"id":"frances","name":"Frances Allen","role":"Compiler pioneer","next":"john"}),({"id":"john","name":"John Backus","role":"Language designer","next":"radia"}),({"id":"radia","name":"Radia Perlman","role":"Network engineer","next":"ada"})];
@@ -776,7 +868,7 @@ const __el4=document.createElement("input");
 __el4.className="mt-4 w-full rounded-lg border border-white/15 bg-transparent px-3 py-2";
 __rt.effect(()=>__rt.attr(__el4,"value",q.get()));
 __el4.setAttribute("placeholder","Type a name");
-__el4.addEventListener("input",(__e)=>{const text=__rt.value(__e);__rt.navigate(("?q="+__rt.str(text)),true);});
+__el4.addEventListener("input",(__e)=>{const text=__rt.value(__e);__rt.navigate(("?"+__rt.str(__rt.pyUrlencode(({"q":text}),false,""))),true);});
 __el1.appendChild(__el4);
 const __el5=document.createElement("ul");
 __el5.className="mt-3 flex flex-col gap-1 text-sm";

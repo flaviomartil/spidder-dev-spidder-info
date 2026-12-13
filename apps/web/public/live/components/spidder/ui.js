@@ -373,19 +373,21 @@ export function Checkbox(__props = {}) {
   const on_change = __props.on_change;
   const label = __props.label;
   const description = __props.description ?? (() => "");
+  const disabled = __props.disabled ?? (() => false);
   const className = __props.className ?? (() => "");
 
   const __el1 = document.createElement("label");
-  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses("group flex w-fit cursor-pointer items-start gap-3 select-none", className())));
+  __rt.effect(() => __rt.attr(__el1, "class", __rt.mergeClasses(("group flex w-fit items-start gap-3 select-none " + __rt.str((disabled() ? "cursor-not-allowed opacity-50" : "cursor-pointer"))), className())));
   const __el2 = document.createElement("input");
   __el2.className = "peer sr-only";
   __el2.setAttribute("type", "checkbox");
   __rt.effect(() => __rt.attr(__el2, "checked", checked()));
   __rt.effect(() => __rt.attr(__el2, "aria-label", label()));
+  __rt.effect(() => __rt.attr(__el2, "disabled", disabled()));
   __el2.addEventListener("change", (__e) => { if (on_change) on_change(__rt.value(__e)); });
   __el1.appendChild(__el2);
   const __el3 = document.createElement("span");
-  __rt.effect(() => __rt.attr(__el3, "class", ("mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition duration-150 group-active:scale-90 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent/50 motion-reduce:transition-none " + __rt.str((checked() ? "bg-accent bg-linear-to-b from-white/15 to-transparent text-accent-contrast ring-1 ring-accent-strong inset-shadow-[0_1px_0_rgb(255_255_255/0.18)] shadow-sm shadow-accent/30" : "bg-white text-transparent ring-1 ring-zinc-950/15 shadow-[0_1px_2px_rgb(24_24_27/0.05)] group-hover:ring-accent/40")))));
+  __rt.effect(() => __rt.attr(__el3, "class", ("mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent/50 motion-reduce:transition-none " + __rt.str((disabled() ? "" : "group-active:scale-90 ")) + __rt.str((checked() ? "bg-accent bg-linear-to-b from-white/15 to-transparent text-accent-contrast ring-1 ring-accent-strong inset-shadow-[0_1px_0_rgb(255_255_255/0.18)] shadow-sm shadow-accent/30" : ("bg-white text-transparent ring-1 ring-zinc-950/15 shadow-[0_1px_2px_rgb(24_24_27/0.05)] " + __rt.str((disabled() ? "" : "group-hover:ring-accent/40"))))))));
   const __el4 = document.createElement("span");
   __rt.effect(() => __rt.attr(__el4, "class", ("transition duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] " + __rt.str((checked() ? "scale-100 rotate-0 opacity-100" : "scale-0 -rotate-45 opacity-0")))));
   const __c5 = Icon({ name: () => "check", size: () => "sm" });
@@ -811,6 +813,7 @@ export function Table(__props = {}) {
   const rows = __props.rows;
   const empty = __props.empty ?? (() => "Nothing here yet");
   const striped = __props.striped ?? (() => false);
+  const cell = __props.cell ?? null;
   const className = __props.className ?? (() => "");
 
   const sort_by = __rt.signal("");
@@ -868,29 +871,15 @@ export function Table(__props = {}) {
     const __list18 = __rt.each(() => columns(), (column) => column["key"], (column) => {
       const __el19 = document.createElement("td");
       __rt.effect(() => __rt.attr(__el19, "class", ("px-5 py-3.5 whitespace-nowrap " + __rt.str(((__rt.pyGet(column.get(), "align", "left") === "right") ? "text-right text-zinc-700 tabular-nums" : (__rt.eq(column.get()["key"], columns().at(0)["key"]) ? "font-medium text-zinc-950" : "text-zinc-600"))))));
-      const __show20 = __rt.when(() => __rt.truthy(__rt.pyGet(column.get(), "avatar", false)), () => {
-        const __el21 = document.createElement("div");
-        __el21.className = "flex items-center gap-3";
-        const __c22 = Avatar({ name: () => __rt.str(__rt.pyAt(row.get(), column.get()["key"])), size: () => "sm" });
-        __el21.appendChild(__c22);
-        const __el23 = document.createElement("span");
-        const __txt24 = document.createTextNode("");
-        __rt.effect(() => { __txt24.data = __rt.str(__rt.pyAt(row.get(), column.get()["key"])); });
-        __el23.appendChild(__txt24);
-        __el21.appendChild(__el23);
-        return __el21;
-      }, () => {
-        const __show25 = __rt.when(() => __rt.truthy(__rt.pyGet(column.get(), "badge", null)), () => {
-          const __c26 = Badge({ label: () => __rt.str(__rt.pyAt(row.get(), column.get()["key"])), tone: () => __rt.pyGet(column.get()["badge"], __rt.str(__rt.pyAt(row.get(), column.get()["key"])), "slate"), dot: () => true });
-          return __c26;
-        }, () => {
-          const __el27 = document.createElement("span");
-          const __txt28 = document.createTextNode("");
-          __rt.effect(() => { __txt28.data = __rt.str(__rt.pyAt(row.get(), column.get()["key"])); });
-          __el27.appendChild(__txt28);
-          return __el27;
+      const __show20 = __rt.when(() => __rt.truthy(cell), () => {
+        const __pick21 = __rt.pick(cell, [{ get: () => row.get() }, { get: () => column.get()["key"] }], () => {
+          const __c22 = TableCell({ column: () => column.get(), row: () => row.get() });
+          return __c22;
         });
-        return __show25;
+        return __pick21;
+      }, () => {
+        const __c23 = TableCell({ column: () => column.get(), row: () => row.get() });
+        return __c23;
       });
       __el19.appendChild(__show20);
       return __el19;
@@ -901,22 +890,55 @@ export function Table(__props = {}) {
   __el15.appendChild(__list16);
   __el2.appendChild(__el15);
   __el1.appendChild(__el2);
-  const __show29 = __rt.when(() => (!__rt.truthy(shown.get())), () => {
-    const __el30 = document.createElement("div");
-    __el30.className = "flex flex-col items-center gap-3 px-4 py-14 text-center";
-    const __el31 = document.createElement("span");
-    __el31.className = "flex size-12 items-center justify-center rounded-2xl bg-linear-to-b from-zinc-50 to-zinc-100 text-zinc-400 ring-1 ring-inset ring-zinc-950/5";
-    const __c32 = Icon({ name: () => "search", size: () => "lg" });
-    __el31.appendChild(__c32);
-    __el30.appendChild(__el31);
-    const __el33 = document.createElement("span");
-    __el33.className = "text-sm font-medium text-zinc-500";
-    const __txt34 = document.createTextNode("");
-    __rt.effect(() => { __txt34.data = __rt.str(empty()); });
-    __el33.appendChild(__txt34);
-    __el30.appendChild(__el33);
-    return __el30;
+  const __show24 = __rt.when(() => (!__rt.truthy(shown.get())), () => {
+    const __el25 = document.createElement("div");
+    __el25.className = "flex flex-col items-center gap-3 px-4 py-14 text-center";
+    const __el26 = document.createElement("span");
+    __el26.className = "flex size-12 items-center justify-center rounded-2xl bg-linear-to-b from-zinc-50 to-zinc-100 text-zinc-400 ring-1 ring-inset ring-zinc-950/5";
+    const __c27 = Icon({ name: () => "search", size: () => "lg" });
+    __el26.appendChild(__c27);
+    __el25.appendChild(__el26);
+    const __el28 = document.createElement("span");
+    __el28.className = "text-sm font-medium text-zinc-500";
+    const __txt29 = document.createTextNode("");
+    __rt.effect(() => { __txt29.data = __rt.str(empty()); });
+    __el28.appendChild(__txt29);
+    __el25.appendChild(__el28);
+    return __el25;
   }, null);
-  __el1.appendChild(__show29);
+  __el1.appendChild(__show24);
   return __el1;
+}
+
+export function TableCell(__props = {}) {
+  const column = __props.column;
+  const row = __props.row;
+  const className = __props.className ?? (() => "");
+
+  const __show1 = __rt.when(() => __rt.truthy(__rt.pyGet(column(), "avatar", false)), () => {
+    const __el2 = document.createElement("div");
+    __rt.effect(() => __rt.attr(__el2, "class", __rt.mergeClasses("flex items-center gap-3", className())));
+    const __c3 = Avatar({ name: () => __rt.str(__rt.pyAt(row(), column()["key"])), size: () => "sm" });
+    __el2.appendChild(__c3);
+    const __el4 = document.createElement("span");
+    const __txt5 = document.createTextNode("");
+    __rt.effect(() => { __txt5.data = __rt.str(__rt.pyAt(row(), column()["key"])); });
+    __el4.appendChild(__txt5);
+    __el2.appendChild(__el4);
+    return __el2;
+  }, () => {
+    const __show6 = __rt.when(() => __rt.truthy(__rt.pyGet(column(), "badge", null)), () => {
+      const __c7 = Badge({ label: () => __rt.str(__rt.pyAt(row(), column()["key"])), tone: () => __rt.pyGet(column()["badge"], __rt.str(__rt.pyAt(row(), column()["key"])), "slate"), dot: () => true, className: () => className() });
+      return __c7;
+    }, () => {
+      const __el8 = document.createElement("span");
+      __rt.effect(() => __rt.attr(__el8, "class", className()));
+      const __txt9 = document.createTextNode("");
+      __rt.effect(() => { __txt9.data = __rt.str(__rt.pyAt(row(), column()["key"])); });
+      __el8.appendChild(__txt9);
+      return __el8;
+    });
+    return __show6;
+  });
+  return __show1;
 }
