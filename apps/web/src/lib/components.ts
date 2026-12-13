@@ -32,6 +32,12 @@ export type ComponentDoc = {
   notes: string[];
   /** The version that added the whole component, if after 0.3.0. */
   since?: string;
+  /** When to use it, for a component whose use isn't obvious from its name: shown before the preview. */
+  use?: { intro: string; examples: string[]; after: string[] };
+  /** The file in spidder-dev/components that defines it, when it isn't components/<file>.py. */
+  source?: string;
+  /** Its preview is this site's (apps/web/spidder/components/<file>.py), not one from spidder-dev/components. */
+  sitePreview?: boolean;
 };
 
 const children: Prop = { name: "children", type: "element or list", default: "None", description: "What goes inside." };
@@ -371,6 +377,22 @@ export const componentDocs: Record<string, ComponentDoc> = {
     file: "file_thumbnail",
     exportName: "FileThumbnailDemo",
     since: "0.8.1",
+    source: "file_picker",
+    sitePreview: true,
+    use: {
+      intro:
+        "When you build your own screen for picked files and want each file shown as a small square, the way a chat app shows attachments above the text box before you press send: a photo as the photo, a PDF as a page marked PDF. Without it, that square is about fifteen lines: check whether the file is an image, call `preview()`, fit the picture, or draw a page with the extension. `FileThumbnail(file)` is those lines. For example:",
+      examples: [
+        "A message, comment or support-ticket box with attachments, as in the preview below.",
+        "An upload list with a status for each file: \"Uploading 40%\", \"Done\", \"Failed, retry\". `MultiFilePicker` shows one bar for the whole batch.",
+        "A step to check before sending: \"You're about to send these 3 files\", with each one shown.",
+        "The picked file shown where it will go, such as a new product's photo in a preview of the product's card, beside the form.",
+      ],
+      after: [
+        "With `FilePicker` or `MultiFilePicker` you don't need it: they already show each file with it.",
+        "It shows only files picked on this page. An image already on your server can't be shown with it, as `preview()` takes only a picked file: use `img(src=...)` for those.",
+      ],
+    },
     props: [
       { name: "file", type: "dict", description: "A picked file, from a file input, `on_drop` or a picker." },
       { name: "size", type: "str", default: '"md"', description: '`"md"`, a 44px square for a row, or `"fill"`, the whole of its box, for a tile.' },

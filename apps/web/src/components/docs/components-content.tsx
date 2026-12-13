@@ -53,6 +53,26 @@ export async function ComponentBody({ doc }: { doc: ComponentDoc }) {
       <P>
         <Inline text={doc.summary} />
       </P>
+      {doc.use && (
+        <>
+          <H3>When to use it</H3>
+          <P>
+            <Inline text={doc.use.intro} />
+          </P>
+          <List>
+            {doc.use.examples.map((e) => (
+              <li key={e}>
+                <Inline text={e} />
+              </li>
+            ))}
+          </List>
+          {doc.use.after.map((a) => (
+            <P key={a}>
+              <Inline text={a} />
+            </P>
+          ))}
+        </>
+      )}
       <LiveExample src={`/live/components/${doc.file}.js`} exportName={doc.exportName} light showWrites={false} title={`${doc.name}, live`} />
       <CodeBlock code={code} lang="python" title={`${doc.file}.py`} />
       <h3 className="mt-8 mb-1 text-[16px] font-semibold tracking-tight text-silk">Props</h3>
@@ -87,9 +107,18 @@ export async function ComponentBody({ doc }: { doc: ComponentDoc }) {
       )}
       <Callout kind="tip" title={`Improve ${doc.name}`}>
         <P>
-          Its source is <A href={`${site.componentsRepo}/blob/main/components/${doc.file}.py`}>components/{doc.file}.py</A>{" "}
+          Its source is{" "}
+          <A href={`${site.componentsRepo}/blob/main/components/${doc.source ?? doc.file}.py`}>components/{doc.source ?? doc.file}.py</A>{" "}
           in <A href={site.componentsRepo}>spidder-dev/components</A>, and its preview is{" "}
-          <A href={`${site.componentsRepo}/blob/main/previews/${doc.file}.py`}>previews/{doc.file}.py</A>. Working on it
+          {doc.sitePreview ? (
+            <>
+              this site&apos;s{" "}
+              <A href={`${site.siteRepo}/blob/main/apps/web/spidder/components/${doc.file}.py`}>spidder/components/{doc.file}.py</A>
+            </>
+          ) : (
+            <A href={`${site.componentsRepo}/blob/main/previews/${doc.file}.py`}>previews/{doc.file}.py</A>
+          )}
+          . Working on it
           needs only <C>pip install spidder</C>. The <A href={`${site.componentsRepo}/blob/main/CONTRIBUTING.md`}>contributing guide</A>{" "}
           explains how.
         </P>
