@@ -1,4 +1,5 @@
-# What a pull request must pass: the site lints and builds, and the API builds.
+# What a pull request must pass: the site lints with no warnings and builds,
+# the API builds, and the database migrations match the schema.
 
 name: check
 
@@ -9,6 +10,11 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run for the commit before it.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -27,3 +33,37 @@ jobs:
       - run: pnpm --filter server build
         env:
           DATABASE_URL: postgresql://spidder:spidder@localhost:5435/spidder_ui
+
+  # The migrations apply to an empty database, and leave it exactly as
+  # schema.prisma describes. A schema change without its migration fails
+  # here. Fix: pnpm db:migrate, and commit the migration it writes.
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: spidder
+          POSTGRES_PASSWORD: spidder
+          POSTGRES_DB: spidder_ui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spidder"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://spidder:spidder@localhost:5432/spidder_ui
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma migrate deploy
+      - run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
