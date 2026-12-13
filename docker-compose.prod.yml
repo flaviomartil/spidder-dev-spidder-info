@@ -72,6 +72,8 @@ services:
       - sh
       - -c
       - |
+        # Wait for the API to apply its migrations, so the first dump has the tables.
+        sleep 600
         while true; do
           pg_dump --no-owner | gzip > /backups/spidder_ui-$$(date +%F).sql.gz \
             && find /backups -name 'spidder_ui-*.sql.gz' -mtime +14 -delete
