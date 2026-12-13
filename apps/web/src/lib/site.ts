@@ -17,6 +17,8 @@ export const site = {
   componentsRepo: "https://github.com/spidder-dev/components",
   /** The community server. A permanent invite: it never expires. */
   discord: "https://discord.gg/Gth6aVUfzR",
+  /** Public: this site's own repository. */
+  siteRepo: "https://github.com/spidder-dev/spidder-info",
   /** The repo is private until launch: leave this null so no dead link ships. */
   github: null as string | null,
 };
