@@ -372,19 +372,17 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   code={`my-app/
 ├── app.py              the app: its last component is the one mounted
 ├── components/
-│   └── greeting.py     a component app.py imports
+│   └── counter.py      a component app.py imports
 ├── public/             images and other files, copied into the build as they are
+│   └── spidder-logo.svg
 ├── pyproject.toml      the project's settings, under [tool.spidder]
-└── .gitignore          keeps dist/ and __pycache__/ out of git`}
+└── .gitignore          keeps dist/, __pycache__/ and .venv/ out of git`}
                 />
                 <P>
-                  If you made a virtual environment inside the project (<C>uv run</C> does), add a line{" "}
-                  <C>.venv/</C> to <C>.gitignore</C> so git leaves it out too. The next release of spidder writes that
-                  line for you.
-                </P>
-                <P>
-                  The starter app already uses the <A href="/docs/library">component library</A> and imports a component
-                  from another file, so it shows both from the start.
+                  The starter app is a welcome page: the spidder logo, the counter from <C>components/counter.py</C>{" "}
+                  running beside its code, and links to these docs. It shows a component imported from another file and
+                  an image from <C>public/</C>. Change it, or replace it with your app. For ready-made buttons, fields and
+                  dialogs, import them from the <A href="/docs/library">component library</A>.
                 </P>
                 <Table
                   head={["Command", "What it does"]}

@@ -2,7 +2,7 @@
  * The spidder.ui components, as the components page shows them.
  *
  * Props, types and defaults are copied from the components in github.com/spidder-dev/components (as released in
- * spidder-ui 0.3.1, with spidder 0.8.2). Keep them in step with it: the page states them as fact. `since` is the
+ * spidder-ui 0.3.1, with spidder 0.8.3). Keep them in step with it: the page states them as fact. `since` is the
  * spidder version that added a component or prop; one equal to `site.nextVersion` is not on PyPI yet.
  */
 
