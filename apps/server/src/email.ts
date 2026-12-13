@@ -123,28 +123,61 @@ Discord: ${discord}
 ${canReply ? "\nQuestions or ideas? Reply to this email.\n" : ""}
 The spidder team
 
+You're getting this because you joined the waitlist at ${site}.
 Don't want these emails? Unsubscribe: ${unsubscribe}
 `;
 }
 
 function welcomeHtml(unsubscribe: string, canReply: boolean): string {
-  const link = (href: string, text: string) => `<a href="${href}" style="color:#e40c1c">${text}</a>`;
+  const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+  const link = (href: string, text: string) =>
+    `<a href="${href}" style="color:#e40c1c;text-decoration:none;font-weight:600">${text}</a>`;
+  // Email apps don't show SVG, so the logo is a PNG the site serves (apps/web/public/email).
   return `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#ffffff;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#18181b;line-height:1.6">
-<div style="max-width:520px;margin:0 auto">
-<p>Hi,</p>
-<p>Thanks for signing up. You'll get an email when a new version of spidder ships: what changed, and how to upgrade. Nothing else.</p>
-<p>spidder is on PyPI already, so you can try it today:</p>
-<pre style="background:#f4f4f5;border-radius:8px;padding:12px 14px;font-size:14px">pip install spidder</pre>
-<ul style="padding-left:20px">
-<li>${link(`${site}/docs/learn`, "Learn it")}, one chapter at a time</li>
-<li>${link(`${site}/components`, "The components")}</li>
-<li>${link(`${site}/examples`, "Examples")}</li>
-<li>${link(discord, "Discord")}</li>
-</ul>
-${canReply ? "<p>Questions or ideas? Reply to this email.</p>" : ""}
-<p>The spidder team</p>
-<p style="margin-top:32px;font-size:12px;color:#71717a">Don't want these emails? ${link(unsubscribe, "Unsubscribe")}.</p>
-</div>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>You're on the spidder list</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Thanks for joining. One email per release, and you can try spidder today.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5">
+<tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e4e4e7">
+<tr><td style="background:#0b0b0d;padding:28px 32px;border-bottom:3px solid #e40c1c">
+<a href="${site}" style="text-decoration:none"><img src="${site}/email/spidder-logo.png" width="176" height="48" alt="spidder" style="display:block;border:0;color:#f4f4f5;font:700 22px ${font}"></a>
+</td></tr>
+<tr><td style="padding:36px 32px 8px;font-family:${font};color:#18181b">
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.5px">You're on the list.</h1>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#3f3f46">Thanks for signing up. You'll get an email when a new version of spidder ships: what changed, and how to upgrade. Nothing else.</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#3f3f46">spidder is on PyPI already, so you can try it today:</p>
+</td></tr>
+<tr><td style="padding:0 32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="background:#0b0b0d;border-radius:10px;padding:14px 18px;font-family:${mono};font-size:15px;color:#f4f4f5"><span style="color:#e40c1c">$</span>&nbsp;pip install spidder</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:28px 32px 8px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="background:#e40c1c;border-radius:10px"><a href="${site}/docs/learn" style="display:inline-block;padding:13px 24px;font-family:${font};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">Start learning &rarr;</a></td>
+</tr></table>
+<p style="margin:10px 0 0;font-family:${font};font-size:13px;color:#71717a">Learn spidder one chapter at a time.</p>
+</td></tr>
+<tr><td style="padding:24px 32px 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e4e4e7"><tr>
+<td style="padding-top:20px;font-family:${font};font-size:15px;line-height:1.6;color:#3f3f46">${link(`${site}/components`, "Components")}&nbsp;&nbsp;&middot;&nbsp;&nbsp;${link(`${site}/examples`, "Examples")}&nbsp;&nbsp;&middot;&nbsp;&nbsp;${link(discord, "Discord")}</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:20px 32px 36px;font-family:${font};font-size:15px;line-height:1.6;color:#3f3f46">
+${canReply ? `<p style="margin:0 0 16px">Questions or ideas? Reply to this email.</p>` : ""}<p style="margin:0">The spidder team</p>
+</td></tr>
+</table>
+<p style="margin:20px 0 0;font-family:${font};font-size:12px;line-height:1.6;color:#71717a">You're getting this because you joined the waitlist at <a href="${site}" style="color:#71717a">${site.replace(/^https?:\/\//, "")}</a>.<br>Don't want these emails? <a href="${unsubscribe}" style="color:#71717a">Unsubscribe</a>.</p>
+</td></tr>
+</table>
 </body></html>`;
 }
