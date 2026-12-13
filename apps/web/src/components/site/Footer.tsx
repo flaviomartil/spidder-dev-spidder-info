@@ -29,6 +29,7 @@ const columns = [
       { href: "/#waitlist", label: "Get updates" },
       { href: site.pypi, label: "PyPI" },
       { href: site.githubOrg, label: "GitHub" },
+      { href: site.discord, label: "Discord" },
       { href: site.componentsRepo, label: "Contribute components" },
     ],
   },
