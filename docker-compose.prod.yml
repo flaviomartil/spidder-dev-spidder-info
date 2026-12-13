@@ -1,0 +1,91 @@
+# Production on one server: the site, its API, Postgres and a daily backup.
+# From the repository root, with the settings in .env.prod (see .env.prod.example):
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Only the site is published, on WEB_BIND:WEB_PORT, for the server's reverse
+# proxy to forward spidder.in to. The API and the database stay on an internal
+# network: the site proxies /api/* to the API itself.
+name: spidder-info
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spidder
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: spidder_ui
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spidder -d spidder_ui"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: *logging
+
+  server:
+    build: { context: ., target: server }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://spidder:${POSTGRES_PASSWORD}@db:5432/spidder_ui
+      PORT: "4000"
+      CORS_ORIGINS: ${SITE_ORIGIN:-https://spidder.in}
+      # Requests reach the API through the proxy and the site, both on private
+      # addresses: trust those, so each visitor keeps their own rate limit.
+      TRUST_PROXY: uniquelocal
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    logging: *logging
+
+  web:
+    build:
+      context: .
+      target: web
+      args: { API_ORIGIN: "http://server:4000" }
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
+    networks: [internal]
+    logging: *logging
+
+  # A dump of the database every day, kept for 14 days, in BACKUP_DIR on the host.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: spidder
+      PGDATABASE: spidder_ui
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        # Wait for the API to apply its migrations, so the first dump has the tables.
+        sleep 600
+        while true; do
+          pg_dump --no-owner | gzip > /backups/spidder_ui-$$(date +%F).sql.gz \
+            && find /backups -name 'spidder_ui-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    logging: *logging
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
