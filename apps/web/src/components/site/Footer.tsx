@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
-import { site } from "@/lib/site";
+import { SocialIcon } from "@/components/brand/SocialIcon";
+import { site, socials } from "@/lib/site";
 
 const columns = [
   {
@@ -44,6 +45,22 @@ export function Footer() {
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-silk-3">
             Build web interfaces in pure Python, compiled ahead of time to surgical DOM updates.
           </p>
+          <ul className="mt-6 flex items-center gap-4">
+            {socials.map((s) => (
+              <li key={s.name}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`spidder on ${s.label}`}
+                  title={`spidder on ${s.label}`}
+                  className="block text-silk opacity-85 transition hover:-translate-y-0.5 hover:opacity-100"
+                >
+                  <SocialIcon name={s.name} className="size-5" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         {columns.map((col) => (
           <div key={col.title}>
