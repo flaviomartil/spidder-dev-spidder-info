@@ -15,7 +15,11 @@ export function FilePickerDemo() {
   const set_uploading = (v) => uploading.set(v);
   const progress = __rt.signal(0);
   const set_progress = (v) => progress.set(v);
-  __rt.every(() => 0.08, () => (uploading.get() ? (set_progress(__rt.pyMin((progress.get() + 4), 100)), set_uploading((progress.get() < 96))) : undefined));
+  const sent = __rt.signal("");
+  const set_sent = (v) => sent.set(v);
+  const count = __rt.computed(() => ((__rt.truthy(photo.get()) ? 1 : 0) + __rt.len(photos.get())));
+  const files_text = __rt.computed(() => ((count.get() === 1) ? "1 file" : (__rt.str(count.get()) + " files")));
+  __rt.every(() => 0.08, () => (uploading.get() ? ((progress.get() < 96) ? set_progress((progress.get() + 4)) : (set_progress(100), set_uploading(false), set_sent(("Uploaded " + __rt.str(files_text.get()) + ".")), set_photo(null), set_photos([]))) : undefined));
 
   const __el1 = document.createElement("div");
   __el1.className = "grid w-full max-w-3xl gap-8 md:grid-cols-2";
@@ -27,36 +31,47 @@ export function FilePickerDemo() {
   __el2.appendChild(__c4);
   const __c5 = Stack({ children: () => {
     const __frag6 = document.createDocumentFragment();
-    const __c7 = Button({ label: () => "Upload", on_click: () => (set_progress(0), set_uploading(true)), size: () => "sm", disabled: () => (uploading.get() || (!__rt.truthy(__rt.or(photo.get(), () => photos.get())))) });
+    const __c7 = Button({ label: () => "Upload", on_click: () => (set_progress(0), set_sent(""), set_uploading(true)), size: () => "sm", disabled: () => (uploading.get() || (!__rt.truthy(__rt.or(photo.get(), () => photos.get())))) });
     __frag6.appendChild(__c7);
     const __c8 = Button({ label: () => "Cancel", on_click: () => (set_uploading(false), set_progress(0)), variant: () => "secondary", size: () => "sm", disabled: () => (!uploading.get()) });
     __frag6.appendChild(__c8);
     return __frag6;
   }, gap: () => "sm", horizontal: () => true });
   __el2.appendChild(__c5);
-  const __el9 = document.createElement("p");
-  __el9.className = "text-xs text-zinc-500";
-  const __txt10 = document.createTextNode("Upload pretends to send the profile photo and the photos.");
-  __el9.appendChild(__txt10);
-  __el2.appendChild(__el9);
-  const __show11 = __rt.when(() => __rt.truthy(__rt.or(attachments.get(), () => photos.get())), () => {
-    const __el12 = document.createElement("div");
-    __el12.className = "flex flex-wrap gap-2";
-    const __list13 = __rt.each(() => [...attachments.get(), ...photos.get()], (f) => (f["name"] + __rt.str(f["size"])), (f) => {
-      const __c14 = FileThumbnail({ file: () => f.get() });
-      return __c14;
-    });
-    __el12.appendChild(__list13);
+  const __show9 = __rt.when(() => (sent.get() && (!__rt.truthy(__rt.or(photo.get(), () => photos.get())))), () => {
+    const __el10 = document.createElement("p");
+    __el10.className = "text-sm font-medium text-emerald-700";
+    __el10.setAttribute("role", "status");
+    const __txt11 = document.createTextNode("");
+    __rt.effect(() => { __txt11.data = __rt.str(sent.get()); });
+    __el10.appendChild(__txt11);
+    return __el10;
+  }, () => {
+    const __el12 = document.createElement("p");
+    __el12.className = "text-xs text-zinc-500";
+    const __txt13 = document.createTextNode("Upload pretends to send the profile photo and the photos.");
+    __el12.appendChild(__txt13);
     return __el12;
+  });
+  __el2.appendChild(__show9);
+  const __show14 = __rt.when(() => __rt.truthy(__rt.or(attachments.get(), () => photos.get())), () => {
+    const __el15 = document.createElement("div");
+    __el15.className = "flex flex-wrap gap-2";
+    const __list16 = __rt.each(() => [...attachments.get(), ...photos.get()], (f) => (f["name"] + __rt.str(f["size"])), (f) => {
+      const __c17 = FileThumbnail({ file: () => f.get() });
+      return __c17;
+    });
+    __el15.appendChild(__list16);
+    return __el15;
   }, null);
-  __el2.appendChild(__show11);
+  __el2.appendChild(__show14);
   __el1.appendChild(__el2);
-  const __el15 = document.createElement("div");
-  __el15.className = "flex flex-col gap-6";
-  const __c16 = MultiFilePicker({ files: () => attachments.get(), on_change: set_attachments, label: () => "Attachments", hint: () => "Any file, up to 5 of them", max_files: () => 5 });
-  __el15.appendChild(__c16);
-  const __c17 = MultiFilePicker({ files: () => photos.get(), on_change: set_photos, label: () => "Photos", accept: () => "image/*", hint: () => "Images only", view: () => "grid", uploading: () => uploading.get(), progress: () => progress.get() });
-  __el15.appendChild(__c17);
-  __el1.appendChild(__el15);
+  const __el18 = document.createElement("div");
+  __el18.className = "flex flex-col gap-6";
+  const __c19 = MultiFilePicker({ files: () => attachments.get(), on_change: set_attachments, label: () => "Attachments", hint: () => "Any file, up to 5 of them", max_files: () => 5 });
+  __el18.appendChild(__c19);
+  const __c20 = MultiFilePicker({ files: () => photos.get(), on_change: set_photos, label: () => "Photos", accept: () => "image/*", hint: () => "Images only", view: () => "grid", uploading: () => uploading.get(), progress: () => progress.get() });
+  __el18.appendChild(__c20);
+  __el1.appendChild(__el18);
   return __el1;
 }
