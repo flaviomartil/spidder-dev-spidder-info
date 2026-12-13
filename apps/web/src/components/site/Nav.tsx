@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GithubIcon } from "@/components/brand/GithubIcon";
 import { PypiIcon } from "@/components/brand/PypiIcon";
 import { SpiderMark } from "@/components/brand/SpiderMark";
@@ -15,6 +15,7 @@ import { nav, site } from "@/lib/site";
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -22,6 +23,18 @@ export function Nav() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // While the mobile menu is open, Escape closes it and puts focus back on the menu button.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
@@ -79,6 +92,7 @@ export function Nav() {
             Get started
           </Link>
           <button
+            ref={menuButton}
             type="button"
             className="flex size-9 items-center justify-center rounded-lg text-silk-2 hover:text-silk lg:hidden"
             aria-expanded={open}
