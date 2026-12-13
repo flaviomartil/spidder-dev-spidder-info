@@ -10,6 +10,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // Makes the preview image and other links in <head> absolute, as link previews need.
+  metadataBase: new URL(site.url),
   title: {
     default: `${site.name} — ${site.tagline}`,
     template: `%s · ${site.name}`,
@@ -19,7 +21,10 @@ export const metadata: Metadata = {
     title: `${site.name} — ${site.tagline}`,
     description: site.description,
     type: "website",
+    siteName: site.name,
   },
+  // X shows the large preview image only with this card.
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
