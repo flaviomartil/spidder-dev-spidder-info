@@ -5,6 +5,8 @@ export const site = {
   description:
     "Write web interfaces in plain Python. spidder compiles them ahead of time to JavaScript that updates exactly the DOM node that changed. No virtual DOM, no Python interpreter in the browser.",
   status: "Pre-alpha",
+  /** Where the site is served. Links shared elsewhere, the sitemap and robots.txt are made from it. */
+  url: "https://spidder.in",
   /** The version on PyPI. */
   version: "0.8.2",
   /** The next release: what is on the compiler's main line but not on PyPI yet. */
