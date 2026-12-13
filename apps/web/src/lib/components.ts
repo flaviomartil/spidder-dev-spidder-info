@@ -381,10 +381,9 @@ export const componentDocs: Record<string, ComponentDoc> = {
     sitePreview: true,
     use: {
       intro:
-        "When you build your own screen for picked files and want each file shown as a small square, the way a chat app shows attachments above the text box before you press send: a photo as the photo, a PDF as a page marked PDF. Without it, that square is about fifteen lines: check whether the file is an image, call `preview()`, fit the picture, or draw a page with the extension. `FileThumbnail(file)` is those lines. For example:",
+        "When you build your own screen for picked files and want each file shown as a small square, the way a chat app shows attachments above the text box before you press send: a photo as the photo, a PDF as a page marked PDF. Without it, that square is about fifteen lines: check whether the file is an image, call `preview()`, fit the picture, or draw a page with the extension. `FileThumbnail(file)` is those lines, and only those: it draws the square, and nothing else. Names, sizes, buttons and anything else beside it are yours. For example:",
       examples: [
         "A message, comment or support-ticket box with attachments, as in the preview below.",
-        "An upload list with a status for each file: \"Uploading 40%\", \"Done\", \"Failed, retry\". `MultiFilePicker` shows one bar for the whole batch.",
         "A step to check before sending: \"You're about to send these 3 files\", with each one shown.",
         "The picked file shown where it will go, such as a new product's photo in a preview of the product's card, beside the form.",
       ],
