@@ -11,7 +11,7 @@ export function PhotoPicker() {
   const error = __rt.signal(null);
   const answer = __rt.signal(null);
   const progress = __rt.signal(0);
-  const upload = __rt.send("POST", () => "/learn-api/photos", uploading, error, answer, (saved) => set_photos([]), null, progress, __rt.xhrFetch);
+  const upload = __rt.send("POST", () => "/learn-api/photos", uploading, error, answer, (saved) => (set_cover(null), set_photos([])), null, progress, __rt.xhrFetch);
 
   const __el1 = document.createElement("div");
   __el1.className = "flex w-[28rem] max-w-full flex-col gap-5 text-zinc-900";

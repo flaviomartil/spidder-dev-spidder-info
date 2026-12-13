@@ -325,8 +325,8 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   title="Terminal"
                   code={`spidder build
 # Built dist/ from app.py:
-#   app.js (10.7 KB, 3.1 KB gzipped)
-#   styles.css (11.0 KB)
+#   app.js (24.9 KB, 7.1 KB gzipped)
+#   styles.css (27.4 KB)
 #   index.html`}
                 />
                 <P>
@@ -1935,6 +1935,12 @@ host = "github"`}
                     code, or something kept, refers to them.
                   </li>
                   <li>
+                    <Strong>Leaving out what isn&apos;t used.</Strong> From a file the app imports, such as{" "}
+                    <C>spidder.ui</C>, a bundle keeps only the components, helper functions and constants something it
+                    ships uses, following calls from one helper to the next and across files. The entry file is kept
+                    whole, since the bundle exports it. Before 0.8.2 every helper of a used file was kept.
+                  </li>
+                  <li>
                     <Strong>Scoping.</Strong> The runtime and each file become a function that runs once and returns its
                     exports, so names never collide between files.
                   </li>
@@ -1987,7 +1993,7 @@ host = "github"`}
                 <P>
                   <C>spidder.ui</C> is a library of twenty-three components that look good with no styling of your own. It is one
                   file of ordinary spidder components, shipped inside the compiler and compiled with your app, so every
-                  call is checked like your own components&apos; and a release build keeps only the ones you use.
+                  call is checked like your own components&apos; and a release build keeps only the ones you use, and the helpers they call.
                 </P>
                 <Callout kind="tip" title="Every component, with live previews">
                   <P>
@@ -2364,12 +2370,6 @@ spidder --version`}
                     </Strong>
                     , such as <C>a[&quot;tags&quot;] + b[&quot;tags&quot;]</C>, uses JavaScript&apos;s <C>+</C>, which
                     is wrong if both are lists. Literals and <C>state([])</C> values are handled.
-                  </li>
-                  <li>
-                    <Strong>Helpers ship whole.</Strong> A release build leaves out the components an app doesn&apos;t
-                    use, but keeps every helper function and constant of each file it uses. For <C>spidder.ui</C> in
-                    0.8.1 that means the file pickers&apos; helpers ship with any app that imports a component, about 4 KB
-                    gzipped.
                   </li>
                   <li>
                     <Strong>A prop read always costs an effect</Strong>, even when the caller passes a constant, because a

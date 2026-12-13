@@ -192,10 +192,10 @@ export default async function Page() {
         />
         <P>
           Using <C>Button</C> adds about {bytes(sizes.one_button.release - sizes.counter.release)}: the button and its
-          classes, the <C>Spinner</C> and <C>Icon</C> it draws with, and none of the other twenty components. It also
-          carries the plain helper functions the library keeps beside its components, such as the file pickers&apos;
-          type and size checks, and the parts of the runtime they call. A release build leaves out the components you
-          don&apos;t use, but in 0.8.1 not yet the helpers, which is about half of that figure.
+          classes, the <C>Spinner</C> and <C>Icon</C> it draws with, the icons&apos; shapes, and the parts of the
+          runtime they call. None of the other twenty components comes along, and none of the plain helper functions
+          the library keeps beside them, such as the file pickers&apos; type and size checks: a release build keeps a
+          helper only when something it ships calls it. (Before 0.8.2 it kept them all, about 4 KB more.)
           Restyling one with <C>className=</C> adds about 2 KB more, for merging your classes with the
           component&apos;s; an app that restyles nothing leaves that out.
         </P>

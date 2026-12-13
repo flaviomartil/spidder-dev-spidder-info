@@ -6,8 +6,10 @@ from spidder.ui import Button, FilePicker, MultiFilePicker, Stack
 def PhotoPicker():
     cover, set_cover = state(None)
     photos, set_photos = state([])
-    # Once they are saved, the photos go; the cover stays, as the album's.
-    upload, uploading, error, answer, progress = post("/learn-api/photos", then=lambda saved: set_photos([]))
+    # Once they are saved, the pickers empty, ready for the next album.
+    upload, uploading, error, answer, progress = post(
+        "/learn-api/photos", then=lambda saved: (set_cover(None), set_photos([]))
+    )
 
     return div(
         className="flex w-[28rem] max-w-full flex-col gap-5 text-zinc-900",

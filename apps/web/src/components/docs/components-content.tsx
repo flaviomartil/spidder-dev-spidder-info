@@ -364,8 +364,8 @@ Pill("Live", className="bg-emerald-100 px-4")   # green, wider: bg-zinc-100 and 
                     rings, shadows, gradients and the rest. A class of yours that sets nothing of ours is simply added.
                   </li>
                   <li>
-                    It ships only in apps that use it. Every library component uses it, which is about 2 KB of a library
-                    app&apos;s bundle, gzipped.
+                    It ships only in an app that passes <C>className=</C> to a library component, and costs about 2 KB of
+                    its bundle, gzipped. An app that restyles nothing leaves it out.
                   </li>
                 </List>
         </>

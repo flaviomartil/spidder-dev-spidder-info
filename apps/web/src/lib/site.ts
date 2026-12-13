@@ -6,7 +6,7 @@ export const site = {
     "Write web interfaces in plain Python. spidder compiles them ahead of time to JavaScript that updates exactly the DOM node that changed. No virtual DOM, no Python interpreter in the browser.",
   status: "Pre-alpha",
   /** The version on PyPI. */
-  version: "0.8.1",
+  version: "0.8.2",
   /** The next release: what is on the compiler's main line but not on PyPI yet. */
   nextVersion: "0.9.0",
   install: "pip install spidder",
