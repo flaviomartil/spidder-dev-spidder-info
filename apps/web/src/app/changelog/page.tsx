@@ -6,11 +6,13 @@ import { PagedLayout } from "@/components/docs/PagedLayout";
 import { HashRedirect } from "@/components/docs/PagedNav";
 import { changeCounts, changelogToc, readChangelog, releaseHref } from "@/lib/changelog";
 import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Changelog",
   description: "What changed in each release of spidder: what was added, what changed and what was fixed.",
-};
+  path: "/changelog",
+});
 
 export default async function ChangelogPage() {
   const { intro, releases } = await readChangelog();

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, List, P, Step, Strong, Table } from "@/components/docs/prose";
@@ -9,8 +8,9 @@ import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Components and props · Learn" };
+export const metadata = chapterMetadata("props");
 
 /** The text of one exported function in a compiled module. */
 function exportedFunction(code: string, name: string): string {

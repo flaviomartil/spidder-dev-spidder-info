@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
@@ -7,8 +6,9 @@ import { Quiz } from "@/components/learn/Quiz";
 import { WireMap } from "@/components/learn/WireMap";
 import { readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Wires · Learn" };
+export const metadata = chapterMetadata("wires");
 
 /** 1-based numbers of every line containing `needle`. Throws if there are none, so a stale mark fails the build. */
 function linesWith(code: string, needle: string): number[] {

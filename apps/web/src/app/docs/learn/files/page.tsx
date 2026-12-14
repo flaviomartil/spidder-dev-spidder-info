@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
@@ -9,8 +8,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Splitting an app into files · Learn" };
+export const metadata = chapterMetadata("files");
 
 function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
   return <A href={chapterHref(slug)}>{children}</A>;

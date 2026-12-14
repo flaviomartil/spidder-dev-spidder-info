@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
@@ -9,8 +8,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "The component library · Learn" };
+export const metadata = chapterMetadata("library");
 
 type Size = { development: number; release: number };
 

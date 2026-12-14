@@ -6,12 +6,14 @@ import { HashRedirect } from "@/components/docs/PagedNav";
 import { A, C } from "@/components/docs/prose";
 import { componentDocs, componentsAnchors, componentsPagedToc } from "@/lib/components";
 import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Components",
   description:
     "Every spidder.ui component in one place: a live preview, the code to copy, and every prop with its type and default.",
-};
+  path: "/components",
+});
 
 export default function ComponentsPage() {
   const count = Object.keys(componentDocs).length;

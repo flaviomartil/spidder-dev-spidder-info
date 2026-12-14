@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, H3, List, P, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
@@ -6,8 +5,9 @@ import { Quiz } from "@/components/learn/Quiz";
 import { SignalLab } from "@/components/learn/SignalLab";
 import { readDemo, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Under the hood: signals and effects · Learn" };
+export const metadata = chapterMetadata("under-the-hood");
 
 /** One top-level function of the runtime, from its first line to its closing brace. */
 function fn(source: string, signature: string): string {

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, H3, List, P, Step, Strong } from "@/components/docs/prose";
@@ -8,8 +7,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Children and callbacks · Learn" };
+export const metadata = chapterMetadata("children-callbacks");
 
 export default async function Page() {
   const [slots, elementProp, callbackArity, libArity] = await Promise.all([

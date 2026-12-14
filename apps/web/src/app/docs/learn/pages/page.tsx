@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
@@ -9,8 +8,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readDemo, readError, readLearnDemo } from "@/lib/demos";
 import { type ChapterSlug, chapterHref } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Pages · Learn" };
+export const metadata = chapterMetadata("pages");
 
 function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
   return <A href={chapterHref(slug)}>{children}</A>;

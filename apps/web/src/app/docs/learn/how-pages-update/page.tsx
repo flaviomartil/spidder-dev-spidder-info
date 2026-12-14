@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, List, P, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
@@ -6,8 +5,9 @@ import { Quiz } from "@/components/learn/Quiz";
 import { UpdateLab } from "@/components/learn/UpdateLab";
 import { readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "How a page updates · Learn" };
+export const metadata = chapterMetadata("how-pages-update");
 
 /** 1-based numbers of the lines that contain `needle`. */
 function linesWith(code: string, needle: string): number[] {
