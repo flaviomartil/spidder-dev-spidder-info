@@ -67,30 +67,45 @@ services:
     networks: [internal]
     logging: *logging
 
-  # A dump of the database every day, kept for 14 days, in BACKUP_DIR on the host.
+  # A dump of each database every day, kept for 14 days, in BACKUP_DIR on the
+  # host: spidder_ui-<date>.sql.gz (the waitlist) and umami-<date>.sql.gz (the
+  # visit counts). `docker compose logs backup` shows each dump, and each failure.
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      PGHOST: db
-      PGUSER: spidder
-      PGDATABASE: spidder_ui
-      PGPASSWORD: ${POSTGRES_PASSWORD}
+      WAITLIST_PASSWORD: ${POSTGRES_PASSWORD}
+      ANALYTICS_PASSWORD: ${UMAMI_DB_PASSWORD}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
     entrypoint:
       - sh
       - -c
       - |
-        # Wait for the API to apply its migrations, so the first dump has the tables.
+        set -o pipefail
+        # dump NAME HOST USER PASSWORD: the database NAME, into NAME-<date>.sql.gz.
+        # It goes to a temporary file first, so a failed dump never replaces a good one.
+        dump() {
+          file="/backups/$$1-$$(date +%F).sql.gz"
+          if PGPASSWORD="$$4" pg_dump -h "$$2" -U "$$3" -d "$$1" --no-owner | gzip > "$$file.tmp"; then
+            mv "$$file.tmp" "$$file"
+            echo "$$(date -u '+%F %T') dumped $$1: $$file, $$(wc -c < "$$file") bytes"
+          else
+            rm -f "$$file.tmp"
+            echo "$$(date -u '+%F %T') FAILED to dump $$1" >&2
+          fi
+          find /backups -name "$$1-*.sql.gz" -mtime +14 -delete
+        }
+        # Wait for the API and Umami to apply their migrations, so the first dumps have the tables.
         sleep 600
         while true; do
-          pg_dump --no-owner | gzip > /backups/spidder_ui-$$(date +%F).sql.gz \
-            && find /backups -name 'spidder_ui-*.sql.gz' -mtime +14 -delete
+          dump spidder_ui db spidder "$$WAITLIST_PASSWORD"
+          dump umami analytics-db umami "$$ANALYTICS_PASSWORD"
           sleep 86400
         done
     depends_on:
       db: { condition: service_healthy }
+      analytics-db: { condition: service_healthy }
     networks: [internal]
     logging: *logging
 
