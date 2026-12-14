@@ -4,6 +4,7 @@ import { PagedLayout } from "@/components/docs/PagedLayout";
 import { ExampleBody } from "@/components/examples/ExampleBody";
 import { readDemo } from "@/lib/demos";
 import { exampleGroups, examplesPagedToc } from "@/lib/examples";
+import { pageMetadata, plainText, shorten } from "@/lib/metadata";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,7 +21,9 @@ function find(id: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = find((await params).id);
-  return found ? { title: `${found.example.title} · Examples`, description: found.example.summary } : {};
+  if (!found) return {};
+  const { id, title, summary } = found.example;
+  return pageMetadata({ title: `${title} · Examples`, description: shorten(plainText(summary)), path: `/examples/${id}` });
 }
 
 export default async function ExamplePage({ params }: Props) {

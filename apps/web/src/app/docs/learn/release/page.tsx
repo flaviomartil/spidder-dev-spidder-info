@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
@@ -7,8 +6,9 @@ import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/Chapt
 import { Quiz } from "@/components/learn/Quiz";
 import { readDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Shipping a release build · Learn" };
+export const metadata = chapterMetadata("release");
 
 type Size = { development: number; release: number; releaseRaw?: number };
 type Sizes = Record<"counter" | "list" | "tasks" | "tracker" | "runtime", Size>;

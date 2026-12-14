@@ -5,12 +5,14 @@ import { HashRedirect } from "@/components/docs/PagedNav";
 import { A, C, Callout, List, P, Strong } from "@/components/docs/prose";
 import { allExamples, exampleGroups, examplesPagedToc } from "@/lib/examples";
 import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Examples",
   description:
     "Small spidder apps, each running live beside the Python that made it and the JavaScript it compiles to.",
-};
+  path: "/examples",
+});
 
 /** Old links to an example on the single page, /examples#team, go to its page now. */
 const oldAnchors = Object.fromEntries(allExamples.map((e) => [e.id, `/examples/${e.id}`]));

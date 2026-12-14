@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
 import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
@@ -8,8 +7,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Lists and keys · Learn" };
+export const metadata = chapterMetadata("lists");
 
 export default async function Page() {
   const [list, mutation, keyOutside] = await Promise.all([

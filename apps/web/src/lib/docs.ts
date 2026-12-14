@@ -1,74 +1,221 @@
-/** The docs page's sections, in order. The sidebar and the page both read this, so they can't disagree. */
+/**
+ * The docs page's sections, in order. The sidebar and the page both read this, so they can't disagree.
+ * `description` is the section's line in search results and link previews: keep it true to the section.
+ */
 export const docsToc = [
   {
     group: "Introduction",
     items: [
-      { id: "overview", label: "What is spidder?" },
-      { id: "features", label: "Features" },
-      { id: "mental-model", label: "How it works" },
-      { id: "comparison", label: "Compared with React" },
-      { id: "status", label: "Status and requirements" },
+      {
+        id: "overview",
+        label: "What is spidder?",
+        description: "spidder compiles Python UI components ahead of time into small, readable JavaScript that updates exactly the DOM node that changed.",
+      },
+      {
+        id: "features",
+        label: "Features",
+        description: "What spidder does: plain Python with no JSX, surgical DOM updates, no virtual DOM, errors at build time, keyed lists and readable output.",
+      },
+      {
+        id: "mental-model",
+        label: "How it works",
+        description: "The one idea to hold on to: a component body runs once, builds real DOM nodes, and connects each reactive value to the nodes that show it.",
+      },
+      {
+        id: "comparison",
+        label: "Compared with React",
+        description: "If you have used React, most ideas map across directly: state, props, children, conditionals, lists and effects, side by side.",
+      },
+      {
+        id: "status",
+        label: "Status and requirements",
+        description: "spidder is pre-alpha and compiles a deliberately small part of Python. How it is tested, and what you need to install and run it.",
+      },
     ],
   },
   {
     group: "Getting started",
     items: [
-      { id: "quick-start", label: "Quick start" },
-      { id: "projects", label: "Projects and builds" },
-      { id: "styling", label: "Styling with Tailwind" },
-      { id: "tutorials", label: "Tutorial: first component" },
+      {
+        id: "quick-start",
+        label: "Quick start",
+        description: "Install spidder, make a project and run it with live reload: about a minute.",
+      },
+      {
+        id: "projects",
+        label: "Projects and builds",
+        description: "The folder spidder new makes, what each file is for, and what spidder dev and spidder build do with it.",
+      },
+      {
+        id: "styling",
+        label: "Styling with Tailwind",
+        description: "spidder needs no CSS of its own: className takes any class names, and spidder dev and spidder build set Tailwind up for you.",
+      },
+      {
+        id: "tutorials",
+        label: "Tutorial: first component",
+        description: "Build a counter with an increment and a reset button, compile it, and read exactly what spidder generates. About five minutes.",
+      },
     ],
   },
   {
     group: "Guide",
     items: [
-      { id: "components", label: "Components" },
-      { id: "state", label: "State" },
-      { id: "computed", label: "Computed values" },
-      { id: "elements", label: "Elements and attributes" },
-      { id: "events", label: "Events" },
-      { id: "forms", label: "Forms and input" },
-      { id: "conditionals", label: "Conditional rendering" },
-      { id: "lists", label: "Lists and keys" },
-      { id: "helpers", label: "Helpers and constants" },
+      {
+        id: "components",
+        label: "Components",
+        description: "A component is a Python function decorated with @component. Its parameters are its props; its body declares state and returns the view.",
+      },
+      {
+        id: "state",
+        label: "State",
+        description: "state(initial) declares a reactive value. Unpack it into the value and its setter; setting it updates only the nodes that show it.",
+      },
+      {
+        id: "computed",
+        label: "Computed values",
+        description: "A plain assignment in a component body is a computed value: worked out from the values above it, kept up to date with no dependency list.",
+      },
+      {
+        id: "elements",
+        label: "Elements and attributes",
+        description: "Import an element by its HTML tag name. Positional arguments are its children; keywords are classes, attributes, event handlers and keys.",
+      },
+      {
+        id: "events",
+        label: "Events",
+        description: "A keyword starting with on_ binds the DOM event of that name: on_click listens for click, on_submit for submit, and so on.",
+      },
+      {
+        id: "forms",
+        label: "Forms and input",
+        description: "What a handler on a text field, select, checkbox, number input or file input receives: the control's value, never a browser event.",
+      },
+      {
+        id: "conditionals",
+        label: "Conditional rendering",
+        description: "Show and hide parts of a view with Python's conditional expression. There is no separate API.",
+      },
+      {
+        id: "lists",
+        label: "Lists and keys",
+        description: "A list comprehension in child position renders one row per item. Keys keep each row's identity when the list changes.",
+      },
+      {
+        id: "helpers",
+        label: "Helpers and constants",
+        description: "Constants and plain functions at the top of a file keep logic out of the view. They compile to a JavaScript const and function.",
+      },
     ],
   },
   {
     group: "Composition",
     items: [
-      { id: "props", label: "Props" },
-      { id: "children", label: "Children" },
-      { id: "callbacks", label: "Callbacks" },
-      { id: "builders", label: "Props that build elements" },
+      {
+        id: "props",
+        label: "Props",
+        description: "A component's parameters are its props. Pass them as you call any Python function: by position, by keyword, or left to their default.",
+      },
+      {
+        id: "children",
+        label: "Children",
+        description: "A parameter named children holds elements instead of a value, and the component places them wherever it likes in its view.",
+      },
+      {
+        id: "callbacks",
+        label: "Callbacks",
+        description: "How a child tells its parent something: a parameter is a callback when its name starts with on_ or its type hint is Callable.",
+      },
+      {
+        id: "builders",
+        label: "Props that build elements",
+        description: "Props that build elements for each row a component draws, such as a Delete button in every row of a table.",
+      },
     ],
   },
   {
     group: "Time and data",
     items: [
-      { id: "lifetime", label: "Lifetime" },
-      { id: "fetching", label: "Fetching data" },
-      { id: "sending", label: "Sending data" },
-      { id: "uploads", label: "Files and uploads" },
+      {
+        id: "lifetime",
+        label: "Lifetime",
+        description: "Run code while a component is on the page: on_mount, on_cleanup, every and after, from when it appears to when it leaves.",
+      },
+      {
+        id: "fetching",
+        label: "Fetching data",
+        description: "fetch(url) loads data from a server and gives live values: the data, loading and error, and reload to fetch again.",
+      },
+      {
+        id: "sending",
+        label: "Sending data",
+        description: "post, put, patch and delete give a function that sends, and live values for what comes back. Nothing is sent until you call it.",
+      },
+      {
+        id: "uploads",
+        label: "Files and uploads",
+        description: "Pick or drop files, preview an image before it goes, and send files with progress and a way to cancel.",
+      },
     ],
   },
   {
     group: "Apps",
     items: [
-      { id: "imports", label: "Multiple files" },
-      { id: "pages", label: "Pages" },
-      { id: "release", label: "Release builds" },
-      { id: "library", label: "Component library" },
+      {
+        id: "imports",
+        label: "Multiple files",
+        description: "Split an app into files with ordinary Python imports. spidder follows them from the entry file and compiles each file once.",
+      },
+      {
+        id: "pages",
+        label: "Pages",
+        description: "Router shows the page for the URL's path, from a table of paths and the components that draw them.",
+      },
+      {
+        id: "release",
+        label: "Release builds",
+        description: "spidder build compiles an app into one minified file to ship, with only the parts of the runtime it uses.",
+      },
+      {
+        id: "library",
+        label: "Component library",
+        description: "spidder.ui: ready-made components that look good with no styling of your own. A release build keeps only the ones you use.",
+      },
     ],
   },
   {
     group: "Reference",
     items: [
-      { id: "expressions", label: "Supported Python" },
-      { id: "python-semantics", label: "Python semantics" },
-      { id: "errors", label: "Compiler errors" },
-      { id: "cli", label: "CLI: spidder" },
-      { id: "limitations", label: "Limitations" },
-      { id: "glossary", label: "Glossary" },
+      {
+        id: "expressions",
+        label: "Supported Python",
+        description: "Everything the compiler accepts in a component today. Anything else is a compile error with a line number.",
+      },
+      {
+        id: "python-semantics",
+        label: "Python semantics",
+        description: "Your code behaves as Python, not as the JavaScript it compiles to: truthiness, equality, sorting, formatting and negative indexes.",
+      },
+      {
+        id: "errors",
+        label: "Compiler errors",
+        description: "Every compiler error names the file, line and column, points at the code, and usually suggests the fix. Real outputs, captured at build.",
+      },
+      {
+        id: "cli",
+        label: "CLI: spidder",
+        description: "Every spidder command and option: new, dev, build, explain, and compiling a single file.",
+      },
+      {
+        id: "limitations",
+        label: "Limitations",
+        description: "What spidder doesn't support yet, and the known gaps in what it does.",
+      },
+      {
+        id: "glossary",
+        label: "Glossary",
+        description: "The words these docs use, explained: signal, effect, surgical update, branch, ownership, key and more.",
+      },
     ],
   },
 ] as const;
@@ -76,7 +223,7 @@ export const docsToc = [
 export type DocsSectionId = (typeof docsToc)[number]["items"][number]["id"];
 
 /** Every section, flattened, for lookups by id. */
-export const docsSections: readonly { id: DocsSectionId; label: string }[] = docsToc.flatMap((g) => [...g.items]);
+export const docsSections: readonly { id: DocsSectionId; label: string; description: string }[] = docsToc.flatMap((g) => [...g.items]);
 
 /** Where a section's page is: the first is /docs itself, the rest /docs/<id>. */
 export function docsHref(id: DocsSectionId): string {

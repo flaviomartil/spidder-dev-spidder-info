@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { docsContent, loadDocsData } from "@/components/docs/content";
 import { PagedLayout } from "@/components/docs/PagedLayout";
 import { docsGroupOf, docsHref, docsPagedToc, docsSections, type DocsSectionId } from "@/lib/docs";
+import { pageMetadata } from "@/lib/metadata";
 
 type Props = { params: Promise<{ section: string }> };
 
@@ -19,7 +20,9 @@ function find(id: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = find((await params).section);
-  return id ? { title: `${docsContent[id].title} · Docs` } : {};
+  if (!id) return {};
+  const { description } = docsSections.find((s) => s.id === id)!;
+  return pageMetadata({ title: `${docsContent[id].title} · Docs`, description, path: docsHref(id) });
 }
 
 export default async function DocsSectionPage({ params }: Props) {

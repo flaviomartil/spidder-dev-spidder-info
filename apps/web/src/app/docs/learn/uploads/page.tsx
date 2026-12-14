@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, H3, List, P, Step, Strong, Table } from "@/components/docs/prose";
 import { ChapterLayout, Definition, Part, Recap, Timeline } from "@/components/learn/ChapterLayout";
@@ -8,8 +7,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Files and uploads · Learn" };
+export const metadata = chapterMetadata("uploads");
 
 /** The lines of a compiled module that mention any of `words`, trimmed, in order. */
 function linesWith(code: string, words: string[]): string {

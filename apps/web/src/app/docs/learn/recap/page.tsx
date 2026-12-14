@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, Callout, H3, List, P, Strong, Table } from "@/components/docs/prose";
@@ -6,8 +5,9 @@ import { ChapterLayout, Definition, Part, Recap } from "@/components/learn/Chapt
 import { Quiz } from "@/components/learn/Quiz";
 import { readError } from "@/lib/demos";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "What spidder leaves out · Learn" };
+export const metadata = chapterMetadata("recap");
 
 function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
   return <A href={chapterHref(slug)}>{children}</A>;

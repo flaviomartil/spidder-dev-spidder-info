@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { LiveExample } from "@/components/docs/LiveExample";
@@ -9,8 +8,9 @@ import { WireMap } from "@/components/learn/WireMap";
 import { readLearnDemo } from "@/lib/demos";
 import { lineOf } from "@/lib/highlight";
 import { chapterHref, chapterIndex, type ChapterSlug } from "@/lib/learn";
+import { chapterMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Project: a habit tracker · Learn" };
+export const metadata = chapterMetadata("project");
 
 /** One component's source from a demo file: from its decorator to the next component. */
 function componentSource(code: string, name: string): string {

@@ -6,11 +6,13 @@ import { PagedLayout } from "@/components/docs/PagedLayout";
 import { HashRedirect } from "@/components/docs/PagedNav";
 import { docsGroupOf, docsPagedToc } from "@/lib/docs";
 import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Docs",
   description: "Learn spidder: build web interfaces in plain Python, compiled ahead of time to surgical DOM updates.",
-};
+  path: "/docs",
+});
 
 export default async function DocsPage() {
   const data = await loadDocsData();

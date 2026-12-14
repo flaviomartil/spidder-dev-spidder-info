@@ -4,11 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { CourseChapters } from "@/components/learn/ChapterNav";
 import { Footer } from "@/components/site/Footer";
 import { chapterHref, chapters, totalMinutes } from "@/lib/learn";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Learn spidder",
   description: "A step-by-step course: every spidder concept explained, then built, with live examples you can click.",
-};
+  path: "/docs/learn",
+});
 
 const rhythm = [
   { title: "Concept", body: "Each idea is explained first, in plain words, with what it means and why it is that way." },
