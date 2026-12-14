@@ -21,6 +21,18 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // www.spidder.in, or any www. address, goes to the same page without www: one
+  // address per page, for search engines and the visit counter.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www\\.(?<host>.+)" }],
+        destination: "https://:host/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${apiOrigin}/api/:path*` },
