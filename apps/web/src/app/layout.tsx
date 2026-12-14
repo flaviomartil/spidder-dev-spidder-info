@@ -31,6 +31,9 @@ export const viewport: Viewport = {
   themeColor: "#050507",
 };
 
+/** Umami's ID for spidder.in, set when the site is built for production. Unset: no tracker. */
+const analyticsWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+
 /** Runs before the page draws, so a visitor who chose light mode never sees a flash of dark. */
 const applySavedTheme = `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
@@ -44,6 +47,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: applySavedTheme }} />
+        {analyticsWebsiteId && (
+          // Counts visits without cookies; skips browsers that send Do Not Track.
+          <script
+            defer
+            src="/stats/script.js"
+            data-website-id={analyticsWebsiteId}
+            data-host-url="/stats"
+            data-domains="spidder.in"
+            data-do-not-track="true"
+          />
+        )}
       </head>
       <body className="min-h-dvh">
         <SmoothScroll />

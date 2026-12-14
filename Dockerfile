@@ -18,7 +18,11 @@ RUN pnpm install --frozen-lockfile --filter web
 COPY apps/web apps/web
 # Where the site proxies /api/*. Next.js fixes its rewrites at build time.
 ARG API_ORIGIN=http://server:4000
-ENV API_ORIGIN=$API_ORIGIN NEXT_OUTPUT=standalone
+# Visit counting (README, Analytics): both empty means no tracker.
+ARG ANALYTICS_ORIGIN=
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID=
+ENV API_ORIGIN=$API_ORIGIN NEXT_OUTPUT=standalone \
+    ANALYTICS_ORIGIN=$ANALYTICS_ORIGIN NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 RUN pnpm --filter web build
 
 FROM node:24-bookworm-slim AS web

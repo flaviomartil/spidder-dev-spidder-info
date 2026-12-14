@@ -56,7 +56,10 @@ services:
     build:
       context: .
       target: web
-      args: { API_ORIGIN: "http://server:4000" }
+      args:
+        API_ORIGIN: "http://server:4000"
+        ANALYTICS_ORIGIN: "http://analytics:3000"
+        NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
     restart: unless-stopped
     depends_on: [server]
     ports:
@@ -91,8 +94,43 @@ services:
     networks: [internal]
     logging: *logging
 
+  # Visit counting with Umami (README, Analytics). The site forwards /stats/* to
+  # it; its dashboard listens on WEB_BIND:ANALYTICS_PORT for the reverse proxy.
+  analytics:
+    image: ghcr.io/umami-software/umami:3.5.1
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?set UMAMI_DB_PASSWORD in .env.prod}@analytics-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?set UMAMI_APP_SECRET in .env.prod}
+      DISABLE_TELEMETRY: "1"
+    depends_on:
+      analytics-db: { condition: service_healthy }
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${ANALYTICS_PORT:-3002}:3000"
+    networks: [internal]
+    logging: *logging
+
+  # Umami's own database, apart from the waitlist's.
+  analytics-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD}
+      POSTGRES_DB: umami
+    volumes:
+      - analytics-data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: *logging
+
 volumes:
   pgdata:
+  analytics-data:
 
 networks:
   internal:
