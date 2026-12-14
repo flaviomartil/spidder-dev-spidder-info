@@ -1,0 +1,57 @@
+# Deploys main to spidder.in once `check` has passed for a push to main, so a
+# merged pull request goes live by itself. It can also be run by hand from the
+# Actions tab ("Run workflow"), to deploy main again.
+#
+# It runs deploy/deploy.sh on the server over SSH. The server lets the key in
+# DEPLOY_SSH_KEY run that script and nothing else, and only the `production`
+# environment, which accepts deployments from main alone, can read the key.
+#
+# Settings, in the `production` environment:
+#   DEPLOY_SSH_KEY      secret: the private key
+#   DEPLOY_KNOWN_HOSTS  secret: the server's host keys (ssh-keyscan HOST)
+#   DEPLOY_HOST         variable: the server's address
+
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a newer one waits instead of cancelling a build.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A push to main whose check passed, not a pull request's run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://spidder.in
+    steps:
+      - name: Run the deploy script on the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o ServerAliveInterval=30 "root@$HOST" deploy
+
+      - name: Check spidder.in from outside
+        run: curl -fsS -o /dev/null --retry 5 --retry-delay 5 --retry-all-errors https://spidder.in/
