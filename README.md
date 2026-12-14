@@ -218,6 +218,7 @@ A merge to main deploys itself. Once the `check` workflow passes for the push, t
 - **Deploy main again** from the Actions tab: deploy → Run workflow.
 - **A failed check deploys nothing:** the site keeps running the last version that passed.
 - **The key the workflow uses can run only the deploy script.** It sits in the `production` environment, which accepts deployments from main alone.
+- **Backups:** the `backup` service dumps both databases every day into `BACKUP_DIR` and keeps 14 days: `spidder_ui-<date>.sql.gz` (the waitlist) and `umami-<date>.sql.gz` (the visit counts). A failed dump is logged and never replaces a good one: see `docker compose logs backup`. To restore one, load it into an empty database: `gunzip -c spidder_ui-<date>.sql.gz | psql -d spidder_ui`.
 - **After changing `deploy/deploy.sh`,** copy it to the server by hand (`install -m 755 deploy/deploy.sh /home/spidder/deploy.sh`). The server runs its own copy, so a deploy never rewrites the script that is running it.
 
 ## Contributing
