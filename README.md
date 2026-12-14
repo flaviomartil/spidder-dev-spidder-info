@@ -202,6 +202,15 @@ Without the key, joining still works and nothing is sent. The code is in `apps/s
 
 Contacts who unsubscribe from a Broadcast stay in the table but get no more Broadcasts. Resend's free plan sends 100 single emails a day, so on a day with more sign-ups than that, the later welcome emails fail and are logged. Broadcasts are free up to 1,000 contacts.
 
+## Deploying
+
+A merge to main deploys itself. Once the `check` workflow passes for the push, the [deploy workflow](.github/workflows/deploy.yml) connects to the server and runs [`deploy/deploy.sh`](deploy/deploy.sh). The script fast-forwards the server's checkout to main, rebuilds the site and the API with `docker-compose.prod.yml`, and restarts them. The run fails if either doesn't answer afterwards, and its log shows why.
+
+- **Deploy main again** from the Actions tab: deploy → Run workflow.
+- **A failed check deploys nothing:** the site keeps running the last version that passed.
+- **The key the workflow uses can run only the deploy script.** It sits in the `production` environment, which accepts deployments from main alone.
+- **After changing `deploy/deploy.sh`,** copy it to the server by hand (`install -m 755 deploy/deploy.sh /home/spidder/deploy.sh`). The server runs its own copy, so a deploy never rewrites the script that is running it.
+
 ## Contributing
 
 Fixes and improvements are welcome. **Start from an issue, and start work once a maintainer has assigned it to you:** a pull request without an assigned issue is closed without review. The [contributing guide](CONTRIBUTING.md) has the rules, then how the site is put together.
