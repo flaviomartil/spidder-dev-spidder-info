@@ -202,6 +202,15 @@ Without the key, joining still works and nothing is sent. The code is in `apps/s
 
 Contacts who unsubscribe from a Broadcast stay in the table but get no more Broadcasts. Resend's free plan sends 100 single emails a day, so on a day with more sign-ups than that, the later welcome emails fail and are logged. Broadcasts are free up to 1,000 contacts.
 
+## Analytics
+
+Visits are counted with [Umami](https://umami.is), self-hosted beside the site in `docker-compose.prod.yml` (the `analytics` and `analytics-db` services).
+
+- **No cookies, and no personal data is stored,** so there is no consent banner. Browsers that send Do Not Track aren't counted.
+- **The tracker comes from spidder.in itself.** The page loads `/stats/script.js` and reports to `/stats/api/send`, and the site forwards both to Umami (`next.config.ts`).
+- **The dashboard** listens on `WEB_BIND:ANALYTICS_PORT` for the reverse proxy to publish.
+- **The tracker is added only when the site is built with `UMAMI_WEBSITE_ID`** (`.env.prod`). Local runs and forks send nothing.
+
 ## Deploying
 
 A merge to main deploys itself. Once the `check` workflow passes for the push, the [deploy workflow](.github/workflows/deploy.yml) connects to the server and runs [`deploy/deploy.sh`](deploy/deploy.sh). The script fast-forwards the server's checkout to main, rebuilds the site and the API with `docker-compose.prod.yml`, and restarts them. The run fails if either doesn't answer afterwards, and its log shows why.

@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 
 /** Where the Express API runs. The site proxies /api/* to it, so the browser never needs CORS. */
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:4000";
+/** Where Umami runs, when the site counts visits (see the README, Analytics). Unset: no /stats. */
+const analyticsOrigin = process.env.ANALYTICS_ORIGIN;
 
 const nextConfig: NextConfig = {
   // The Docker image (see Dockerfile) runs the standalone server; `next start` locally doesn't need it.
@@ -20,7 +22,16 @@ const nextConfig: NextConfig = {
     },
   },
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${apiOrigin}/api/:path*` },
+      // The visit counter's script and the endpoint it reports to, served from this site.
+      ...(analyticsOrigin
+        ? [
+            { source: "/stats/script.js", destination: `${analyticsOrigin}/script.js` },
+            { source: "/stats/api/send", destination: `${analyticsOrigin}/api/send` },
+          ]
+        : []),
+    ];
   },
 };
 
