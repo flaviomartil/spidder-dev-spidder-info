@@ -143,3 +143,4 @@ export function FileThumbnailDemo() {
   __el1.appendChild(__el27);
   return __el1;
 }
+//# sourceMappingURL=file_thumbnail.js.map

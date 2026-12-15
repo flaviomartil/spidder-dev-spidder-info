@@ -167,9 +167,19 @@ export const docsToc = [
         description: "Split an app into files with ordinary Python imports. spidder follows them from the entry file and compiles each file once.",
       },
       {
+        id: "shared-state",
+        label: "Shared state",
+        description: "state() at the top of a file is one value the whole app shares: a logged-in user, a cart, a theme. Any component imports it, shows it and sets it.",
+      },
+      {
         id: "pages",
         label: "Pages",
         description: "Router shows the page for the URL's path, from a table of paths and the components that draw them.",
+      },
+      {
+        id: "javascript",
+        label: "Calling JavaScript",
+        description: "When spidder lacks something, such as a chart, a map or a payment form, declare a JavaScript function with @js and call it, or give it an element with use=.",
       },
       {
         id: "release",

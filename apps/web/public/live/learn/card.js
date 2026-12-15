@@ -21,3 +21,4 @@ export function ProfileCard() {
   __el1.appendChild(__el6);
   return __el1;
 }
+//# sourceMappingURL=card.js.map

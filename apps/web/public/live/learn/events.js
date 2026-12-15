@@ -50,3 +50,4 @@ export function Scoreboard() {
   __el1.appendChild(__el6);
   return __el1;
 }
+//# sourceMappingURL=events.js.map

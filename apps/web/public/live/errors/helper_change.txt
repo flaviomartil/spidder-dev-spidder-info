@@ -1,0 +1,5 @@
+error: `numbers.append()` changes `numbers`, which this function did not make: Python would change the caller's value too, and spidder never changes a live value in place. Change a copy: `mine = list(numbers)`
+  --> helper_change.py:5:5
+  |
+5 |     numbers.append(sum(numbers))
+  |     ^

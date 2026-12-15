@@ -37,3 +37,4 @@ export function BadgeDemo() {
   __el1.appendChild(__c10);
   return __el1;
 }
+//# sourceMappingURL=badge.js.map

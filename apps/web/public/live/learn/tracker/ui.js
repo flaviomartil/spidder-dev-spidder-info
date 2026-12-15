@@ -39,3 +39,4 @@ export function Streak(__props = {}) {
   __el1.appendChild(__txt2);
   return __el1;
 }
+//# sourceMappingURL=ui.js.map

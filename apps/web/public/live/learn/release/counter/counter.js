@@ -56,12 +56,61 @@ if(el.type==="number"||el.type==="range")return el.value===""?null:Number(el.val
 return el.value;
 }
 const isDict=(value)=>
-value!==null&&typeof value==="object"&&!Array.isArray(value);
+value!==null&&typeof value==="object"&&!Array.isArray(value)&&!(value instanceof PySet)&&!isRecord(value);
+const RECORD=Symbol("record");
+const isRecord=(value)=>value!==null&&typeof value==="object"&&value[RECORD]!==undefined;
+class PySet{
+constructor(items=[]){
+this.items=new Map();
+for(const item of items)this.add(item);
+}
+add(item){
+const key=hashKey(item);
+if(!this.items.has(key))this.items.set(key,item);
+}
+has(item){
+return this.items.has(hashKey(item));
+}
+delete(item){
+return this.items.delete(hashKey(item));
+}
+get size(){
+return this.items.size;
+}
+values(){
+return[...this.items.values()];
+}
+}
+function hashKey(value){
+if(value===null||value===undefined)return"N";
+if(typeof value==="boolean"||typeof value==="number")return"n:"+Number(value);
+if(typeof value==="string")return"s:"+value;
+if(isTuple(value))return"t:"+JSON.stringify(value.map(hashKey));
+throw pyError("TypeError",`unhashable type: '${typeOf(value)}'`);
+}
+const isSet=(value)=>value instanceof PySet;
+function set(items){
+return new PySet(items);
+}
+const TUPLE=Symbol("tuple");
+const isTuple=(value)=>Array.isArray(value)&&value[TUPLE]===true;
+const typeName=(value)=>
+value===null||value===undefined
+?"NoneType"
+:Array.isArray(value)
+?isTuple(value)?"tuple":"list"
+:value instanceof PySet
+?"set"
+:isRecord(value)
+?Object.getPrototypeOf(value).constructor.name
+:isDict(value)
+?"dict"
+:{string:"str",number:"int",boolean:"bool"}[typeof value]??typeof value;
 function str(value){
 if(value===true)return"True";
 if(value===false)return"False";
 if(value===null||value===undefined)return"None";
-if(Array.isArray(value)||isDict(value))return repr(value);
+if(Array.isArray(value)||isDict(value)||isSet(value)||isRecord(value))return repr(value);
 return String(value);
 }
 function repr(value){
@@ -75,12 +124,25 @@ let body=value
 if(quote==="'")body=body.replace(/'/g,"\\'");
 return quote+body+quote;
 }
+if(isTuple(value))return"("+value.map(repr).join(", ")+(value.length===1?",)":")");
+if(isRecord(value)){
+const fields=value[RECORD].fields.map((field)=>`${field}=${repr(value[field])}`);
+return`${typeOf(value)}(${fields.join(", ")})`;
+}
+if(isSet(value))return value.size===0?"set()":"{"+value.values().map(repr).join(", ")+"}";
 if(Array.isArray(value))return"["+value.map(repr).join(", ")+"]";
 if(isDict(value)){
 return"{"+Object.entries(value).map(([k,v])=>`${repr(k)}: ${repr(v)}`).join(", ")+"}";
 }
 return str(value);
 }
+function pyError(name,message){
+const error=new Error(message);
+error.name=name;
+return error;
+}
+const typeOf=(value)=>
+typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
 function scope(fn){
 const cleanups=[];
 const previous=OWNER;

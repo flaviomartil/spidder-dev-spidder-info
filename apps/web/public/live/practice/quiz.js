@@ -95,3 +95,4 @@ export function Quiz() {
   __el1.appendChild(__show2);
   return __el1;
 }
+//# sourceMappingURL=quiz.js.map

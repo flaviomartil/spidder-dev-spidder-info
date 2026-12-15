@@ -57,3 +57,4 @@ export function Timer() {
   __el1.appendChild(__el8);
   return __el1;
 }
+//# sourceMappingURL=timer.js.map

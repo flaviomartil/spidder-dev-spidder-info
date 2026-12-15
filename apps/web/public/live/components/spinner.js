@@ -31,3 +31,4 @@ export function SpinnerDemo() {
   __el1.appendChild(__c8);
   return __el1;
 }
+//# sourceMappingURL=spinner.js.map

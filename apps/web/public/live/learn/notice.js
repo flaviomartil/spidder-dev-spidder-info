@@ -57,3 +57,4 @@ export function SaveButton() {
   __el1.appendChild(__el8);
   return __el1;
 }
+//# sourceMappingURL=notice.js.map

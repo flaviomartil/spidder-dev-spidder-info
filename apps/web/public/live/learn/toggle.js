@@ -55,3 +55,4 @@ export function Faq() {
   __el1.appendChild(__show14);
   return __el1;
 }
+//# sourceMappingURL=toggle.js.map

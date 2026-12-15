@@ -60,3 +60,4 @@ export function PyRules() {
   __el1.appendChild(__el19);
   return __el1;
 }
+//# sourceMappingURL=pyrules.js.map

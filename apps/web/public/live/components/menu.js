@@ -20,3 +20,4 @@ export function MenuDemo() {
   __el1.appendChild(__el3);
   return __el1;
 }
+//# sourceMappingURL=menu.js.map

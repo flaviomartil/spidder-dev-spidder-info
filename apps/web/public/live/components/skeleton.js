@@ -48,3 +48,4 @@ export function SkeletonDemo() {
   __el1.appendChild(__c15);
   return __el1;
 }
+//# sourceMappingURL=skeleton.js.map

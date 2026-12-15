@@ -53,3 +53,4 @@ export function ClassNameDemo() {
   __el1.appendChild(__el18);
   return __el1;
 }
+//# sourceMappingURL=class_name.js.map

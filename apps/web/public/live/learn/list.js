@@ -75,3 +75,4 @@ export function Groceries() {
   __el1.appendChild(__show13);
   return __el1;
 }
+//# sourceMappingURL=list.js.map

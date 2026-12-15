@@ -4,6 +4,131 @@ What changed in each release of spidder on
 [PyPI](https://pypi.org/project/spidder/). Install or upgrade with
 `pip install -U spidder`.
 
+## 0.9.0
+
+The release that removes the walls a real app hits in its first week.
+Helper functions are plain Python now: they branch, loop, catch errors and
+build up lists, dicts and sets of their own. State can be shared across
+components from the top of a file. When spidder lacks something, an app can
+call JavaScript, and hand it an element to draw in. Tuples, sets and
+`@dataclass` records work as Python's do. Errors in the running app point
+at the Python line, and `spidder dev` works offline. Each piece of Python
+behaviour here is checked against CPython itself (336 helper calls).
+No change to `spidder.ui`: spidder-ui 0.3.1 is current.
+
+### Added
+
+- **`spidder dev` works offline.** It loaded Tailwind's in-browser compiler
+  from a CDN on every page load, so it needed the internet. That compiler
+  (`@tailwindcss/browser` 4.3.5, the version builds use, MIT) now ships
+  inside spidder and the dev server serves it: the dev page loads nothing
+  from the network. `spidder build` still downloads Tailwind's standalone
+  program on its first run and works offline after; its error when that
+  fails now mentions `SPIDDER_TAILWIND`.
+- **Source maps.** `spidder dev` writes a map beside each compiled file, so
+  the browser's developer tools show an error, or a breakpoint, at the line
+  in your Python file. Statements in helpers, elements, computed values,
+  requests and lifetime functions map to their lines. `spidder build
+  --source-map` writes `app.js.map` for a release bundle too, mapping back
+  to every Python file in it; it is off by default, since the map holds the
+  Python source. Without it, release bundles are byte for byte what they
+  were.
+- **Dataclasses.** `@dataclass class Todo:` with typed fields, defaults and
+  `field(default_factory=list)`. `Todo(1, "milk")` is checked against the
+  fields when it compiles and `Todo(**row)` when it runs; `todo.text` reads
+  a field; `replace(todo, done=True)` makes a changed copy and `asdict(todo)`
+  a dict to send. Records print as `Todo(id=1, text='milk', done=False)`,
+  are equal when their class and fields are, are always true, cannot go in
+  a set, and raise `AttributeError` for a field they lack; sending one
+  raises `TypeError`, as Python's `json` does. `isinstance(x, Todo)` checks
+  for one. `@dataclass(frozen=True)` is accepted. Not yet: changing a field
+  in place (an error that suggests `replace`), methods, and inheritance.
+  A class without `@dataclass` is now an error, where it was ignored.
+- **Sets.** `{1, 2}`, `set()`, `set(items)` and `{t for t in tags}`, with
+  `in`, `len`, `|`, `&`, `-`, `^`, `<=` and `<` as subset, and `union`,
+  `intersection`, `difference`, `symmetric_difference`, `issubset`,
+  `issuperset` and `isdisjoint`. A helper's own set can `add`, `discard`,
+  `remove`, `update` and `clear`. Items are compared as Python compares
+  them: `1` and `True` are one item, two equal tuples are one, and a list
+  cannot be one (`TypeError: unhashable type`). A set prints as `{1, 2}`,
+  and as `set()` when empty. `|`, `&` and `^` on integers work on their
+  bits. Sending a set in a request raises `TypeError`, as Python's `json`
+  does. One difference: a set keeps the order items were added in, where
+  Python's order comes from hashing (and for strings changes from run to
+  run), so `str()` of a set can list them differently.
+- **Tuples.** `(x, y)`, `(item,)`, `()`, `return low, high` and
+  `tuple(items)`. They print as Python's (`(1, 2)`, `(1,)`), a tuple never
+  equals a list, `+` joins a tuple only to a tuple, `*` and slices keep
+  one, and they cannot be changed. `enumerate`, `zip` and `.items()` now
+  give tuples, as in Python, so `str(list(enumerate("ab")))` is
+  `[(0, 'a'), (1, 'b')]`. `isinstance(x, tuple)` checks for one, and a
+  prop annotated `tuple` is one.
+- **`map`, `filter` and `isinstance`.** `map(str, items)`,
+  `map(str.upper, words)`, `filter(lambda x: x > 0, items)` and
+  `filter(None, items)` take a lambda, a builtin, a `str` method, a helper
+  or a `@js` function, and give a list (Python gives an iterator to turn
+  into one). `isinstance(x, int)` and `isinstance(x, (list, dict))` check
+  `str`, `int`, `float`, `bool`, `list` and `dict`; a bool is an int, as in
+  Python, and a whole-valued float counts as an int.
+- **Calling JavaScript.** `@js("./chart.js")` over `def draw_chart(element,
+  points: list): ...` declares a JavaScript function, from a file beside
+  the Python file or a URL (`name=` for its JavaScript name, or
+  `"default"`). Call it in a view, a handler, `on_mount` or a helper; calls
+  are checked against its parameters, defaults written in Python are passed,
+  and `-> str` says what it returns. Pass it a setter and JavaScript can set
+  state when its answer is ready.
+- **`use=` on elements.** `div(use=lambda el: draw_chart(el, points))`
+  gives the element to JavaScript once it is on the page, and again when
+  what it reads changes; a function it returns is called before the next
+  run and when the element leaves.
+- `spidder dev` serves the app's JavaScript files and `spidder build`
+  copies them, with the app's own files they import. A bare package name is
+  an error that suggests a CDN URL.
+
+- **Shared state.** `cart, set_cart = state([])` at the top of a file is
+  one value the whole app shares. Any component, in any file, imports it
+  (`from store import cart, set_cart`), shows it and sets it; setting it
+  writes only the places that show it, on every page, and it keeps its
+  value while pages change. A component's own `state()` with the same name
+  hides it, as in Python. A helper or constant cannot read or set it (it
+  would not update what shows it), and says to pass the value in.
+  `spidder explain` lists it under each component that reads it.
+
+- **Statements in helpers.** `if`/`elif`/`else`, `for` (with `for i, x in
+  ...`), `while`, `break`, `continue`, `pass`, any number of `return`s (a
+  helper that falls off the end returns `None`), `x += 1` and the other
+  `op=` forms, and `a, b = b, a + b`.
+- **Errors.** `try`/`except`/`finally`, `except (KeyError, ValueError) as
+  e`, a bare `except:`, `raise ValueError("...")` and a bare `raise` inside
+  `except`. `except LookupError` catches a `KeyError` and `except
+  ArithmeticError` a `ZeroDivisionError`, as in Python; `e` holds the
+  error's message, what `str(e)` gives in Python.
+- **Changing a list or dict the helper made.** `append`, `extend`,
+  `insert`, `pop`, `remove`, `clear`, `update`, `xs[i] = v`, `counts[k] +=
+  1` and `del d[k]`, on a list or dict the helper made itself (`rows = []`,
+  `mine = list(items)`). Changing a value it was given is a compile error
+  that says to change a copy: Python would change the caller's value too,
+  and that value may be a component's live value.
+- `tests/helpers.mjs` runs 106 calls of the helpers in
+  `tests/fixtures/parts/logic.py` against CPython's answers
+  (`tools/helpers-oracle.py`), errors included.
+
+### Changed
+
+- **`<`, `<=`, `>` and `>=` follow Python when neither side's kind is
+  known.** They compiled to JavaScript's, which compares two lists as text:
+  `[10] < [9]` was true, and comparing a list with a string did not raise.
+  With neither side known to be a number or a string, they now compare as
+  Python does, item by item, raising `TypeError` where Python does.
+  `count < 10` and `name > "m"` still compile to JavaScript's.
+- **`+` follows Python when neither side's kind is known.** `a + b` on two
+  values the compiler cannot type, such as a helper's parameters, used
+  JavaScript's `+`, which turns two lists into a string. It now joins lists,
+  adds numbers and joins strings, and raises `TypeError` for anything else,
+  as Python does. `count + 1` and `"Hi " + name` still compile to `+`.
+- A helper's local variables are declared together at its top, as Python
+  scopes them; reading one before it is set raises `UnboundLocalError`.
+
 ## 0.8.3
 
 A new first page. The project `spidder new` makes now opens on a welcome

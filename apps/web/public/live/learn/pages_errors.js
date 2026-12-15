@@ -113,3 +113,4 @@ export function App() {
   __el1.appendChild(__router11);
   return __el1;
 }
+//# sourceMappingURL=pages_errors.js.map

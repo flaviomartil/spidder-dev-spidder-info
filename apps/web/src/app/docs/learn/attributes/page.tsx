@@ -145,8 +145,8 @@ span(label, className="bg-green-100" if ok else "bg-amber-100")`}
           names, as in the second line.
         </P>
         <P>
-          It is easy to miss, because the dev server loads Tailwind from a CDN, which styles whatever it sees on the page,
-          pieces or not. The first form looks fine while you work and loses its colour once you ship. When you build the
+          It is easy to miss, because the dev server runs Tailwind in the browser, where it styles whatever it sees on the
+          page, pieces or not. The first form looks fine while you work and loses its colour once you ship. When you build the
           site, <C>spidder build</C> points at the line:
         </P>
         <CodeBlock lang="bash" title="Terminal" code={`$ spidder build status.py\n${warning.trimEnd()}`} />

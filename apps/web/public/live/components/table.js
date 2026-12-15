@@ -39,3 +39,4 @@ export function TableDemo() {
   __el1.appendChild(__c5);
   return __el1;
 }
+//# sourceMappingURL=table.js.map

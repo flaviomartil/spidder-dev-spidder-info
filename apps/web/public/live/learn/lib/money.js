@@ -2,6 +2,8 @@
 import * as __rt from "../runtime.js";
 
 export function money(amount, places = 2) {
-  let rounded = __rt.pyRound(amount, places);
+  let rounded;
+  rounded = __rt.pyRound(amount, places);
   return ("$" + __rt.str((__rt.pyFormat(rounded, ",.2f", false))));
 }
+//# sourceMappingURL=money.js.map

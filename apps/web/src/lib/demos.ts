@@ -13,7 +13,10 @@ export async function readDemo(relative: string): Promise<string> {
   "use cache";
   cacheLife("max");
   // Read at build time only; keep the tracer from bundling the whole project.
-  return readFile(path.join(/*turbopackIgnore: true*/ root, relative), "utf8");
+  const text = await readFile(path.join(/*turbopackIgnore: true*/ root, relative), "utf8");
+  // A compiled module ends by naming its source map, which DevTools reads
+  // from the file served. Shown on a page, that line is noise.
+  return relative.endsWith(".js") ? text.replace(/\/\/# sourceMappingURL=\S+\n?$/, "") : text;
 }
 
 export type LearnDemo = { name: string; file: string; python: string; compiled: string; explain: string };

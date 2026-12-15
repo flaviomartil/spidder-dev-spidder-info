@@ -39,3 +39,4 @@ export function StackDemo() {
   __el1.appendChild(__c11);
   return __el1;
 }
+//# sourceMappingURL=stack.js.map
