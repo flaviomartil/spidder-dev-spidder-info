@@ -50,7 +50,7 @@ const features = [
   ["File uploads", "Pick or drop files, preview them, and send them as a form with progress and Cancel. `FilePicker` does it in one line."],
   ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
   ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
-  ["Tests in Python", "`spidder test` clicks and types through your components in a browser on your machine, with `mock_fetch` for the server."],
+  ["Tests in Python", "`spidder test` clicks and types through your components in a browser on your machine, with `mock_fetch` for the server and `wait()` for timers."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -277,7 +277,7 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 331 compiler tests, 1,411 checks in real headless Chrome,
+                  for production. What it accepts is tested hard: 334 compiler tests, 1,425 checks in real headless Chrome,
                   Firefox and WebKit, Safari&apos;s engine (every page run against both the development build and the
                   release bundle), 434 answers and 168 helper
                   calls checked against CPython itself, and a seeded stress test of 5,200 random list operations.
