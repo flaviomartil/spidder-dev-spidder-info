@@ -2408,6 +2408,22 @@ Checked 2 files: 2 errors.`}
                   when the app is built, and a file of helper functions needs no component of its own. A file that
                   nothing imports is not part of the build, so it is checked only if you name it.
                 </P>
+                <H3>In VS Code</H3>
+                <P>
+                  The <A href={site.vscode}>spidder extension</A> runs <C>spidder check</C> each time you open or save a
+                  file of your app, and underlines every error and warning where it is. They are listed in the Problems
+                  panel too, and the status bar shows a tick or the number of errors. The whole app is checked, so
+                  breaking a component in <C>components/card.py</C> shows the error there even when you save{" "}
+                  <C>app.py</C>. In the Extensions view, search for spidder, or run:
+                </P>
+                <CodeBlock lang="bash" title="Terminal" code={`code --install-extension spidder.spidder`} />
+                <P>
+                  It uses the <C>spidder</C> in your project&apos;s <C>.venv</C>, or the one on your <C>PATH</C>, and
+                  needs 0.10.0 or later. Its commands, under spidder in the Command Palette, start <C>spidder dev</C>,
+                  run <C>spidder build</C> and show <C>spidder explain</C> beside the file. It checks a file as saved,
+                  not yet as you type. For Cursor and other editors that install from Open VSX, it is on its way. Its
+                  code is at <A href={site.vscodeRepo}>spidder-dev/vscode</A>.
+                </P>
                 <H3>In CI and before a commit</H3>
                 <Table
                   head={["Exit status", "Meaning"]}
