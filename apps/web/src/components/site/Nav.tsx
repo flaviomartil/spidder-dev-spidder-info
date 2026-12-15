@@ -66,7 +66,7 @@ export function Nav() {
         <div className="flex items-center gap-1 sm:gap-2">
           <ThemeToggle className="flex size-9 items-center justify-center rounded-lg text-silk-2 transition-colors hover:bg-white/5 hover:text-silk" />
           <a
-            href={site.githubOrg}
+            href={site.github}
             target="_blank"
             rel="noreferrer"
             aria-label="spidder on GitHub"

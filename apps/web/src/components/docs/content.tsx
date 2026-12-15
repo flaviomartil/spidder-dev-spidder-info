@@ -275,7 +275,7 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 293 compiler tests, 1,337 checks in real headless Chrome,
+                  for production. What it accepts is tested hard: 305 compiler tests, 1,337 checks in real headless Chrome,
                   Firefox and WebKit, Safari&apos;s engine (every page run against both the development build and the
                   release bundle), 434 answers and 168 helper
                   calls checked against CPython itself, and a seeded stress test of 5,200 random list operations.
@@ -2158,7 +2158,7 @@ Card("Profile", children=[
                     [<C key="a">Icon</C>, "name, size", "27 icons, drawn in the current text colour"],
                     [<C key="a">TextField</C>, "value, on_input, label, placeholder, type, hint, error, icon", <><C key="b">on_input</C> receives the text. <C key="c">error</C> turns it red</>],
                     [<C key="a">Checkbox</C>, "checked, on_change, label, description, disabled", <>Clicking anywhere on it toggles it. <C key="b">disabled</C> locks it</>],
-                    [<C key="a">Switch</C>, "checked, on_change, label, description", <>Announced as a switch, with <C key="b">aria-checked</C></>],
+                    [<C key="a">Switch</C>, "checked, on_change, label, description, disabled", <>Announced as a switch, with <C key="b">aria-checked</C>. <C key="c">disabled</C> locks it, new in 0.10.0</>],
                     [<C key="a">Select</C>, "value, options, on_change, label", <><C key="b">options</C> is a list of strings</>],
                     [<C key="a">FilePicker</C>, "file, on_change, label, accept, hint, max_size, uploading, progress, error, disabled", <>One file, picked or dropped, checked against <C key="b">accept</C> and <C key="c">max_size</C>. New in 0.8.1; see <A key="d" href="/docs/uploads#pickers">Files and uploads</A></>],
                     [<C key="a">MultiFilePicker</C>, "files, on_change, label, accept, hint, max_size, max_files, view, uploading, progress, error, disabled", <>Several files, as rows or a grid (<C key="b">view=&quot;grid&quot;</C>), with no repeats and <C key="c">max_files</C>. New in 0.8.1</>],
@@ -2365,6 +2365,93 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
       </>
     ),
   },
+  check: {
+    title: "Checking an app",
+    body: () => (
+      <>
+                <P>
+                  <C>spidder check</C> reports every error and warning in your app, and in every file it imports,
+                  without building anything. A build stops at the first error; a check carries on, reporting an error in
+                  each component and helper function, and goes on to the files that import one with an error. It writes
+                  nothing and doesn&apos;t run Tailwind, so it takes a fraction of a second. From 0.10.0.
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`$ spidder check
+error: \`coutn\` is not defined in this component
+  --> app.py:7:22
+  |
+7 |     return button(f"{coutn}", on_click=lambda: set_count(count + 1))
+  |                      ^
+
+error: unsupported expression in a view: a generator expression (use a list comprehension)
+  --> parts.py:4:16
+  |
+4 |     return sum(item for item in items)
+  |                ^
+
+Checked 2 files: 2 errors.`}
+                />
+                <P>
+                  Here <C>spidder build</C> would have reported only the error in <C>parts.py</C>, the file it compiles
+                  first. Some errors do stop a file&apos;s check: a syntax error, an import or signature that is wrong, or a
+                  constant at the top of the file. What comes after them would be checked against something wrong, so it
+                  is checked once they are fixed.
+                </P>
+                <H3>Which files</H3>
+                <P>
+                  With no file named, it checks the app&apos;s entry file (<C>entry</C> under <C>[tool.spidder]</C>,
+                  else <C>app.py</C>) and every file it imports, as a build would. Name files to check only those and
+                  what they import: <C>spidder check components/card.py</C>. A file is checked as part of the app whose{" "}
+                  <C>pyproject.toml</C> is above it, so <C>from components.badge import Badge</C> means what it means
+                  when the app is built, and a file of helper functions needs no component of its own. A file that
+                  nothing imports is not part of the build, so it is checked only if you name it.
+                </P>
+                <H3>In CI and before a commit</H3>
+                <Table
+                  head={["Exit status", "Meaning"]}
+                  rows={[
+                    [<C key="0">0</C>, "No errors. There may be warnings"],
+                    [<C key="1">1</C>, "At least one error"],
+                    [<C key="2">2</C>, "Bad arguments"],
+                  ]}
+                />
+                <P>
+                  So a failing check fails the job or stops the commit. In a GitHub Actions workflow:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title=".github/workflows/check.yml (the step)"
+                  code={`- run: pip install spidder && spidder check`}
+                />
+                <H3>As JSON, for editors</H3>
+                <P>
+                  <C>spidder check --json</C> prints the same problems as one line of JSON, for editors and scripts.
+                  Lines and columns count from 1, and columns count characters.
+                </P>
+                <CodeBlock
+                  lang="javascript"
+                  title="spidder check --json"
+                  code={`{"version":1,"files":["app.py","parts.py"],"problems":[
+  {"severity":"error","file":"app.py","line":7,"column":22,"end_line":7,"end_column":27,
+   "code":"unknown-name","message":"\`coutn\` is not defined in this component"},
+  ...]}`}
+                />
+                <Table
+                  head={["Field", "What it holds"]}
+                  rows={[
+                    [<C key="a">severity</C>, <><C key="b">&quot;error&quot;</C> or <C key="c">&quot;warning&quot;</C></>],
+                    [<C key="a">file</C>, <>The file, from the folder spidder ran in. <C key="b">null</C> for a problem with no one file, such as two files importing each other</>],
+                    [<><C key="a">line</C>, <C key="b">column</C></>, <>Where it starts. <C key="c">null</C> for a problem with no place in the code</>],
+                    [<><C key="a">end_line</C>, <C key="b">end_column</C></>, "Where it ends: after the name or string it points at"],
+                    [<C key="a">code</C>, <>The kind of problem, such as <C key="b">unknown-name</C> or <C key="c">unknown-prop</C>. It stays the same when a message is reworded</>],
+                    [<C key="a">message</C>, "What spidder build would say"],
+                  ]}
+                />
+      </>
+    ),
+  },
   cli: {
     title: "CLI: spidder",
     body: () => (
@@ -2379,6 +2466,7 @@ spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
               [--base /FOLDER/] [--host HOST] [--source-map]
                                                        # build dist/ for production
 spidder explain [app.py]                               # show what each value updates
+spidder check [FILE.py ...] [--json]                   # every error and warning, without building
 spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
 spidder --version`}
@@ -2440,6 +2528,12 @@ spidder --version`}
                   another website can&apos;t read your app by pointing its own name at your computer. Opened through a
                   forwarded address, such as a Codespace or a tunnel, it says so and names the fix:{" "}
                   <C>spidder dev --allow-host abc-8000.app.github.dev</C>. From 0.9.1.
+                </P>
+                <H3>spidder check</H3>
+                <P>
+                  Reports every error and warning in the app, or in the files named, and what they import, without
+                  building. <C>--json</C> prints them for editors. It exits with 1 if it finds an error. See{" "}
+                  <A href="/docs/check">Checking an app</A>. From 0.10.0.
                 </P>
                 <H3>spidder explain</H3>
                 <P>

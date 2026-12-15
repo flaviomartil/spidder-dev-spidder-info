@@ -102,6 +102,18 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.10",
+    title: "Proof and tools",
+    body: "Every page of the browser suite runs in Chrome, Firefox and WebKit. A security review before the code opened, with its fixes in 0.9.1. A benchmark against plain JavaScript, Solid, Svelte and React, and leak tests that mount and remove components hundreds of times and count what is left. spidder check reports every error and warning in an app without building it, and as JSON for editors. Released as 0.10.0.",
+    status: "done",
+  },
+  {
+    phase: "Next",
+    title: "Your editor",
+    body: "spidder's errors underlined in VS Code, Cursor and their kin as you save, then as you type, and spidder test for your own components.",
+    status: "next",
+  },
+  {
     phase: "Later",
     title: "A WebAssembly backend",
     body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",
@@ -115,7 +127,7 @@ export function Roadmap() {
       <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] [&>*]:min-w-0">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <SectionHeading eyebrow="Roadmap" title="Built in the open, one strand at a time.">
-            Each phase ships with tests and a written report on what it proves and what it doesn&apos;t. Lists were the
+            Each phase ships with tests, and the changelog says what it adds. Lists were the
             milestone most likely to break the design, then components. Both held, and nothing had to be redesigned.
           </SectionHeading>
         </div>

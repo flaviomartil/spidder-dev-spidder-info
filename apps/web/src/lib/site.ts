@@ -8,12 +8,12 @@ export const site = {
   /** Where the site is served. Links shared elsewhere, the sitemap and robots.txt are made from it. */
   url: "https://spidder.in",
   /** The version on PyPI. */
-  version: "0.9.1",
+  version: "0.10.0",
   /** The next release: what is on the compiler's main line but not on PyPI yet. */
-  nextVersion: "0.9.1",
+  nextVersion: "0.10.0",
   install: "pip install spidder",
   pypi: "https://pypi.org/project/spidder/",
-  /** The organization's public page. The compiler's repo inside it is still private. */
+  /** The organization's public page. */
   githubOrg: "https://github.com/spidder-dev",
   /** Public: where spidder.ui's components are developed, one file each. */
   componentsRepo: "https://github.com/spidder-dev/components",
@@ -21,8 +21,8 @@ export const site = {
   discord: "https://discord.gg/Gth6aVUfzR",
   /** Public: this site's own repository. */
   siteRepo: "https://github.com/spidder-dev/spidder-info",
-  /** The repo is private until launch: leave this null so no dead link ships. */
-  github: null as string | null,
+  /** Public: the compiler's repository, where spidder itself is developed. */
+  github: "https://github.com/spidder-dev/spidder",
 };
 
 /** spidder's accounts, in the order the footer shows them. Every handle is spidderdev. */

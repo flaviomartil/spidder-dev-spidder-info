@@ -4,6 +4,50 @@ What changed in each release of spidder on
 [PyPI](https://pypi.org/project/spidder/). Install or upgrade with
 `pip install -U spidder`.
 
+## 0.10.0
+
+`spidder check` finds every error and warning in an app without building
+it, and prints them as JSON for editors. spidder.ui comes as spidder-ui
+0.4.0, whose `Switch` can be disabled. No app code needs to change:
+`pip install -U spidder` brings both.
+
+### Added
+
+- **`spidder check`** reports every error and warning in an app and the
+  files it imports, without building. Where a build stops at the first
+  error, a check goes on to every component and helper function, and to
+  the files that import one with an error. It writes nothing and does not
+  run Tailwind: the 41 example and test files take under a fifth of a
+  second, even in a debug build. Name files to check just those; a file is
+  checked as part of the app whose `pyproject.toml` is above it. `--json`
+  prints each problem with its file, start and end, severity, message, and
+  a `code` that stays the same when the message is reworded, for editors
+  and scripts. It exits with 1 on an error, so it can guard a commit or CI.
+- **Benchmarks.** `bench/` times spidder against plain JavaScript, Solid,
+  Svelte and React on the js-framework-benchmark's table app, using the
+  benchmark's own apps for the others and its steps, warm-ups and CPU
+  slowdowns. `bench/README.md` has the results, how they were measured and
+  how to run them.
+- **Leak tests.** `tests/leaks.mjs` mounts and removes components hundreds
+  of times in Chrome, in both builds, and fails if anything is left behind:
+  elements, text, effects, timers from `every()`, window and document
+  listeners, or clean-ups from `use=`. It counts the objects on the heap
+  rather than its size, which is too noisy to catch a small leak.
+  `--plant` keeps what each step removes, and the test must catch that.
+- **spidder-ui 0.4.0**: `Switch(..., disabled=True)` locks a switch as it
+  is. spidder now needs spidder-ui 0.4.0 or newer, and its built-in copy of
+  the components is 0.4.0's.
+
+### Fixes
+
+- An error's column counts characters, not bytes. After an `é` or another
+  character that is more than one byte, earlier on the same line, the
+  column was too large and the `^` stood to the right of the mistake.
+- The router's scroll memory no longer grows without end. It kept the
+  scroll position of every history entry an app had visited, so a
+  long-lived app that navigated thousands of times held thousands of them.
+  It now keeps the latest 50, as browsers keep 50 entries of history.
+
 ## 0.9.1
 
 A security release: upgrade if an app puts an address that came from a user

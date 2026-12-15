@@ -217,6 +217,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       { name: "on_change", type: "Callable[[bool], None]", description: "Receives the new value." },
       { name: "label", type: "str", default: '""', description: "Shown beside it, and read out by screen readers. Clicking it toggles the switch. Shown since 0.4.0; in 0.3.0 it is only read out." },
       { name: "description", type: "str", default: '""', description: "A line of grey text under the label.", since: "0.4.0" },
+      { name: "disabled", type: "bool", default: "False", description: "Locks it as it is: dimmed, and neither a click, the keyboard nor a click on its label toggles it. From spidder-ui 0.4.0, which spidder 0.10.0 installs.", since: "0.10.0" },
       className(),
     ],
     notes: ["It is a `button` with `role=\"switch\"` and `aria-checked`, so it works from the keyboard."],

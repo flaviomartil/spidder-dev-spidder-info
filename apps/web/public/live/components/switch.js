@@ -20,6 +20,10 @@ export function SwitchDemo() {
   __rt.effect(() => { __txt5.data = __rt.str((dark.get() ? "Dark mode is on." : "Dark mode is off.")); });
   __el4.appendChild(__txt5);
   __el1.appendChild(__el4);
+  const __c6 = Switch({ checked: () => true, on_change: set_alerts, label: () => "Single sign-on", description: () => "Included in the Business plan.", disabled: () => true });
+  __el1.appendChild(__c6);
+  const __c7 = Switch({ checked: () => false, on_change: set_dark, label: () => "Audit log export", disabled: () => true });
+  __el1.appendChild(__c7);
   return __el1;
 }
 //# sourceMappingURL=switch.js.map
