@@ -1,0 +1,6 @@
+error: `checked.append(...)` changes the value in place, which a test does only as a line of its own, not in a lambda or an expression. To keep what a callback is called with, make it with `calls()`: `checked = calls()`, then read `checked.calls`
+  --> test_a_list.py:10:59
+   |
+10 |     screen = render(HabitRow(READING, on_check=lambda id: checked.append(id)))
+   |                                                           ^
+error: a test file did not compile, so no test ran

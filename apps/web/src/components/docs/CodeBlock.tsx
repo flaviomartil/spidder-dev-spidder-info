@@ -1,10 +1,10 @@
 import clsx from "clsx";
-import { highlight } from "@/lib/highlight";
+import { highlight, type Lang } from "@/lib/highlight";
 import { CopyButton } from "./CopyButton";
 
 type Props = {
   code: string;
-  lang: "python" | "javascript" | "tsx" | "bash";
+  lang: Lang;
   /** Shown in the header: a file name, or what the block is. */
   title?: string;
   /** 1-based lines to mark in red. */
@@ -13,7 +13,7 @@ type Props = {
   className?: string;
 };
 
-const langLabel = { python: "Python", javascript: "JavaScript", tsx: "TSX", bash: "Shell" };
+const langLabel: Record<Lang, string> = { python: "Python", javascript: "JavaScript", tsx: "TSX", bash: "Shell", yaml: "YAML" };
 
 /** A highlighted, copyable code block in the site's style. */
 export async function CodeBlock({ code, lang, title, mark, numbers = lang !== "bash", className }: Props) {

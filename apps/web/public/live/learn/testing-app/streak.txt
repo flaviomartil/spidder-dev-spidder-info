@@ -1,0 +1,6 @@
+spidder test: 3 tests in 2 files, in Chrome (headless)
+
+test_habit_row.py .
+test_habits.py ..
+
+3 passed in 0.55s

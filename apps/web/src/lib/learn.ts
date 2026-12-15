@@ -204,6 +204,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "testing-app",
+    title: "Testing your app",
+    summary: "Test the habit tracker step by step: plan the tests, name what a test can't tell apart, check callbacks, timers and a server, and run it all in CI.",
+    concepts: ["behaviour", "aria_label", "calls()", "wait()", "CI"],
+    minutes: 25,
+  },
+  {
     slug: "recap",
     title: "What spidder leaves out",
     summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",
