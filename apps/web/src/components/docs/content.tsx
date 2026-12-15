@@ -2055,7 +2055,7 @@ host = "github"`}
                   Tests are <Strong>Python too</Strong>. A test puts a component on a page, acts on it as a person
                   would, and asserts what the page shows. <C>spidder test</C> compiles the tests and runs them in a
                   browser already on your machine, so they test the JavaScript your users get, with no browser to
-                  download. From 0.11.0.
+                  download. From 0.11.0; <C>calls()</C> and <C>wait()</C> from 0.12.0.
                 </P>
                 <CodeBlock
                   lang="python"
@@ -2231,7 +2231,7 @@ def test_says_when_the_server_fails():
                     [<><C key="a">json=</C>, <C key="b">text=</C></>, "The answer's body: JSON, or text"],
                     [<C key="a">status=</C>, <><C key="b">200</C> unless given. <C key="c">status=500</C> tests what the app does when the server fails</>],
                     [<C key="a">method=</C>, <><C key="b">&quot;GET&quot;</C> unless given. A mock answers only its method</>],
-                    [<C key="a">delay=</C>, <>Seconds before it answers, such as <C key="b">0.2</C>, so a test can see the page while it loads, then <C key="c">find</C> what the answer brings</>],
+                    [<C key="a">delay=</C>, <>Seconds before it answers, such as <C key="b">0.2</C>, so a test can see the page while it loads, then <C key="c">find</C> what the answer brings, or <C key="d">wait(0.2)</C> for it</>],
                   ]}
                 />
                 <List>
@@ -2254,6 +2254,65 @@ def test_says_when_the_server_fails():
                   lang="bash"
                   code={`RuntimeError: the app fetched GET /api/todos, which no mock_fetch() answers: add mock_fetch("/api/todos", json=...) before it is fetched`}
                 />
+
+                <H3 id="callbacks">What a component calls back</H3>
+                <P>
+                  A component that tells its parent something, through a <A href="/docs/callbacks">callback prop</A>,
+                  is tested with <C>calls()</C> in place of the parent: a callback that keeps the arguments of each
+                  call. <A href="#recipes">What a form sends</A> shows one.
+                </P>
+                <List>
+                  <li>
+                    <C>saved.calls</C> lists the arguments of each call, first to last: <C>[[&quot;Ada&quot;]]</C> after
+                    one call with <C>&quot;Ada&quot;</C>, <C>[[], []]</C> after two calls with none, <C>[]</C> before any.
+                  </li>
+                  <li>
+                    A name set to <C>calls()</C> in a test, and to nothing else, can be given to any callback prop:{" "}
+                    <C>saved = calls()</C>, then <C>render(NameForm(on_save=saved))</C>.
+                  </li>
+                  <li>
+                    A list won&apos;t do: a lambda can&apos;t change one in place, in a test as in an app, and the error
+                    says to use <C>calls()</C>.
+                  </li>
+                </List>
+
+                <H3 id="timers">Timers</H3>
+                <P>
+                  <C>wait(seconds)</C> lets that much time pass on the page&apos;s clock, at once. Each{" "}
+                  <A href="/docs/lifetime">after and every</A> due by then runs, in order, and the page updates after
+                  each, so a test of something three seconds away takes a fraction of a second:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/forms.py"
+                  code={`@component
+def Toast():
+    shown, set_shown = state(True)
+    after(3, lambda: set_shown(False))
+    return div(p("Saved") if shown else None)`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_forms.py"
+                  code={`def test_the_toast_goes_after_3_seconds():
+    screen = render(Toast())
+    assert screen.has(text="Saved")
+    wait(3)
+    assert not screen.has(text="Saved")`}
+                />
+                <List>
+                  <li>
+                    <C>every(1, ...)</C> runs three times in <C>wait(3)</C>. A <C>mock_fetch(delay=2)</C> answer arrives
+                    in <C>wait(2)</C>.
+                  </li>
+                  <li>
+                    A test that doesn&apos;t call <C>wait</C> sees time pass as it really does.
+                  </li>
+                  <li>
+                    <C>wait</C> takes 0 or more seconds. One that would run more than 10,000 timers, such as a long wait
+                    over a fast <C>every</C>, stops the test with an error.
+                  </li>
+                </List>
 
                 <H3 id="pages">Pages at a path</H3>
                 <P>
@@ -2301,6 +2360,310 @@ def test_uploads_what_was_picked():
     assert sent.requests[0].files == ["beach.jpg", "dog.png"]`}
                 />
 
+                <H3 id="recipes">How do I test...</H3>
+                <P>
+                  Each answer is a component and the tests that check it, laid out as in a project made by{" "}
+                  <C>spidder new</C>. For a whole app tested step by step, see{" "}
+                  <A href="/docs/learn/testing-app">Testing your app</A>.
+                </P>
+                <P>
+                  <Strong>...what a form sends?</Strong>
+                </P>
+                <P>
+                  Give the form <C>calls()</C> where its parent&apos;s callback would go, fill it in as a person would, and
+                  check what it was called with:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/signup.py"
+                  code={`from typing import Callable
+
+from spidder import component, state, form, label, input, select, option, button
+
+
+@component
+def SignUp(on_sign_up: Callable[[str, str, bool], None]):
+    email, set_email = state("")
+    plan, set_plan = state("Free")
+    news, set_news = state(False)
+    return form(
+        label("Email", input(type="email", value=email, on_input=set_email)),
+        label("Plan", select(option("Free"), option("Pro"), value=plan, on_change=set_plan)),
+        label(input(type="checkbox", checked=news, on_change=set_news), "Send me news"),
+        button("Sign up", type="submit", disabled=email == ""),
+        on_submit=lambda: on_sign_up(email, plan, news),
+    )`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_signup.py"
+                  code={`from spidder.testing import calls, check, choose, click, fill, render
+
+from components.signup import SignUp
+
+
+def test_sends_what_was_filled_in():
+    signed_up = calls()
+    screen = render(SignUp(on_sign_up=signed_up))
+    fill(screen.find(label="Email"), "ada@example.com")
+    choose(screen.find(label="Plan"), "Pro")
+    check(screen.find(label="Send me news"))
+    click(screen.find(role="button", name="Sign up"))
+    assert signed_up.calls == [["ada@example.com", "Pro", True]]
+
+
+def test_cannot_sign_up_without_an_email():
+    signed_up = calls()
+    screen = render(SignUp(on_sign_up=signed_up))
+    assert screen.find(role="button", name="Sign up").disabled
+    fill(screen.find(label="Email"), "ada@example.com")
+    assert not screen.find(role="button", name="Sign up").disabled`}
+                />
+                <P>
+                  A <C>label</C> around a field names it, so <C>find(label=...)</C> finds it, a checkbox too.
+                </P>
+                <P>
+                  <Strong>...a list&apos;s rows, in order?</Strong>
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/lists.py (Names)"
+                  code={`@component
+def Names(names: list):
+    return ul([li(name, key=name) for name in sorted(names)])`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_lists.py"
+                  code={`def test_lists_names_in_order():
+    screen = render(Names(names=["Eggs", "Milk", "Bread"]))
+    assert [row.text for row in screen.find_all(role="listitem")] == ["Bread", "Eggs", "Milk"]`}
+                />
+                <P>
+                  <Strong>...a button in one row, and that its row is gone?</Strong>
+                </P>
+                <P>
+                  Find the row, then <C>find</C> inside it: every row has a Remove button, but this row has one. Check
+                  something is gone with <C>not screen.has(...)</C>, which answers at once:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/lists.py (Shopping)"
+                  code={`@component
+def Shopping():
+    items, set_items = state(["Milk", "Eggs", "Bread"])
+    return ul([
+        li(span(item), button("Remove", on_click=lambda: set_items([i for i in items if i != item])), key=item)
+        for item in items
+    ])`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_lists.py"
+                  code={`def test_removes_one_row():
+    screen = render(Shopping())
+    eggs = screen.find_all(role="listitem")[1]
+    click(eggs.find(role="button", name="Remove"))
+    assert len(screen.find_all(role="listitem")) == 2
+    assert not screen.has(text="Eggs")`}
+                />
+                <P>
+                  <Strong>...text split across elements?</Strong>
+                </P>
+                <P>
+                  An element&apos;s text is the text of everything in it, so the whole sentence and its bold part can each
+                  be found:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/lists.py (Total)"
+                  code={`@component
+def Total(cents: int):
+    return p("Total: ", strong(f"\${cents / 100:.2f}"))`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_lists.py"
+                  code={`def test_shows_the_total():
+    screen = render(Total(cents=400))
+    assert screen.find(text="Total: $4.00").tag == "p"
+    assert screen.find(text="$4.00").tag == "strong"`}
+                />
+                <P>
+                  <Strong>...something that happens every second?</Strong>
+                </P>
+                <P>
+                  <C>wait(3)</C> moves the page&apos;s clock on three seconds at once, so <C>every(1, ...)</C> runs three
+                  times, and the test takes no longer:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/timing.py"
+                  code={`from spidder import component, state, every, p
+
+
+@component
+def Countdown(start: int):
+    left, set_left = state(start)
+    every(1, lambda: set_left(max(left - 1, 0)))
+    return p(f"{left} seconds left" if left > 0 else "Time's up", role="timer")`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_timing.py"
+                  code={`def test_counts_down_each_second():
+    screen = render(Countdown(start=10))
+    assert screen.find(role="timer").text == "10 seconds left"
+    wait(3)
+    assert screen.find(role="timer").text == "7 seconds left"
+    wait(7)
+    assert screen.find(role="timer").text == "Time's up"`}
+                />
+                <P>
+                  <Strong>...the same thing with several values?</Strong>
+                </P>
+                <P>
+                  A loop, with a <C>render</C> for each value. Each screen finds only in what it rendered, so the
+                  countdowns before don&apos;t get in the way:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_timing.py"
+                  code={`def test_ends_from_any_start():
+    for start in [1, 5, 60]:
+        screen = render(Countdown(start=start))
+        wait(start)
+        assert screen.find(role="timer").text == "Time's up"`}
+                />
+                <P>
+                  <Strong>...shared state?</Strong>
+                </P>
+                <P>
+                  Render the two components that share it. Setting it in one shows in the other, and each test starts
+                  with it fresh:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/store.py"
+                  code={`from spidder import component, state, span, button
+
+cart, set_cart = state([])
+
+
+@component
+def Badge():
+    return span(f"{len(cart)} in cart")
+
+
+@component
+def AddButton(item: str):
+    return button(f"Add {item}", on_click=lambda: set_cart(cart + [item]))`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_store.py"
+                  code={`from spidder.testing import click, render
+
+from components.store import AddButton, Badge
+
+
+def test_adding_updates_the_badge():
+    badge = render(Badge())
+    shop = render(AddButton(item="Tea"))
+    click(shop.find(role="button", name="Add Tea"))
+    assert badge.find(text="1 in cart").tag == "span"
+
+
+def test_each_test_starts_with_an_empty_cart():
+    badge = render(Badge())
+    assert badge.find(text="0 in cart").tag == "span"`}
+                />
+                <P>
+                  <Strong>...a link?</Strong>
+                </P>
+                <P>
+                  Click a link to one of the app&apos;s own pages and check <C>screen.url</C> and the page it shows. For a
+                  link to another site, check where it goes with <C>attr(&quot;href&quot;)</C>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/site.py (App)"
+                  code={`@component
+def Home():
+    return h1("Home")
+
+
+@component
+def People():
+    return h1("People")
+
+
+@component
+def App():
+    return div(
+        nav(a("Home", href="/"), a("People", href="/people"), a("Help", href="https://example.com/help")),
+        Router({"/": Home, "/people": People}),
+    )`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_site.py"
+                  code={`def test_the_nav_opens_people():
+    screen = render(App())
+    click(screen.find(role="link", name="People"))
+    assert screen.url == "/people"
+    assert screen.find(role="heading").text == "People"
+
+
+def test_help_goes_to_the_help_site():
+    screen = render(App())
+    assert screen.find(role="link", name="Help").attr("href") == "https://example.com/help"`}
+                />
+                <P>
+                  <Strong>...a key press?</Strong>
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/site.py (Search)"
+                  code={`@component
+def Search():
+    query, set_query = state("")
+    return input(
+        value=query,
+        aria_label="Search",
+        on_input=set_query,
+        on_keydown=lambda key: set_query("") if key == "Escape" else None,
+    )`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_site.py"
+                  code={`def test_escape_clears_the_search():
+    screen = render(Search())
+    field = screen.find(label="Search")
+    fill(field, "spiders")
+    press(field, "Escape")
+    assert field.value == ""`}
+                />
+                <P>
+                  <C>press(field, &quot;Enter&quot;)</C> in a text field sends its form, as in a browser.
+                </P>
+                <P>
+                  <Strong>...in one line?</Strong>
+                </P>
+                <Table
+                  head={["To check", "Write"]}
+                  rows={[
+                    ["It isn't there", <C key="a">assert not screen.has(text=&quot;Error&quot;)</C>],
+                    ["How many there are", <C key="a">assert len(screen.find_all(role=&quot;listitem&quot;)) == 3</C>],
+                    ["A button is off", <C key="a">assert screen.find(role=&quot;button&quot;, name=&quot;Save&quot;).disabled</C>],
+                    ["A box is ticked", <C key="a">assert screen.find(label=&quot;Send me news&quot;).checked</C>],
+                    ["What a field holds", <C key="a">assert screen.find(label=&quot;Email&quot;).value == &quot;&quot;</C>],
+                    ["Where the app is", <C key="a">assert screen.url == &quot;/people&quot;</C>],
+                    ["Any attribute", <C key="a">assert screen.find(role=&quot;img&quot;).attr(&quot;alt&quot;) == &quot;A dog&quot;</C>],
+                  ]}
+                />
+
                 <H3 id="running">Running tests</H3>
                 <Table
                   head={["Command", "Runs"]}
@@ -2327,10 +2690,11 @@ def test_uploads_what_was_picked():
                   ]}
                 />
                 <P>
-                  GitHub&apos;s Ubuntu, Windows and macOS runners come with Chrome, so a CI step is one line:
+                  GitHub&apos;s Ubuntu, Windows and macOS runners come with Chrome, so a CI step is one line. A whole
+                  workflow file is in <A href="/docs/learn/testing-app#ci">Testing your app</A>:
                 </P>
                 <CodeBlock
-                  lang="bash"
+                  lang="yaml"
                   title=".github/workflows/test.yml (the step)"
                   code={`- run: pip install spidder && spidder test`}
                 />
