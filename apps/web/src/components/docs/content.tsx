@@ -382,7 +382,7 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   head={["Feature", "What you see", "Needs spidder"]}
                   rows={[
                     [<A key="a" href="#problems">Problems as you save</A>, "spidder's errors and warnings underlined where they are, and in the Problems panel", "0.10.0"],
-                    [<A key="a" href="#quick-fixes">Quick fixes</A>, <>A misspelled name gets <Strong key="b">Change to `count`</Strong></>, "0.13.0"],
+                    [<A key="a" href="#quick-fixes">Quick fixes</A>, <>A misspelled name gets <Strong key="b">Change to <C>count</C></Strong></>, "0.13.0"],
                     [<A key="a" href="#values">What each value updates</A>, "A line above each component and value, saying what it writes on the page", "0.13.0"],
                     [<A key="a" href="#tailwind">Tailwind classes</A>, <>Completion in <C key="b">className</C>, with colours, and each class&apos;s CSS</>, "None"],
                     [<A key="a" href="#preview">Preview</A>, "Your app in a panel beside the code, updated as you save", "0.10.0"],
@@ -456,7 +456,7 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                 <P>
                   Write <C>coutn</C> where you meant <C>count</C> and save: spidder underlines it, and works out what in
                   scope it is closest to. Put the cursor on it and press <C>Ctrl+.</C> (<C>Cmd+.</C> on a Mac), or click
-                  the light bulb, and choose <Strong>Change to `count`</Strong>. In a terminal,{" "}
+                  the light bulb, and choose <Strong>Change to <C>count</C></Strong>. In a terminal,{" "}
                   <C>spidder check</C> ends the same error with <C>help: did you mean `count`?</C>.
                 </P>
                 <CodeBlock
