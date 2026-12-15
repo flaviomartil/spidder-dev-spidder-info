@@ -29,7 +29,7 @@ const columns = [
       { href: "/#tradeoffs", label: "Trade-offs" },
       { href: "/#waitlist", label: "Get updates" },
       { href: site.pypi, label: "PyPI" },
-      { href: site.githubOrg, label: "GitHub" },
+      { href: site.github, label: "GitHub" },
       { href: site.discord, label: "Discord" },
       { href: site.componentsRepo, label: "Contribute components" },
     ],

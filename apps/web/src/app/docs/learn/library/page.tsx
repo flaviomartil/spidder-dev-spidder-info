@@ -27,7 +27,7 @@ const components: [string, string, ReactNode][] = [
   ["Icon", "name, size", <>One of 27 icons, such as <C key="a">&quot;check&quot;</C> or <C key="b">&quot;trash&quot;</C>.</>],
   ["TextField", "value, on_input, label, placeholder, type, hint, error, icon", <>A text box. <C key="a">on_input</C> receives the text; <C key="b">error</C> turns it red.</>],
   ["Checkbox", "checked, on_change, label, description, disabled", <>Yes or no. Clicking the label toggles it too. <C key="a">on_change</C> receives a bool; <C key="b">disabled</C> locks it.</>],
-  ["Switch", "checked, on_change, label, description", "On or off, announced to screen readers as a switch."],
+  ["Switch", "checked, on_change, label, description, disabled", <>On or off, announced to screen readers as a switch. <C key="a">disabled</C> locks it (new in 0.10.0).</>],
   ["Select", "value, options, on_change, label", <>One of a list of strings. <C key="a">on_change</C> receives the one picked.</>],
   ["FilePicker", "file, on_change, label, accept, hint, max_size, uploading, progress, error, disabled", <>One file, picked or dropped, checked against <C key="a">accept</C> and <C key="b">max_size</C>, with a preview and an upload bar. New in 0.8.1: <Ch key="c" slug="uploads" />.</>],
   ["MultiFilePicker", "files, on_change, label, accept, hint, max_size, max_files, view, uploading, progress, error, disabled", <>Several files, as a list or a grid of tiles, with the same checks, no repeats, and <C key="a">max_files</C>. New in 0.8.1.</>],

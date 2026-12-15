@@ -2,7 +2,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { ListLab } from "./ListLab";
 
-/** Counted in headless Chrome on a 1,000-row list (spidder docs/PHASE-1.md, section 2). */
+/** Counted in headless Chrome on a 1,000-row list (spidder docs/PHASE-1.md at the v0.6.0 tag, section 2). */
 const measured = [
   { change: "Swap two rows", moved: "2", created: "0", highlight: true },
   { change: "Append one row", moved: "1 inserted", created: "1" },

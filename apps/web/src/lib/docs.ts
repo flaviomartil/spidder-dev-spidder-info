@@ -212,9 +212,14 @@ export const docsToc = [
         description: "Every compiler error names the file, line and column, points at the code, and usually suggests the fix. Real outputs, captured at build.",
       },
       {
+        id: "check",
+        label: "Checking an app",
+        description: "spidder check reports every error and warning in an app and the files it imports, without building it: in the terminal, in CI, or as JSON for an editor.",
+      },
+      {
         id: "cli",
         label: "CLI: spidder",
-        description: "Every spidder command and option: new, dev, build, explain, and compiling a single file.",
+        description: "Every spidder command and option: new, dev, build, check, explain, and compiling a single file.",
       },
       {
         id: "security",

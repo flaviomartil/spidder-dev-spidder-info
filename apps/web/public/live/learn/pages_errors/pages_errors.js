@@ -137,6 +137,7 @@ if(!eq(QUERY.get(),next))QUERY.set(next);
 let ENTRY=null;
 let SCROLLS=new Map();
 let ENTRIES_MADE=0;
+const MAX_SCROLLS=50;
 function newEntry(){
 return`${Date.now().toString(36)}.${ENTRIES_MADE++}`;
 }
@@ -157,13 +158,15 @@ restoreScroll(location.hash);
 addEventListener("pagehide",()=>{
 leaveEntry();
 try{
-sessionStorage.setItem("spidder-scroll",JSON.stringify([...SCROLLS].slice(-50)));
+sessionStorage.setItem("spidder-scroll",JSON.stringify([...SCROLLS]));
 }catch{
 }
 });
 }
 function leaveEntry(){
+SCROLLS.delete(ENTRY);
 SCROLLS.set(ENTRY,[scrollX,scrollY]);
+if(SCROLLS.size>MAX_SCROLLS)SCROLLS.delete(SCROLLS.keys().next().value);
 }
 function restoreScroll(hash,saved=true){
 queueMicrotask(()=>{
