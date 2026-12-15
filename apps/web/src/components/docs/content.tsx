@@ -2127,7 +2127,7 @@ AssertionError: assert '1' == '3'
                 </P>
                 <CodeBlock
                   lang="bash"
-                  code={`LookupError: find(text='Save') found nothing. The page shows: 'Add'`}
+                  code={`LookupError: find(text='Save') found nothing. The page shows: 'Add'.`}
                 />
                 <P>
                   <C>find_all</C> gives every match, in page order, and <C>has</C> says whether there is one. An element
@@ -2136,7 +2136,7 @@ AssertionError: assert '1' == '3'
                 <Table
                   head={["On an element", "Is"]}
                   rows={[
-                    [<C key="a">text</C>, "Its text, as a person reads it"],
+                    [<C key="a">text</C>, "The text of everything in it, with runs of white space as one space. Neighbouring elements' text runs together, so to check one part, find it"],
                     [<C key="a">value</C>, "A field's value"],
                     [<><C key="a">checked</C>, <C key="b">disabled</C>, <C key="c">focused</C>, <C key="d">visible</C></>, <><C key="e">True</C> or <C key="f">False</C></>],
                     [<><C key="a">tag</C>, <C key="b">classes</C></>, <>Its tag, such as <C key="c">&quot;p&quot;</C>, and its list of class names</>],
