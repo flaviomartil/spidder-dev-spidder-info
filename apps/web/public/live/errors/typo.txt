@@ -3,3 +3,4 @@ error: `nmae` is not defined in this component
   |
 9 |         h1("Hello, " + nmae),
   |                        ^
+  = help: did you mean `name`?

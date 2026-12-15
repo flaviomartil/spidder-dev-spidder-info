@@ -120,9 +120,15 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
-    phase: "Next",
+    phase: "0.13",
     title: "Your editor",
-    body: "The VS Code extension, also on Open VSX for Cursor, underlines spidder's errors as you save, shows your app beside the code as you work, runs your tests from the editor, and makes new apps. Next: what each value updates, shown beside your code, and errors as you type, in other editors too.",
+    body: "The VS Code extension, also on Open VSX for Cursor, underlines spidder's errors as you save with a quick fix for a misspelled name, shows above each value what it updates on the page, completes Tailwind classes, shows your app beside the code, and runs your tests. spidder explain --json and did-you-mean suggestions give it what it shows. Released as 0.13.0, with the extension's 0.3.0.",
+    status: "done",
+  },
+  {
+    phase: "Next",
+    title: "Errors as you type",
+    body: "A language server, spidder lsp, so errors show as you type, not only when you save, in VS Code and in any editor that speaks the protocol. Then breakpoints on your Python lines.",
     status: "next",
   },
   {

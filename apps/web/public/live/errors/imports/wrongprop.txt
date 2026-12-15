@@ -3,3 +3,4 @@ error: `Badge()` has no parameter `lable` (it takes: label)
   |
 6 |     return div(Badge(lable="x"))
   |                      ^
+  = help: did you mean `label`?
