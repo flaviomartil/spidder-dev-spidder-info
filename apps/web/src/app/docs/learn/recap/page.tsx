@@ -93,6 +93,8 @@ export default async function Page() {
             [<Strong key="a">wire</Strong>, "A compiled link from a live value to one place on the page that shows it.", <Ch key="b" slug="wires">Wires</Ch>],
             [<Strong key="a">computed value</Strong>, "A plain assignment in a component: a live value worked out from others, with no dependency list.", <Ch key="b" slug="computed">Computed values</Ch>],
             [<Strong key="a">no reruns</Strong>, "When a value changes, only its wires are written. No component body runs again.", <Ch key="b" slug="built-once">Built once</Ch>],
+            [<Strong key="a">shared state</Strong>, "State made at the top of a module, which every component that imports it reads and sets.", <Ch key="b" slug="shared-state">Shared state</Ch>],
+            [<Strong key="a">@js function</Strong>, <>A JavaScript function declared in Python, so calls to it are checked. <C key="c">use=</C> hands it an element.</>, <Ch key="b" slug="javascript">Calling JavaScript</Ch>],
           ]}
         />
         <Definition term="The whole model in one sentence">
@@ -109,8 +111,8 @@ export default async function Page() {
           head={["Missing", "What happens today"]}
           rows={[
             [<>Unpacking in a component, such as <C key="a">first, last = name.split()</C></>, <>Rejected. Index instead: <C key="b">first = name.split()[0]</C>.</>],
-            [<>Statements in a helper: <C key="a">if</C>, <C key="b">for</C>, <C key="c">try</C></>, <>Use <C key="d">a if test else b</C> and comprehensions.</>],
-            [<><C key="a">map</C>, <C key="b">filter</C>, <C key="c">isinstance</C>, sets, <C key="d">str.format</C></>, "Rejected, with the list of what is supported. Common builtins and methods work."],
+            [<>Classes, other than a <C key="a">@dataclass</C> of fields</>, <>Rejected. Keep data in a <C key="b">@dataclass</C> and behaviour in helpers (<Ch key="c" slug="helpers">Helpers that are plain Python</Ch>).</>],
+            [<><C key="a">str.format</C> and some other methods</>, <>Rejected, with the list of what is supported. Use an f-string instead of <C key="b">format</C>.</>],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
             ["Tooltips, pagination", <>The <C key="a">spidder.ui</C> library has twenty-three components. A <C key="b">Table</C> shows every row at once, though its cells can hold your own elements (<Ch key="c" slug="builders">Props that build elements</Ch>).</>],
             [<>Most of the standard library, such as <C key="a">import math</C></>, <>Only <C key="b">quote</C>, <C key="c">quote_plus</C> and <C key="d">urlencode</C> from <C key="e">urllib.parse</C> are compiled (<Ch key="f" slug="pages">Pages</Ch>).</>],
