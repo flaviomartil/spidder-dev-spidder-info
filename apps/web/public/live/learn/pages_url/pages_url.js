@@ -161,10 +161,18 @@ APP_BASE=(meta?.content??"").replace(/\/+$/,"");
 return APP_BASE;
 }
 function appUrl(value){
-if(typeof value==="string"&&value.startsWith("/")&&!value.startsWith("//")){
+if(typeof value!=="string")return value;
+if(isScriptUrl(value)){
+console.error(`spidder left out a javascript: address, which would run code when followed: ${value.slice(0, 80)}`);
+return null;
+}
+if(value.startsWith("/")&&!value.startsWith("//")){
 return appBase()+value;
 }
 return value;
+}
+function isScriptUrl(url){
+return/^javascript:/i.test(String(url).replace(/[\t\n\r]/g,"").replace(/^[\u0000- ]+/,""));
 }
 let PATH=null;
 let QUERY=null;
@@ -271,7 +279,11 @@ event.preventDefault();
 goTo(to,false);
 }
 function navigate(to,replace=false){
-const target=new URL(appUrl(str(to)),location.href);
+const address=str(to);
+if(isScriptUrl(address)){
+throw new Error(`navigate() refused a javascript: address, which would run code: ${address.slice(0, 80)}`);
+}
+const target=new URL(appUrl(address),location.href);
 if(target.origin!==location.origin){
 location.assign(target.href);
 return;

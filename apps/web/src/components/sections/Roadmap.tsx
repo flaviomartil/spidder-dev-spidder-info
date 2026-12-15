@@ -98,7 +98,7 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   {
     phase: "0.9",
     title: "The walls of a first real app",
-    body: "Helpers are plain Python: if, loops, try and except, and lists, dicts and sets of their own. state() at the top of a file is shared by every component. @js calls a JavaScript library, and use= hands it an element to draw in. Tuples, sets, @dataclass records, map, filter and isinstance work as Python's do, checked against CPython. Errors in the running app point at the Python line, and spidder dev works offline. Released as 0.9.0.",
+    body: "Helpers are plain Python: if, loops, try and except, and lists, dicts and sets of their own. state() at the top of a file is shared by every component. @js calls a JavaScript library, and use= hands it an element to draw in. Tuples, sets, @dataclass records, map, filter and isinstance work as Python's do, checked against CPython. Errors in the running app point at the Python line, and spidder dev works offline. Released as 0.9.0, with a security fix in 0.9.1.",
     status: "done",
   },
   {

@@ -217,6 +217,11 @@ export const docsToc = [
         description: "Every spidder command and option: new, dev, build, explain, and compiling a single file.",
       },
       {
+        id: "security",
+        label: "Security",
+        description: "What spidder protects your app against, what stays your app's job, and how to report a problem.",
+      },
+      {
         id: "limitations",
         label: "Limitations",
         description: "What spidder doesn't support yet, and the known gaps in what it does.",
