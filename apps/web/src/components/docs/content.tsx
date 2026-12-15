@@ -51,6 +51,7 @@ const features = [
   ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
   ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
   ["Tests in Python", "`spidder test` clicks and types through your components in a browser on your machine, with `mock_fetch` for the server and `wait()` for timers."],
+  ["In your editor", "The VS Code extension underlines errors as you save with a quick fix, shows what each value updates, completes Tailwind classes, previews your app and runs your tests."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -277,7 +278,7 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 334 compiler tests, 1,425 checks in real headless Chrome,
+                  for production. What it accepts is tested hard: 343 compiler tests, 1,425 checks in real headless Chrome,
                   Firefox and WebKit, Safari&apos;s engine (every page run against both the development build and the
                   release bundle), 434 answers and 168 helper
                   calls checked against CPython itself, and a seeded stress test of 5,200 random list operations.
@@ -337,6 +338,11 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   <C>python3 -m http.server -d dist</C>. Nothing in it calls a CDN. <A href="/docs/projects">Projects and
                   builds</A> explains each file.
                 </P>
+                <Callout kind="tip" title="In VS Code, Cursor or VSCodium">
+                  Install the spidder extension: errors as you save with quick fixes, what each value updates, Tailwind
+                  completion, a live preview beside the code, and your tests with a click.{" "}
+                  <A href="/docs/vscode">The VS Code extension</A> shows how to use each.
+                </Callout>
                 <H3>Using a component in your own page</H3>
                 <P>
                   A compiled file is an ES module that exports each component as a function. To put one in a page you
@@ -359,6 +365,244 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   its nodes. A <A href="/docs/release">release bundle</A> exports <C>mount</C> itself, so there it is{" "}
                   <C>import {"{ mount, Counter }"} from &quot;./counter.js&quot;</C>.
                 </P>
+      </>
+    ),
+  },
+  vscode: {
+    title: "The VS Code extension",
+    body: () => (
+      <>
+                <P>
+                  The spidder extension puts what spidder knows about your app into the editor. It underlines spidder&apos;s
+                  errors as you save, with a one-click fix for a misspelled name, shows above each value what it updates on
+                  the page, completes Tailwind classes, shows your app beside the code, and runs your tests. It works in VS
+                  Code, and in Cursor, VSCodium and other editors that install from Open VSX.
+                </P>
+                <Table
+                  head={["Feature", "What you see", "Needs spidder"]}
+                  rows={[
+                    [<A key="a" href="#problems">Problems as you save</A>, "spidder's errors and warnings underlined where they are, and in the Problems panel", "0.10.0"],
+                    [<A key="a" href="#quick-fixes">Quick fixes</A>, <>A misspelled name gets <Strong key="b">Change to `count`</Strong></>, "0.13.0"],
+                    [<A key="a" href="#values">What each value updates</A>, "A line above each component and value, saying what it writes on the page", "0.13.0"],
+                    [<A key="a" href="#tailwind">Tailwind classes</A>, <>Completion in <C key="b">className</C>, with colours, and each class&apos;s CSS</>, "None"],
+                    [<A key="a" href="#preview">Preview</A>, "Your app in a panel beside the code, updated as you save", "0.10.0"],
+                    [<A key="a" href="#tests">Tests</A>, <>Each <C key="b">def test_</C> with a ▶ to run it, and a failure at its line</>, "0.11.0"],
+                    [<A key="a" href="#new-app">New app and Get started</A>, <><C key="b">spidder new</C> from the editor, and a walkthrough</>, "0.10.0"],
+                  ]}
+                />
+                <H3 id="install">Install</H3>
+                <P>
+                  In VS Code, open the Extensions view (<C>Ctrl+Shift+X</C>, or <C>Cmd+Shift+X</C> on a Mac), search for{" "}
+                  <Strong>spidder</Strong> and install it. Or from a terminal:
+                </P>
+                <CodeBlock lang="bash" title="Terminal" code={`code --install-extension spidder.spidder`} />
+                <P>
+                  It is on the <A href={site.vscode}>VS Code Marketplace</A>, and on <A href={site.openVsx}>Open VSX</A>{" "}
+                  for Cursor, VSCodium and other editors that install from there: search for spidder in their Extensions
+                  view. It is free and open source, at <A href={site.vscodeRepo}>spidder-dev/vscode</A>, and collects no
+                  data.
+                </P>
+                <P>
+                  It runs the <C>spidder</C> your project uses, so install spidder as the{" "}
+                  <A href="/docs/quick-start">Quick start</A> does. The latest has every feature:
+                </P>
+                <CodeBlock lang="bash" title="Terminal" code={`pip install -U spidder`} />
+                <P>It looks for spidder in this order, and uses the first it finds:</P>
+                <List ordered>
+                  <li>
+                    the <C>spidder.path</C> setting, if you set one;
+                  </li>
+                  <li>
+                    a <C>.venv</C>, <C>venv</C> or <C>env</C> folder in your app&apos;s folder or any folder above it, the
+                    nearest first, so the one the Quick start makes beside your projects is found;
+                  </li>
+                  <li>
+                    the <C>spidder</C> on your <C>PATH</C>.
+                  </li>
+                </List>
+                <P>
+                  If it finds none, or one too old, it says so once, with how to fix it. Run{" "}
+                  <Strong>spidder: Check spidder is installed</Strong> from the Command Palette to see which one it uses.
+                </P>
+                <H3 id="new-app">New app and Get started</H3>
+                <P>
+                  New to spidder? Open the Command Palette (<C>Ctrl+Shift+P</C>, or <C>Cmd+Shift+P</C> on a Mac) and run{" "}
+                  <Strong>spidder: Get started</Strong>. It is a walkthrough that installs spidder, makes an app, and
+                  shows you the preview, the checks and the tests, one step at a time. It is also on the Welcome page.
+                </P>
+                <P>
+                  <Strong>spidder: New app</Strong> asks where to make the app and what to call it, runs{" "}
+                  <C>spidder new</C>, and opens <C>app.py</C> with the preview beside it. A name that is not a Python
+                  project&apos;s, or a folder already in use, is refused before anything runs.
+                </P>
+                <H3 id="problems">Problems as you save</H3>
+                <P>
+                  Each time you open or save a file of your app, the extension runs{" "}
+                  <A href="/docs/check">spidder check</A> and underlines every error and warning where it is, with the
+                  same message <C>spidder build</C> would give. They are listed in the Problems panel too, and the status
+                  bar shows a tick, or the number of errors: click it to open the panel.
+                </P>
+                <P>
+                  The whole app is checked, not just the file you saved: the entry file and every file it imports. Break a
+                  component in <C>components/card.py</C>, save <C>app.py</C>, and the error shows in <C>card.py</C>.
+                </P>
+                <P>
+                  Only spidder code is checked: the files of an app whose <C>pyproject.toml</C> has a{" "}
+                  <C>[tool.spidder]</C> section, as <C>spidder new</C> makes, and any other Python file that imports
+                  spidder. A Flask or Django file beside your app is left alone. Python&apos;s own type errors are
+                  Pylance&apos;s job, and it does them alongside.
+                </P>
+                <H3 id="quick-fixes">Quick fixes</H3>
+                <P>
+                  Write <C>coutn</C> where you meant <C>count</C> and save: spidder underlines it, and works out what in
+                  scope it is closest to. Put the cursor on it and press <C>Ctrl+.</C> (<C>Cmd+.</C> on a Mac), or click
+                  the light bulb, and choose <Strong>Change to `count`</Strong>. In a terminal,{" "}
+                  <C>spidder check</C> ends the same error with <C>help: did you mean `count`?</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`@component
+def Counter():
+    count, set_count = state(0)
+    return button(f"{coutn}", on_click=lambda: set_count(count + 1))
+    #                ~~~~~ \`coutn\` is not defined in this component
+    #                      Ctrl+. → Change to \`count\``}
+                />
+                <P>
+                  The same goes for a prop a component doesn&apos;t take, an element (<C>buton</C>), a component (
+                  <C>Crad</C>), a state setter (<C>set_cuont</C>), and a name you import from your own file, from{" "}
+                  <C>spidder.ui</C> or from <C>spidder.testing</C>. Only a close match is offered, and only a name in
+                  scope where you wrote it. The fix is offered until you change the word yourself.
+                </P>
+                <H3 id="values">What each value updates</H3>
+                <P>
+                  Above each component, and each value in it that can change, a line says what the value writes on the
+                  page when it changes. In the editor they are small grey lines between your own; here they are shown as
+                  comments:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py, in the editor"
+                  code={`# Counter: 1 live value · 1 wire · 1 node built once
+@component
+def Counter():
+    # count → text in <button>
+    count, set_count = state(0)
+    return button(f"{count}", on_click=lambda: set_count(count + 1))`}
+                />
+                <P>
+                  That is everything that happens when <C>count</C> changes: one text node is written. No component runs
+                  again and nothing is compared; spidder decided it when it compiled. Click a value&apos;s line to see each
+                  place it writes. A value that writes nothing says so: <C>not used</C>, <C>never read</C>, or read only
+                  by event handlers.
+                </P>
+                <P>
+                  The lines come from <C>spidder explain --json</C>, run when you open or save a component file, and
+                  stay above their line while you type. The <A href="/docs/learn/wires">Wires chapter</A> explains what a
+                  wire is. Turn them off with the <C>spidder.codeLens</C> setting.
+                </P>
+                <H3 id="tailwind">Tailwind classes</H3>
+                <P>
+                  In <C>className=&quot;...&quot;</C>, Tailwind classes complete as you type. Colours show a swatch, and
+                  the class you pick shows its CSS; hover over a class in your code to see it too. Variants complete (
+                  <C>hover:</C>, <C>md:</C>, <C>dark:</C>, <C>group-hover:</C>), and so does an opacity after a{" "}
+                  <C>/</C>, as in <C>bg-red-500/50</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`button("Save", className="rounded-lg bg-accent px-4 py-2 hover:bg-accent-strong")
+p(msg, className="text-sm text-red-600" if failed else "text-sm text-zinc-500")`}
+                />
+                <P>
+                  Any string of the value completes, so both sides of a conditional do, and a string joined on with{" "}
+                  <C>+</C>. The classes come from Tailwind itself, the same version spidder builds with, with
+                  spidder&apos;s theme: <C>bg-accent</C> and its shades, and <C>spidder.ui</C>&apos;s animations. Set{" "}
+                  <C>accent</C> in your <C>pyproject.toml</C> and the <C>bg-accent</C> swatch shows your colour (
+                  <A href="/docs/styling">Styling</A> says how). Tailwind comes with the extension, so this works with no
+                  network and before spidder is installed.
+                </P>
+                <P>
+                  The list opens after a quote, a space, <C>:</C>, <C>-</C> or <C>/</C>. Anywhere else in a class, press{" "}
+                  <C>Ctrl+Space</C>. Classes in other strings, such as <C>base = &quot;px-4&quot;</C>, don&apos;t
+                  complete. If you use Tailwind&apos;s own extension instead, turn this off with the{" "}
+                  <C>spidder.tailwind</C> setting.
+                </P>
+                <H3 id="preview">Preview</H3>
+                <P>
+                  Click the preview button in the title bar of a file of your app (or run{" "}
+                  <Strong>spidder: Open preview</Strong>) to see the app in a panel beside the code. Save a file and the
+                  preview updates; if the app doesn&apos;t compile, the preview shows the error until you fix it. Above the
+                  app:
+                </P>
+                <List>
+                  <li>
+                    <Strong>Reload</Strong> loads the app again from the start;
+                  </li>
+                  <li>
+                    <Strong>Full</Strong>, <Strong>Tablet</Strong> and <Strong>Phone</Strong> show it as wide as the panel,
+                    768 or 390 pixels wide;
+                  </li>
+                  <li>
+                    <Strong>Open in browser</Strong> opens the same app in your own browser.
+                  </li>
+                </List>
+                <P>
+                  The preview runs a <C>spidder dev</C> of its own on a free port, so it doesn&apos;t get in the way of one
+                  you run yourself. Closing the panel stops it. It works in a Codespace too.
+                </P>
+                <H3 id="tests">Tests</H3>
+                <P>
+                  The extension finds your app&apos;s <A href="/docs/testing">tests</A>, the <C>def test_</C> functions
+                  in <C>test_*.py</C> and <C>*_test.py</C> files that import <C>spidder.testing</C>, and lists them in the
+                  Testing view (the flask in the Activity Bar). Each test has a ▶ beside its <C>def</C>: click it to run
+                  that test. In the Testing view, the ▶ beside a file runs all its tests, and the one at the top runs them
+                  all, with <C>spidder test</C> in a browser with no window.
+                </P>
+                <P>
+                  A test that passes gets a tick. One that fails gets a cross, and the line that failed shows what was
+                  asserted and what the page showed. A test file that doesn&apos;t compile shows the error at its line.
+                  Right-click a ▶ and choose <Strong>Debug Test</Strong> (Run in your browser) to open the tests in your
+                  own browser with <C>spidder test --open</C>, and watch the page each test makes.
+                </P>
+                <H3 id="commands">Commands</H3>
+                <P>
+                  In the Command Palette (<C>Ctrl+Shift+P</C>, or <C>Cmd+Shift+P</C> on a Mac), type spidder:
+                </P>
+                <Table
+                  head={["Command", "What it does"]}
+                  rows={[
+                    ["spidder: New app", <><C key="a">spidder new</C> in the folder you pick, then opens the app with its preview</>],
+                    ["spidder: Get started", "The walkthrough: install spidder, make an app, preview it, check it, test it"],
+                    ["spidder: Check spidder is installed", "Says which spidder the editor runs, and its version"],
+                    ["spidder: Open preview", "Your app in a panel beside the code"],
+                    ["spidder: Start dev server", <><C key="a">spidder dev</C> in a terminal, reloading as you save</>],
+                    ["spidder: Build", <><C key="a">spidder build</C> in a terminal: <C key="b">dist/</C>, ready to put online</>],
+                    ["spidder: Explain this file", <><C key="a">spidder explain</C> beside the file</>],
+                    ["spidder: Check app", "Checks every spidder app open now, and opens the Problems panel"],
+                    ["spidder: Run tests", "Runs every test, and opens the Testing view"],
+                    ["spidder: Run tests in this file", "Saves the file and runs its tests"],
+                  ]}
+                />
+                <P>
+                  Snippets too: type <C>component</C>, <C>state</C>, <C>fetch</C>, <C>router</C>, <C>spidder-app</C>,{" "}
+                  <C>test</C> or <C>spidder-test-file</C> in a Python file and pick it from the list.
+                </P>
+                <H3 id="settings">Settings</H3>
+                <Table
+                  head={["Setting", "Default", "What it does"]}
+                  rows={[
+                    [<C key="a">spidder.path</C>, "empty", "The spidder command to run, if not the one found as above"],
+                    [<C key="a">spidder.checkOnSave</C>, <C key="b">true</C>, "Check when a file is opened or saved"],
+                    [<C key="a">spidder.codeLens</C>, <C key="b">true</C>, "Show above each value what it updates"],
+                    [<C key="a">spidder.tailwind</C>, <C key="b">true</C>, <>Complete Tailwind classes in <C key="c">className</C>, and show their CSS on hover</>],
+                  ]}
+                />
+                <Callout kind="note" title="As you save, not yet as you type">
+                  The checks and the lines above each value come from your saved files. Errors as you type are next, with
+                  a language server, <C>spidder lsp</C>.
+                </Callout>
       </>
     ),
   },
@@ -3087,39 +3331,11 @@ Checked 2 files: 2 errors.`}
                 <H3>In VS Code</H3>
                 <P>
                   The <A href={site.vscode}>spidder extension</A> runs <C>spidder check</C> each time you open or save a
-                  file of your app, and underlines every error and warning where it is. They are listed in the Problems
-                  panel too, and the status bar shows a tick or the number of errors. The whole app is checked, so
-                  breaking a component in <C>components/card.py</C> shows the error there even when you save{" "}
-                  <C>app.py</C>. In the Extensions view, search for spidder, or run:
-                </P>
-                <CodeBlock lang="bash" title="Terminal" code={`code --install-extension spidder.spidder`} />
-                <P>
-                  For Cursor, VSCodium and other editors that install from Open VSX, it is on{" "}
-                  <A href={site.openVsx}>Open VSX</A>. It uses the <C>spidder</C> in your project&apos;s{" "}
-                  <C>.venv</C> (or one in a folder above it), or the one on your <C>PATH</C>, and needs 0.10.0 or later.
-                  It checks a file as saved, not yet as you type.
-                </P>
-                <P>It also:</P>
-                <List>
-                  <li>
-                    shows your app in a <Strong>preview</Strong> beside the code, updated as you save, as wide as the
-                    panel or a tablet&apos;s or a phone&apos;s: click the preview button above a file of your app;
-                  </li>
-                  <li>
-                    lists your app&apos;s <Strong>tests</Strong> in the Testing view, with a ▶ beside each{" "}
-                    <C>def test_</C> to run it, and shows a failure at the line that failed (spidder 0.11.0 or later);
-                  </li>
-                  <li>
-                    makes a <Strong>new app</Strong> with <C>spidder new</C> and opens it with its preview, and has a{" "}
-                    <Strong>Get started</Strong> walkthrough;
-                  </li>
-                  <li>
-                    starts <C>spidder dev</C>, runs <C>spidder build</C> and shows <C>spidder explain</C> beside the
-                    file, from the Command Palette.
-                  </li>
-                </List>
-                <P>
-                  Its code is at <A href={site.vscodeRepo}>spidder-dev/vscode</A>.
+                  file of your app, underlines every error and warning where it is, and offers a fix for a misspelled
+                  name. The whole app is checked, so breaking a component in <C>components/card.py</C> shows the error
+                  there even when you save <C>app.py</C>. It also shows what each value updates, completes Tailwind
+                  classes, previews your app and runs your tests: <A href="/docs/vscode">The VS Code extension</A> shows
+                  how to use each.
                 </P>
                 <H3>In CI and before a commit</H3>
                 <Table
@@ -3148,7 +3364,7 @@ Checked 2 files: 2 errors.`}
                   title="spidder check --json"
                   code={`{"version":1,"files":["app.py","parts.py"],"problems":[
   {"severity":"error","file":"app.py","line":7,"column":22,"end_line":7,"end_column":27,
-   "code":"unknown-name","message":"\`coutn\` is not defined in this component"},
+   "code":"unknown-name","message":"\`coutn\` is not defined in this component","suggestion":"count"},
   ...]}`}
                 />
                 <Table
@@ -3160,6 +3376,7 @@ Checked 2 files: 2 errors.`}
                     [<><C key="a">end_line</C>, <C key="b">end_column</C></>, "Where it ends: after the name or string it points at"],
                     [<C key="a">code</C>, <>The kind of problem, such as <C key="b">unknown-name</C> or <C key="c">unknown-prop</C>. It stays the same when a message is reworded</>],
                     [<C key="a">message</C>, "What spidder build would say"],
+                    [<C key="a">suggestion</C>, <>For a name that looks misspelled, the one in scope it is closest to, to write in place of the span; <C key="b">null</C> otherwise. From 0.13.0</>],
                   ]}
                 />
       </>
@@ -3178,7 +3395,7 @@ spidder dev [app.py] [--port N] [--component NAME] [--api URL]
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
               [--base /FOLDER/] [--host HOST] [--source-map]
                                                        # build dist/ for production
-spidder explain [app.py]                               # show what each value updates
+spidder explain [app.py] [--json]                      # show what each value updates
 spidder check [FILE.py ...] [--json]                   # every error and warning, without building
 spidder test [PATH ...] [-k EXPRESSION] [--open | --json] [--browser NAME]
                                                        # run the tests in a browser
@@ -3262,6 +3479,12 @@ spidder --version`}
                   Prints every live value in the file and the wires it writes, with line numbers. A prop wire into a
                   component from another file is shown at the call. The tutorial&apos;s{" "}
                   <A href="/docs/learn/wires">Wires chapter</A> shows how to read it.
+                </P>
+                <P>
+                  <C>--json</C> prints the same as one line of JSON, for editors: each component&apos;s live values, with
+                  their kind and where each is made, and every wire, with where it is. Lines and columns count as in{" "}
+                  <C>spidder check --json</C>. The <A href="/docs/vscode">VS Code extension</A> shows it above your
+                  code. From 0.13.0.
                 </P>
                 <H3>Compiling one file</H3>
                 <Table

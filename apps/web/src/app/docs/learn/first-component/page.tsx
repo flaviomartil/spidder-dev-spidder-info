@@ -9,7 +9,6 @@ import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
 import { chapterMetadata } from "@/lib/metadata";
-import { site } from "@/lib/site";
 
 export const metadata = chapterMetadata("first-component");
 
@@ -45,7 +44,7 @@ export default async function Page() {
         <SetupTabs
           thenTitle="Check that it works"
           then={`spidder --version
-# spidder 0.12.0 (Tailwind 4.3.5, spidder-ui 0.4.0)`}
+# spidder 0.13.0 (Tailwind 4.3.5, spidder-ui 0.4.0)`}
         />
         <P>
           That one package gives you the compiler, the dev server, and the Python declarations your editor uses for
@@ -140,7 +139,8 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
           can autocomplete and type-check them. It contains no real implementation: calling one from Python, for example
           by running your component directly, raises <C>RuntimeError</C> with a message telling you to compile the file
           instead. Your Python is compiled, never run. In VS Code, the{" "}
-          <A href={site.vscode}>spidder extension</A> also underlines spidder&apos;s own errors each time you save.
+          <A href="/docs/vscode">spidder extension</A> also underlines spidder&apos;s own errors each time you save, and
+          shows above each value what it updates.
         </Callout>
       </Part>
 

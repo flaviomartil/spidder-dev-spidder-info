@@ -42,6 +42,11 @@ export const docsToc = [
         description: "Install spidder, make a project and run it with live reload: about a minute.",
       },
       {
+        id: "vscode",
+        label: "VS Code extension",
+        description: "The spidder extension for VS Code, Cursor and VSCodium: errors as you save with quick fixes, what each value updates, Tailwind completion, a live preview and your tests, and how to use each.",
+      },
+      {
         id: "projects",
         label: "Projects and builds",
         description: "The folder spidder new makes, what each file is for, and what spidder dev and spidder build do with it.",

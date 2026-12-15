@@ -3,3 +3,4 @@ error: `spidder.ui` defines no `Buton` (it defines: Icon, Spinner, Skeleton, Pro
   |
 2 | from spidder.ui import Buton
   |                        ^
+  = help: did you mean `Button`?

@@ -3,3 +3,4 @@ error: `ui` defines no `Badg` (it defines: Badge)
   |
 3 | from ui import Badg
   |                ^
+  = help: did you mean `Badge`?

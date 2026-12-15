@@ -6,7 +6,7 @@ import { useState } from "react";
 
 export type CapturedError = { id: string; label: string; file: string; output: string };
 
-/** Colour a rustc-style report: the headline, the location, the gutter and the caret. */
+/** Colour a rustc-style report: the headline, the location, the gutter, the caret and the help line. */
 function Report({ text }: { text: string }) {
   return (
     <>
@@ -38,6 +38,29 @@ function Report({ text }: { text: string }) {
             <>
               <span className="text-silk-3">{line.slice(0, caret)}</span>
               <span className="font-bold text-venom-bright">{line.slice(caret)}</span>
+            </>
+          );
+        } else if (/^\s*= help:/.test(line)) {
+          // "= help: did you mean `count`?", from spidder 0.13.0.
+          const help = line.indexOf("help:");
+          node = (
+            <>
+              <span className="text-silk-3">{line.slice(0, help)}</span>
+              <span className="font-semibold text-sky-300/90">help:</span>
+              <span className="text-silk-2">
+                {line
+                  .slice(help + "help:".length)
+                  .split(/(`[^`]+`)/)
+                  .map((part, j) =>
+                    part.startsWith("`") ? (
+                      <span key={j} className="text-[#e9d8bd]">
+                        {part}
+                      </span>
+                    ) : (
+                      part
+                    ),
+                  )}
+              </span>
             </>
           );
         } else if (/^\s*\d*\s*\|/.test(line)) {
