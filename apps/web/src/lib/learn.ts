@@ -197,6 +197,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "testing",
+    title: "Testing your components",
+    summary: "Write tests in Python that click and type as a person does, run them in a real browser, and stand in for the server.",
+    concepts: ["test", "screen", "find as a person does", "waiting", "mock_fetch"],
+    minutes: 15,
+  },
+  {
     slug: "recap",
     title: "What spidder leaves out",
     summary: "Why there is no useEffect, useMemo or rules of hooks, a recap of every word, and where to go next.",

@@ -226,6 +226,35 @@ open(sys.argv[2], "w").write(page.replace("<head>", glue))
 PY
 done
 
+# The testing chapter's tests, as `spidder test` prints them. They run in a browser on this machine: Chrome, Chromium,
+# Edge or Firefox, or the program SPIDDER_BROWSER names. Each test file imports the chapter's components from beside
+# it, so they are put together in a scratch folder. test_mistakes.py fails on purpose, one test at a time.
+testing="$out/learn/testing"
+rm -rf "$testing"
+mkdir -p "$testing"
+scratch="$(mktemp -d)"
+cp "$here/spidder/learn/counter.py" "$here/spidder/learn/sending.py" "$here/spidder/learn/todos.py" \
+  "$here"/spidder/learn/testing/*.py "$scratch/"
+run_tests() {
+  local name="$1" want="$2" got=0
+  shift 2
+  (cd "$scratch" && "$repo/target/debug/spidder" test "$@") >"$testing/$name.txt" 2>&1 || got=$?
+  if [[ $got -ne $want ]]; then
+    echo "error: spidder test $* exited with $got, not $want:" >&2
+    cat "$testing/$name.txt" >&2
+    exit 1
+  fi
+}
+run_tests counter 0 test_counter.py
+run_tests all 0 test_counter.py test_todos.py
+for mistake in off_by_one too_many placeholder no_mock; do
+  run_tests "$mistake" 1 test_mistakes.py -k "$mistake"
+done
+# A test compiles too: the chapter shows one.
+"$repo/target/debug/spidderc" "$scratch/test_counter.py" --out-dir "$scratch/compiled" >/dev/null
+cp "$scratch/compiled/test_counter.js" "$testing/"
+rm -rf "$scratch"
+
 # The warning `spidder build` gives for a class name put together from pieces.
 scratch="$(mktemp -d)"
 (cd "$here/spidder/warnings" && "$repo/target/debug/spidder" build status.py --no-css --out-dir "$scratch") \
