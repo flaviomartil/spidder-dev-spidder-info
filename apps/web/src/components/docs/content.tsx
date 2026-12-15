@@ -119,6 +119,7 @@ export const docsAnchors: Record<string, string> = {
   "uploads": "/docs/uploads",
   "imports": "/docs/imports",
   "pages": "/docs/pages",
+  "testing": "/docs/testing",
   "release": "/docs/release",
   "library": "/docs/library",
   "expressions": "/docs/expressions",
@@ -374,6 +375,8 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
 ├── app.py              the app: its last component is the one mounted
 ├── components/
 │   └── counter.py      a component app.py imports
+├── tests/
+│   └── test_counter.py the counter's tests: spidder test runs them
 ├── public/             images and other files, copied into the build as they are
 │   └── spidder-logo.svg
 ├── pyproject.toml      the project's settings, under [tool.spidder]
@@ -391,6 +394,7 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                     [<C key="a">spidder dev</C>, <>Serves the app at <C key="b">http://127.0.0.1:8000/</C>, and <C key="c">public/</C> beside it. Saving any file recompiles and reloads the tab.</>],
                     [<C key="a">spidder build</C>, <>Writes <C key="b">dist/</C>: a page, one minified bundle, the CSS your classes use, and <C key="c">public/</C>.</>],
                     [<C key="a">spidder explain</C>, "Prints each live value and the nodes it writes."],
+                    [<C key="a">spidder test</C>, <>Runs the tests in <C key="b">tests/</C> in a browser on your machine. See <A key="c" href="/docs/testing">Testing</A>.</>],
                   ]}
                 />
                 <P>
@@ -2042,6 +2046,313 @@ host = "github"`}
       </>
     ),
   },
+  testing: {
+    title: "Testing",
+    body: () => (
+      <>
+                <P>
+                  Tests are <Strong>Python too</Strong>. A test puts a component on a page, acts on it as a person
+                  would, and asserts what the page shows. <C>spidder test</C> compiles the tests and runs them in a
+                  browser already on your machine, so they test the JavaScript your users get, with no browser to
+                  download. From 0.11.0.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_counter.py"
+                  code={`from spidder.testing import click, render
+
+from components.counter import Counter
+
+
+def test_starts_at_zero():
+    screen = render(Counter())
+    assert screen.has(text="0")
+
+
+def test_counts_each_click():
+    screen = render(Counter())
+    button = screen.find(role="button", name="Click me")
+    click(button)
+    click(button)
+    assert screen.find(text="2").tag == "p"`}
+                />
+                <P>
+                  <C>spidder new</C> makes this file, so a new project has tests from the start. A file holds tests when
+                  it is named <C>test_*.py</C> or <C>*_test.py</C> and imports <C>spidder.testing</C>; each function in
+                  it named <C>test_...</C> is a test. Test files that don&apos;t import <C>spidder.testing</C>, such as
+                  a backend&apos;s pytest tests, are left alone.
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="Terminal"
+                  code={`$ spidder test
+spidder test: 8 tests in 4 files, in Chrome (headless)
+
+tests/test_counter.py ..F
+tests/test_people.py .
+tests/test_photos.py .
+tests/test_todos.py ...
+
+FAILED tests/test_counter.py::test_counts_to_three
+tests/test_counter.py:22
+    assert screen.find(css="p").text == "3"
+AssertionError: assert '1' == '3'
+
+1 failed, 7 passed in 0.37s`}
+                />
+                <P>
+                  A dot is a test that passed. A test that fails shows the line it failed on and why, and{" "}
+                  <C>assert</C> shows both sides of a comparison. Each test runs in a page of its own, so state, shared
+                  state included, starts fresh in every test.
+                </P>
+
+                <H3 id="finding">Finding elements</H3>
+                <P>
+                  Find an element by <Strong>what a person sees</Strong>: its text, its role and name, or its label. A
+                  test written that way keeps passing when you change classes or markup, and fails when a person would
+                  no longer find the button.
+                </P>
+                <Table
+                  head={["Find", "Matches"]}
+                  rows={[
+                    [<C key="a">screen.find(text=&quot;Save&quot;)</C>, "The innermost element whose text is Save, with runs of white space read as one space"],
+                    [<C key="a">screen.find(role=&quot;button&quot;, name=&quot;Save&quot;)</C>, <>An element by its role, as a screen reader announces it: <C key="b">button</C>, <C key="c">link</C>, <C key="d">heading</C>, <C key="e">textbox</C>, <C key="f">checkbox</C>, <C key="g">list</C>, <C key="h">listitem</C> and so on. <C key="i">name=</C> is its accessible name</>],
+                    [<C key="a">screen.find(label=&quot;Email&quot;)</C>, <>The field a label names: a <C key="b">label</C> around it or pointing at it, or its <C key="c">aria_label</C></>],
+                    [<C key="a">screen.find(css=&quot;.total&quot;)</C>, "A CSS selector, for when nothing a person sees fits"],
+                  ]}
+                />
+                <P>
+                  <C>find</C> looks only at elements a person could see, and waits up to a second for{" "}
+                  <Strong>exactly one</Strong> match, so a page that is still updating has time to. If it finds none, or several, the test fails with what the page does show:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  code={`LookupError: find(text='Save') found nothing. The page shows: 'Add'`}
+                />
+                <P>
+                  <C>find_all</C> gives every match, in page order, and <C>has</C> says whether there is one. An element
+                  can <C>find</C> inside itself too: <C>row.find(role=&quot;button&quot;, name=&quot;Delete&quot;)</C>.
+                </P>
+                <Table
+                  head={["On an element", "Is"]}
+                  rows={[
+                    [<C key="a">text</C>, "Its text, as a person reads it"],
+                    [<C key="a">value</C>, "A field's value"],
+                    [<><C key="a">checked</C>, <C key="b">disabled</C>, <C key="c">focused</C>, <C key="d">visible</C></>, <><C key="e">True</C> or <C key="f">False</C></>],
+                    [<><C key="a">tag</C>, <C key="b">classes</C></>, <>Its tag, such as <C key="c">&quot;p&quot;</C>, and its list of class names</>],
+                    [<C key="a">attr(&quot;href&quot;)</C>, <>Any attribute, or <C key="b">None</C></>],
+                  ]}
+                />
+
+                <H3 id="acting">Acting on the page</H3>
+                <Table
+                  head={["Call", "Does what a person does"]}
+                  rows={[
+                    [<C key="a">click(button)</C>, "Clicks it"],
+                    [<C key="a">fill(field, &quot;Ada&quot;)</C>, "Types into a text field, replacing what was there"],
+                    [<C key="a">choose(select, &quot;Large&quot;)</C>, "Chooses an option by the text it shows, or its value"],
+                    [<><C key="a">check(box)</C>, <C key="b">check(box, False)</C></>, "Ticks a checkbox or radio button, or clears a checkbox"],
+                    [<C key="a">press(field, &quot;Enter&quot;)</C>, "Presses a key. Enter in a text field sends its form"],
+                    [<C key="a">submit(form)</C>, "Sends a form, given the form or anything in it"],
+                    [<C key="a">pick(field, &quot;beach.jpg&quot;)</C>, <>Picks files on a file input; see <A key="b" href="#files">Files</A></>],
+                  ]}
+                />
+                <P>
+                  Each waits for the page to update before the test goes on, so the next line sees the new page. A
+                  click on a disabled button fails the test, as it would do nothing for a person. An error in the app,
+                  such as a <C>ZeroDivisionError</C> as the page updates after a click, fails the test at the line that
+                  caused it.
+                </P>
+                <P>
+                  Other functions in a test file can find, act and <C>assert</C> too, so tests can share steps:{" "}
+                  <C>add_todo(screen, &quot;Milk&quot;)</C>. A test imports what it tests as the app does, from the
+                  project&apos;s folder (<C>components.counter</C>), or from beside the test file, as pytest does.
+                </P>
+
+                <H3 id="server">Standing in for the server</H3>
+                <P>
+                  A component that <A href="/docs/fetching">fetches</A> or <A href="/docs/sending">sends</A> needs a
+                  server. In a test, <C>mock_fetch</C> answers for it, so the test needs no server and gets the same
+                  answer every time:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="components/todos.py"
+                  code={`from spidder import component, state, div, p, ul, li, form, input, button, fetch, post
+
+
+@component
+def Todos():
+    todos, loading, error, reload = fetch("/api/todos")
+    text, set_text = state("")
+    add, adding, add_error = post("/api/todos", then=reload)
+    return div(
+        p(f"Could not load: {error}", role="alert") if error else None,
+        ul([li(todo["title"], key=todo["title"]) for todo in todos] if todos else None),
+        form(
+            input(value=text, on_input=set_text, aria_label="New todo"),
+            button("Add", type="submit"),
+            on_submit=lambda: add({"title": text}),
+        ),
+    )`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_todos.py"
+                  code={`from spidder.testing import fill, mock_fetch, render, submit
+
+from components.todos import Todos
+
+
+def test_shows_the_todos():
+    mock_fetch("/api/todos", json=[{"title": "Milk"}, {"title": "Eggs"}])
+    screen = render(Todos())
+    assert [item.text for item in screen.find_all(role="listitem")] == ["Milk", "Eggs"]
+
+
+def test_adds_a_todo():
+    mock_fetch("/api/todos", json=[])
+    added = mock_fetch("/api/todos", method="POST", json={"title": "Bread"})
+    screen = render(Todos())
+    fill(screen.find(label="New todo"), "Bread")
+    submit(screen.find(label="New todo"))
+    assert added.requests[0].json == {"title": "Bread"}
+
+
+def test_says_when_the_server_fails():
+    mock_fetch("/api/todos", status=500)
+    screen = render(Todos())
+    assert screen.find(role="alert").text == "Could not load: 500 Internal Server Error"`}
+                />
+                <Table
+                  head={["mock_fetch(url, ...)", "Is"]}
+                  rows={[
+                    [<><C key="a">json=</C>, <C key="b">text=</C></>, "The answer's body: JSON, or text"],
+                    [<C key="a">status=</C>, <><C key="b">200</C> unless given. <C key="c">status=500</C> tests what the app does when the server fails</>],
+                    [<C key="a">method=</C>, <><C key="b">&quot;GET&quot;</C> unless given. A mock answers only its method</>],
+                    [<C key="a">delay=</C>, <>Seconds before it answers, such as <C key="b">0.2</C>, so a test can see the page while it loads, then <C key="c">find</C> what the answer brings</>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>Set it up before the app fetches</Strong>, usually before <C>render</C>. The newest mock for
+                    a method and path answers, so a test can mock the same URL again for what the app fetches next. A
+                    mock with <C>?</C> in its URL answers only that query.
+                  </li>
+                  <li>
+                    <Strong>What was sent:</Strong> <C>mock_fetch</C> gives back a mock whose <C>requests</C> list each
+                    request it answered, with <C>method</C>, <C>url</C>, <C>json</C>, <C>text</C>, <C>form</C>,{" "}
+                    <C>files</C> and <C>headers</C>.
+                  </li>
+                  <li>
+                    <Strong>Nothing goes out.</Strong> A fetch that no mock answers fails the test, with the line to
+                    add:
+                  </li>
+                </List>
+                <CodeBlock
+                  lang="bash"
+                  code={`RuntimeError: the app fetched GET /api/todos, which no mock_fetch() answers: add mock_fetch("/api/todos", json=...) before it is fetched`}
+                />
+
+                <H3 id="pages">Pages at a path</H3>
+                <P>
+                  <C>render(App(), url=&quot;/people/42&quot;)</C> opens an app with a{" "}
+                  <A href="/docs/pages">Router</A> at that path. <C>screen.url</C> is the path it is at now, after a
+                  link or <C>navigate()</C>:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_people.py"
+                  code={`from spidder.testing import click, render
+
+from components.people import App
+
+
+def test_opens_at_a_person():
+    screen = render(App(), url="/people/42")
+    assert screen.find(role="heading").text == "Person 42"
+    click(screen.find(role="button", name="Back to everyone"))
+    assert screen.url == "/people"`}
+                />
+
+                <H3 id="files">Files</H3>
+                <P>
+                  <C>pick</C> picks files on a file input, as a person would: one name for each file, and{" "}
+                  <C>multiple=True</C> on the input for more than one. Each is a small file with that name, and a type
+                  from its name, or from <C>type=</C>. An <A href="/docs/uploads">upload</A> goes to{" "}
+                  <C>mock_fetch</C> like any other request, progress included:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="tests/test_photos.py"
+                  code={`from spidder.testing import click, mock_fetch, pick, render
+
+from components.photos import Photos
+
+
+def test_uploads_what_was_picked():
+    sent = mock_fetch("/api/photos", method="POST", json={"saved": 2})
+    screen = render(Photos())
+    pick(screen.find(label="Photos"), "beach.jpg", "dog.png")
+    assert [item.text for item in screen.find_all(role="listitem")] == ["beach.jpg", "dog.png"]
+    click(screen.find(text="Upload"))
+    assert screen.has(text="Saved 2 photos")
+    assert sent.requests[0].files == ["beach.jpg", "dog.png"]`}
+                />
+
+                <H3 id="running">Running tests</H3>
+                <Table
+                  head={["Command", "Runs"]}
+                  rows={[
+                    [<C key="a">spidder test</C>, "Every test file under this folder"],
+                    [<C key="a">spidder test tests/test_cart.py</C>, "These files, or the test files in these folders"],
+                    [<C key="a">spidder test -k &quot;cart and not empty&quot;</C>, <>The tests whose file or name matches, with <C key="b">and</C>, <C key="c">or</C> and <C key="d">not</C>, as pytest&apos;s <C key="e">-k</C></>],
+                    [<C key="a">spidder test --open</C>, "In your own browser: each failing test's page stays on show, and reloading compiles and runs the tests again"],
+                    [<C key="a">spidder test --json</C>, "The same, with the results as one line of JSON"],
+                    [<C key="a">spidder test --browser firefox</C>, <>In Firefox, or <C key="b">chrome</C>, <C key="c">chromium</C> or <C key="d">edge</C>. <C key="e">SPIDDER_BROWSER</C> names any other program</>],
+                  ]}
+                />
+                <P>
+                  Without <C>--browser</C>, it uses the first of Chrome, Chromium, Edge and Firefox it finds, headless.
+                  It skips <C>node_modules</C>, <C>dist</C>, <C>build</C>, virtual environments and hidden folders.
+                </P>
+                <Table
+                  head={["Exit status", "Meaning"]}
+                  rows={[
+                    [<C key="0">0</C>, "Every test passed"],
+                    [<C key="1">1</C>, "At least one test failed"],
+                    [<C key="2">2</C>, "The tests could not run: a test file that does not compile, or no browser"],
+                    [<C key="5">5</C>, "No tests found, as pytest says"],
+                  ]}
+                />
+                <P>
+                  GitHub&apos;s Ubuntu, Windows and macOS runners come with Chrome, so a CI step is one line:
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title=".github/workflows/test.yml (the step)"
+                  code={`- run: pip install spidder && spidder test`}
+                />
+                <P>
+                  <C>--json</C> prints, for each test, its file, name, outcome and time, and for a failure the error,
+                  message, line and code:
+                </P>
+                <CodeBlock
+                  lang="javascript"
+                  title="spidder test --json"
+                  code={`{"browser": "Chrome (headless)", "passed": 0, "failed": 1, "seconds": 0.24, "tests": [
+  {"file": "tests/test_todos.py", "name": "test_wrong_count", "outcome": "failed", "ms": 5.1,
+   "error": "AssertionError", "message": "assert 1 == 2", "line": 28,
+   "code": "assert len(screen.find_all(role=\\"listitem\\")) == 2"}]}`}
+                />
+                <Callout kind="note" title="Not yet">
+                  The test page has no Tailwind CSS, so a class such as <C>hidden</C> does not hide an element from{" "}
+                  <C>visible</C>, or from <C>find</C>. To test that something is hidden, hide it with{" "}
+                  <C>style=&quot;display: none&quot;</C>, or leave it out of the view with a conditional.
+                </Callout>
+      </>
+    ),
+  },
   release: {
     title: "Release builds",
     body: ({ sizes, kb }) => (
@@ -2483,6 +2794,8 @@ spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
                                                        # build dist/ for production
 spidder explain [app.py]                               # show what each value updates
 spidder check [FILE.py ...] [--json]                   # every error and warning, without building
+spidder test [PATH ...] [-k EXPRESSION] [--open | --json] [--browser NAME]
+                                                       # run the tests in a browser
 spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
 spidder --version`}
@@ -2550,6 +2863,13 @@ spidder --version`}
                   Reports every error and warning in the app, or in the files named, and what they import, without
                   building. <C>--json</C> prints them for editors. It exits with 1 if it finds an error. See{" "}
                   <A href="/docs/check">Checking an app</A>. From 0.10.0.
+                </P>
+                <H3>spidder test</H3>
+                <P>
+                  Runs the tests (<C>test_*.py</C> files that import <C>spidder.testing</C>) in Chrome, Chromium, Edge
+                  or Firefox, headless. <C>-k</C> picks tests by name, <C>--open</C> runs them in your own browser,{" "}
+                  <C>--json</C> prints the results as JSON, and <C>--browser</C> names the browser. It exits with 1 if a
+                  test fails. See <A href="/docs/testing">Testing</A>. From 0.11.0.
                 </P>
                 <H3>spidder explain</H3>
                 <P>

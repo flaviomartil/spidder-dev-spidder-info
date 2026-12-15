@@ -182,6 +182,11 @@ export const docsToc = [
         description: "When spidder lacks something, such as a chart, a map or a payment form, declare a JavaScript function with @js and call it, or give it an element with use=.",
       },
       {
+        id: "testing",
+        label: "Testing",
+        description: "Tests in Python: put a component on a page, act on it as a person would, and assert what it shows. spidder test runs them in a browser on your machine, with mock_fetch standing in for the server.",
+      },
+      {
         id: "release",
         label: "Release builds",
         description: "spidder build compiles an app into one minified file to ship, with only the parts of the runtime it uses.",
@@ -219,7 +224,7 @@ export const docsToc = [
       {
         id: "cli",
         label: "CLI: spidder",
-        description: "Every spidder command and option: new, dev, build, check, explain, and compiling a single file.",
+        description: "Every spidder command and option: new, dev, build, check, test, explain, and compiling a single file.",
       },
       {
         id: "security",
