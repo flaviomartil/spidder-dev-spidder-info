@@ -1,0 +1,12 @@
+chart.py
+
+Chart (line 13)
+  values  state, line 14
+    → the JavaScript `use=` gives <div>        line 17
+    → `disabled` of <button>                   line 21
+  status  state, line 15
+    → text in <p>                              line 27
+
+1 component · 2 live values · 3 wires
+5 elements and 3 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

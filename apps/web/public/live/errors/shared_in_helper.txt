@@ -1,0 +1,5 @@
+error: `cart` is shared state, which only a component reads or sets, so what shows it updates. Pass the value in from a component, `total(cart)`, and set it in the component's handler
+  --> shared_in_helper.py:7:16
+  |
+7 |     return len(cart)
+  |                ^

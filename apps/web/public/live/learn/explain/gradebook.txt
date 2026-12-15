@@ -1,0 +1,18 @@
+gradebook.py
+
+Gradebook (line 57)
+  students  state, line 58
+    → which rows the list in <ul> has          line 65
+    → text in <p>                              line 76
+  typed  state, line 59
+    → `score`, computed                        line 60
+    → `value` of <input>                       line 62
+  score  computed, line 60
+    → text in <p>                              line 64
+    → `disabled` of <button>                   line 68  (in each row)
+  student  row item of the list in <ul>, line 65
+    → text in <li>                             line 66  (in each row)
+
+1 component · 4 live values · 7 wires
+5 elements and 1 text node are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

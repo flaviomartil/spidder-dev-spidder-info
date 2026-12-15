@@ -1,0 +1,5 @@
+error: `chart.js` is a package name, which needs a bundler. Use a file beside this one (`./chart.js`) or a URL, such as `https://cdn.jsdelivr.net/npm/chart.js/+esm`
+  --> js_package.py:4:2
+  |
+4 | @js("chart.js")
+  |  ^

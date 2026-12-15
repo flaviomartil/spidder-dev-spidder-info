@@ -1,0 +1,5 @@
+error: a helper function cannot contain an assignment to a field: a record is not changed in place here; make a new one, `todo = replace(todo, done=True)`
+  --> record_assign.py:13:5
+   |
+13 |     task.done = True
+   |     ^

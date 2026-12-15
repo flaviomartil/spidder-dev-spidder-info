@@ -1,0 +1,34 @@
+shop.py
+
+Badge (line 16)
+  cart  shared state
+    → text in <span>                           line 17
+
+Header (line 21)
+  no live values: built once, never written again
+
+AddButton (line 26)
+  product  prop, line 26
+    → class of <button>                        line 27
+  cart  shared state
+    · not on the page: only event handlers read it
+
+Products (line 32)
+  product  row item of the list in <ul>, line 33
+    → text in <li>                             line 34  (in each row)
+    → prop `product` of AddButton              line 34  (in each row)
+
+CartPanel (line 41)
+  cart  shared state
+    → whether text or text shows               line 43
+    → text in <p>                              line 43  (while text shows)
+    → text in <p>                              line 44
+
+Shop (line 51)
+  shown  state, line 52
+    → text in <button>                         line 56
+    → whether CartPanel or nothing shows       line 58
+
+6 components · 6 live values · 9 wires
+11 elements and 4 text nodes are built once and never written again.
+When a value changes, only its wires are written. No component re-runs.

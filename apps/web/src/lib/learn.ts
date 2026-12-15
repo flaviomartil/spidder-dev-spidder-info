@@ -78,6 +78,13 @@ export const chapters = [
     minutes: 12,
   },
   {
+    slug: "helpers",
+    title: "Helpers that are plain Python",
+    summary: "Write helpers with if, loops and try, build up lists and dicts of their own, and keep records in a @dataclass.",
+    concepts: ["helper statements", "made here", "records"],
+    minutes: 15,
+  },
+  {
     slug: "attributes",
     title: "Attributes and classes",
     summary: "Make classes and attributes follow state, from strikethroughs to disabled buttons.",
@@ -174,6 +181,20 @@ export const chapters = [
     summary: "Give an app several pages with a Router, pass part of the address as a prop, and put it online on any static host.",
     concepts: ["Router", "param", "navigate", "location()", "encoding", "error page", "rewrite"],
     minutes: 30,
+  },
+  {
+    slug: "shared-state",
+    title: "Shared state",
+    summary: "Share one value, such as a cart or a logged-in user, between components anywhere in the app, without passing props down.",
+    concepts: ["shared state", "import"],
+    minutes: 12,
+  },
+  {
+    slug: "javascript",
+    title: "Calling JavaScript",
+    summary: "Use a JavaScript library or a browser feature spidder does not wrap: declare it with @js, and give it an element with use=.",
+    concepts: ["@js", "use=", "clean-up"],
+    minutes: 15,
   },
   {
     slug: "recap",
