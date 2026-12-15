@@ -275,8 +275,9 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 290 compiler tests, 1,299 checks in a real headless Chrome
-                  (every page run against both the development build and the release bundle), 434 answers and 168 helper
+                  for production. What it accepts is tested hard: 293 compiler tests, 1,337 checks in real headless Chrome,
+                  Firefox and WebKit, Safari&apos;s engine (every page run against both the development build and the
+                  release bundle), 434 answers and 168 helper
                   calls checked against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
                 <Table
@@ -789,6 +790,12 @@ button("Save", disabled=busy, aria_label=None if busy else "Save now")`}
                     ["Anything else", "Written as Python would print it"],
                   ]}
                 />
+                <Callout kind="note" title="javascript: addresses are never written">
+                  A <C>javascript:</C> address runs code when its link is followed, so spidder never writes one. In your
+                  code, <C>a(href=&quot;javascript:...&quot;)</C> is a compile error: use <C>on_click=</C>. An address
+                  worked out while the app runs, such as one a user typed, is left off the link if it is one, with an
+                  error in the console, however it is spelled. From 0.9.1. See <A href="/docs/security">Security</A>.
+                </Callout>
                 <Callout kind="warning" title="Tailwind needs whole class names">
                   Tailwind finds classes by scanning your files for complete names, so a name built in pieces, like{" "}
                   <C>f&quot;bg-{"{tone}"}-100&quot;</C>, is never generated. Choose between whole names instead:{" "}
@@ -1873,7 +1880,7 @@ def Person(id: str):
                     ["Fixed text wins", <>Where two paths could match, fixed text beats a param, so <C key="a">/people/new</C> can have its own page whatever the table&apos;s order.</>],
                     [<C key="a">not_found=</C>, <>The page for any other path. It takes no props. Without it, nothing shows.</>],
                     ["Links", <><C key="a">a(&quot;People&quot;, href=&quot;/people&quot;)</C> changes the page without reloading it, and the back button works. Links to other sites, links with <C key="b">target</C> or <C key="c">download</C>, and Ctrl- or Cmd-clicks behave as they always do.</>],
-                    [<C key="a">navigate(&quot;/people&quot;)</C>, <>The same from an event handler.</>],
+                    [<C key="a">navigate(&quot;/people&quot;)</C>, <>The same from an event handler. A <C key="b">javascript:</C> address is refused with an error, since opening it would run its code (from 0.9.1).</>],
                     ["One page, new params", <>Moving from <C key="a">/people/1</C> to <C key="b">/people/2</C> keeps the page: its state survives, and only the nodes that read <C key="c">id</C> are written. <C key="d">spidder explain</C> lists those wires.</>],
                   ]}
                 />
@@ -2367,7 +2374,7 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                   title="spidder --help"
                   code={`spidder new <folder>                                   # start a project
 spidder dev [app.py] [--port N] [--component NAME] [--api URL]
-                                                       # serve with live reload
+            [--allow-host NAME]                        # serve with live reload
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
               [--base /FOLDER/] [--host HOST] [--source-map]
                                                        # build dist/ for production
@@ -2428,6 +2435,12 @@ spidder --version`}
                   <C>[tool.spidder]</C>. If the backend isn&apos;t running, the request fails with &quot;spidder dev could not
                   reach the API&quot;.
                 </P>
+                <P>
+                  It answers only requests for this machine (<C>localhost</C>, <C>127.0.0.1</C>, <C>[::1]</C>), so
+                  another website can&apos;t read your app by pointing its own name at your computer. Opened through a
+                  forwarded address, such as a Codespace or a tunnel, it says so and names the fix:{" "}
+                  <C>spidder dev --allow-host abc-8000.app.github.dev</C>. From 0.9.1.
+                </P>
                 <H3>spidder explain</H3>
                 <P>
                   Prints every live value in the file and the wires it writes, with line numbers. A prop wire into a
@@ -2467,6 +2480,66 @@ spidder --version`}
                     [<C key="2">2</C>, "Bad arguments"],
                   ]}
                 />
+      </>
+    ),
+  },
+  security: {
+    title: "Security",
+    body: () => (
+      <>
+                <P>
+                  spidder writes the JavaScript that runs in your users&apos; browsers, so some protections are built in,
+                  and some stay your app&apos;s job, as in any framework.
+                </P>
+                <H3>What spidder does for you</H3>
+                <Table
+                  head={["Protection", "What it means"]}
+                  rows={[
+                    ["Text is text", <>Everything an app shows is written as text or as an attribute&apos;s value, never as HTML. The runtime has no <C key="a">innerHTML</C> or <C key="b">eval</C>, so what a user types can&apos;t become markup or code.</>],
+                    ["Only known attributes", <>Elements take a fixed list of attributes, plus <C key="a">aria_</C> and <C key="b">data_</C> ones. There is no way to write <C key="c">onclick=&quot;...&quot;</C>, <C key="d">srcdoc</C>, or a <C key="e">script</C> or <C key="f">iframe</C> element from Python.</>],
+                    [<><C key="a">javascript:</C> addresses</>, <>A literal one in <C key="b">href=</C> or <C key="c">src=</C> is a compile error. One worked out while the app runs is left off the link, and <C key="d">navigate()</C> refuses one, however it is spelled (<C key="e">&quot; Java\tScript:&quot;</C> too). From 0.9.1.</>],
+                    [<C key="a">spidder dev</C>, <>Listens on 127.0.0.1 only, never serves files from outside <C key="b">public/</C>, and answers only requests for localhost, so other websites can&apos;t read the app you are working on. From 0.9.1.</>],
+                    ["Downloads", <>The Tailwind program <C key="a">spidder build</C> downloads is kept only if its SHA-256 matches Tailwind&apos;s published checksum. Otherwise it is deleted, never run.</>],
+                    ["Releases", "Built in CI and published to PyPI without a stored token, through PyPI's trusted publishing."],
+                  ]}
+                />
+                <H3>What stays your app&apos;s job</H3>
+                <List>
+                  <li>
+                    <Strong>Your JavaScript.</Strong> Code you call with <C>@js</C> or <C>use=</C> runs as it is, and can
+                    do anything JavaScript can, including writing HTML. See{" "}
+                    <A href="/docs/javascript">Calling JavaScript</A>.
+                  </li>
+                  <li>
+                    <Strong>Where links send people.</Strong> If an address comes from a user, such as <C>?next=</C>{" "}
+                    after a login, check it is one of your own pages before <C>navigate()</C> goes there.
+                  </li>
+                  <li>
+                    <Strong>Styles from users.</Strong> A <C>style=</C> value a user controls can change how the page
+                    looks. Don&apos;t pass one through unchecked.
+                  </li>
+                  <li>
+                    <Strong>Your server.</Strong> Checks in the browser help people fill in a form. Your API still has to
+                    check every request itself.
+                  </li>
+                </List>
+                <H3>The December 2026 review</H3>
+                <P>
+                  Before the compiler&apos;s repository opens, we reviewed the compiled code and runtime,{" "}
+                  <C>spidder dev</C>, the Tailwind download, the release pipeline and the Rust dependencies. It found two
+                  problems, both fixed in 0.9.1: in 0.9.0 and earlier, a <C>javascript:</C> address from user input ran
+                  code when its link was followed, and <C>spidder dev</C> answered requests for any host name, which a
+                  website could use to read the app under development (DNS rebinding). If an app of yours puts an
+                  address from a user or a server into a link, upgrade: <C>pip install -U spidder</C>.
+                </P>
+                <H3>Reporting a problem</H3>
+                <P>
+                  Please don&apos;t report a security problem in a public issue. Email{" "}
+                  <A href="mailto:thecodeheist01@gmail.com">thecodeheist01@gmail.com</A>, saying what is affected, which
+                  version (<C>spidder --version</C>), and how to reproduce it. Problems in spidder.ui&apos;s components can
+                  also be reported privately on{" "}
+                  <A href="https://github.com/spidder-dev/components/security/advisories/new">its repository</A>.
+                </P>
       </>
     ),
   },

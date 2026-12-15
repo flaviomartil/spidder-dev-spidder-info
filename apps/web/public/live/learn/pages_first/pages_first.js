@@ -48,10 +48,18 @@ APP_BASE=(meta?.content??"").replace(/\/+$/,"");
 return APP_BASE;
 }
 function appUrl(value){
-if(typeof value==="string"&&value.startsWith("/")&&!value.startsWith("//")){
+if(typeof value!=="string")return value;
+if(isScriptUrl(value)){
+console.error(`spidder left out a javascript: address, which would run code when followed: ${value.slice(0, 80)}`);
+return null;
+}
+if(value.startsWith("/")&&!value.startsWith("//")){
 return appBase()+value;
 }
 return value;
+}
+function isScriptUrl(url){
+return/^javascript:/i.test(String(url).replace(/[\t\n\r]/g,"").replace(/^[\u0000- ]+/,""));
 }
 let PATH=null;
 let QUERY=null;
