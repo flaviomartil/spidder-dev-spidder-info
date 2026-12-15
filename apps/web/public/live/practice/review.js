@@ -129,3 +129,4 @@ export function Review() {
   __el1.appendChild(__show2);
   return __el1;
 }
+//# sourceMappingURL=review.js.map

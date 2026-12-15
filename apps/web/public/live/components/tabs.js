@@ -38,3 +38,4 @@ export function TabsDemo() {
   __el1.appendChild(__show10);
   return __el1;
 }
+//# sourceMappingURL=tabs.js.map

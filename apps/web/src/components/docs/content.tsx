@@ -275,16 +275,16 @@ def Counter():
       <>
                 <P>
                   spidder is <Strong>pre-alpha</Strong>. It compiles a deliberately small part of Python and is not ready
-                  for production. What it accepts is tested hard: 224 compiler tests, 963 checks in a real headless Chrome
-                  (every page run against both the development build and the release bundle), 374 answers checked
-                  against CPython itself, and a seeded stress test of 5,200 random list operations.
+                  for production. What it accepts is tested hard: 290 compiler tests, 1,299 checks in a real headless Chrome
+                  (every page run against both the development build and the release bundle), 434 answers and 168 helper
+                  calls checked against CPython itself, and a seeded stress test of 5,200 random list operations.
                 </P>
                 <Table
                   head={["You need", "For"]}
                   rows={[
                     [<>Python <C key="p">3.10+</C> and pip, or uv</>, <>Installing it (uv can download Python for you). The compiler comes inside the wheel: no Rust, no Node</>],
                     ["A modern browser", "Running it. The output is an ES module."],
-                    ["An internet connection, sometimes", <>The first <C key="b">spidder build</C> downloads Tailwind once (about 100 MB); the dev server loads Tailwind from a CDN</>],
+                    ["An internet connection, once", <>The first <C key="b">spidder build</C> downloads Tailwind once (about 100 MB). <C key="c">spidder dev</C> needs none</>],
                     ["Any static host", <>Serving the built <C key="d">dist/</C> folder</>],
                   ]}
                 />
@@ -453,7 +453,7 @@ entry = "app.py"                  # the file spidder dev and spidder build start
                 <Table
                   head={["", "How Tailwind gets there"]}
                   rows={[
-                    [<C key="a">spidder dev</C>, "Loaded from Tailwind's CDN into the page, so development needs a connection"],
+                    [<C key="a">spidder dev</C>, "Tailwind's in-browser compiler, which ships inside spidder and the dev server serves: no connection needed"],
                     [<C key="a">spidder build</C>, <>The real Tailwind compiler reads your files and writes <C key="b">styles.css</C> with only the classes they use</>],
                   ]}
                 />
@@ -482,8 +482,8 @@ entry = "app.py"                  # the file spidder dev and spidder build start
                   code={`warning: status.py:7: a class name in \`Status\` is put together from pieces (\`bg-\`...), so Tailwind cannot find it and a production build will have no CSS for it. Write each class whole, e.g. \`"bg-green-100" if ok else "bg-red-100"\``}
                 />
                 <P>
-                  The dev server&apos;s CDN Tailwind does style those classes, because it looks at the page in the
-                  browser. So a class like that works in development and goes missing in production: read the warning.
+                  The dev server&apos;s Tailwind does style those classes, because it runs in the browser and looks at
+                  the page. So a class like that works in development and goes missing in production: read the warning.
                 </P>
       </>
     ),
@@ -1003,7 +1003,7 @@ ul([li(t["text"], key=t["id"]) for t in todos if not t["done"]])`}
       <>
                 <P>
                   Constants and plain functions at the top of a file keep logic out of the view. They compile to a
-                  JavaScript <C>const</C> and a JavaScript function:
+                  JavaScript <C>const</C> and a JavaScript function. A helper is plain Python, run each time it is called:
                 </P>
                 <CodeBlock
                   lang="python"
@@ -1015,6 +1015,20 @@ def money(amount, places=2):
     return "$" + f"{rounded:,.2f}"
 
 
+def summary(orders):
+    counts = {}
+    total = 0
+    for order in orders:
+        if order["status"] == "cancelled":
+            continue
+        counts[order["status"]] = counts.get(order["status"], 0) + 1
+        try:
+            total += float(order["amount"])
+        except ValueError:
+            pass
+    return {"counts": counts, "total": total}
+
+
 @component
 def Total():
     price, set_price = state(19.99)
@@ -1023,14 +1037,20 @@ def Total():
                 <Table
                   head={["Rule", "Detail"]}
                   rows={[
-                    ["A helper is expressions with names", <>Its body can assign names and must end in <C key="a">return</C>. No <C key="b">if</C>, loops or <C key="c">try</C>: use <C key="d">a if test else b</C> and comprehensions.</>],
+                    ["A helper is plain Python", <><C key="a">if</C>/<C key="b">elif</C>/<C key="c">else</C>, <C key="d">for</C> and <C key="e">while</C> with <C key="f">break</C> and <C key="g">continue</C>, <C key="h">try</C>/<C key="i">except</C>/<C key="j">finally</C>, <C key="k">raise</C>, any number of <C key="l">return</C>s (falling off the end returns <C key="m">None</C>), <C key="n">x += 1</C> and <C key="o">a, b = b, a + b</C>. From 0.9.0.</>],
+                    ["It changes only what it made", <>A list, dict or set the helper made itself (<C key="a">rows = []</C>, <C key="b">mine = list(items)</C>) can change: <C key="c">append</C>, <C key="d">extend</C>, <C key="e">insert</C>, <C key="f">pop</C>, <C key="g">remove</C>, <C key="h">update</C>, <C key="i">add</C>, <C key="j">xs[i] = v</C>, <C key="k">counts[k] += 1</C>, <C key="l">del d[k]</C>. Changing one it was given is a compile error that says to change a copy: Python would change the caller&apos;s value too, and that value may be live.</>],
+                    ["Errors are Python's", <>Reading a local before it is set raises <C key="a">UnboundLocalError</C>; <C key="b">except LookupError</C> catches a <C key="c">KeyError</C>; in <C key="d">except ValueError as e</C>, <C key="e">e</C> holds the message, what <C key="f">str(e)</C> gives in Python.</>],
                     ["Calls are checked", "A missing, extra, unknown or repeated argument is a compile error at the call, as for components."],
-                    ["Live values flow through", <><C key="a">p(money(price))</C> updates when <C key="b">price</C> changes. A helper can&apos;t read state, so it depends only on its arguments.</>],
+                    ["Live values flow through", <><C key="a">p(money(price))</C> updates when <C key="b">price</C> changes. A helper can&apos;t read state, or <A key="c" href="/docs/shared-state">shared state</A>, so it depends only on its arguments.</>],
                     ["Order matters for constants", <>A constant can use only what is defined above it. A helper&apos;s body can call helpers defined anywhere in the file.</>],
                     ["They import", <><C key="a">from lib.money import money, TAX</C>. A file may hold only helpers; the file you compile still needs a component.</>],
                     ["Taken names stay taken", <>A helper can&apos;t be called <C key="a">span</C> or <C key="b">max</C>. A prop or state with a constant&apos;s name shadows it.</>],
                   ]}
                 />
+                <P>
+                  Every helper statement here is checked against CPython: 168 helper calls, run in CPython and compiled by
+                  spidder, give the same answers or raise the same errors.
+                </P>
                 <Callout kind="note" title="A helper or a computed value?">
                   Both name a calculation. A <A href="/docs/computed">computed value</A> lives in one component and is worked out
                   once per change. A helper can be shared and imported, and runs wherever it is called.
@@ -1698,6 +1718,118 @@ from widgets.stat import Stat           # widgets/stat.py`}
       </>
     ),
   },
+  "shared-state": {
+    title: "Shared state",
+    body: () => (
+      <>
+                <P>
+                  <C>state()</C> at the top of a file is one value the whole app shares: a logged-in user, a cart, a
+                  theme. Any component, in any file, imports it, shows it and sets it, with no props passed through the
+                  layers between them. From 0.9.0.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  title="store.py"
+                  code={`from spidder import state
+
+cart, set_cart = state([])`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`from store import cart, set_cart
+
+
+@component
+def Badge():                                 # in the header
+    return span(f"{len(cart)} in cart")
+
+
+@component
+def AddButton(item: str):                    # on a product page
+    return button("Add", on_click=lambda: set_cart(cart + [item]))`}
+                />
+                <Table
+                  head={["Rule", "Detail"]}
+                  rows={[
+                    ["One value for the app", "It is made once, when the app starts, and every component that imports it sees the same value, in any file and on any page."],
+                    ["Only what shows it is written", "Setting it updates the places that show it, and nothing else, as a component's own state does."],
+                    ["It outlives pages", <>It keeps its value while a <A key="a" href="/docs/pages">Router</A> changes page and components come and go. A reload starts it again.</>],
+                    ["A local name hides it", <>A component&apos;s own <C key="a">state()</C> or prop with the same name is its own, as a local name is in Python.</>],
+                    ["Only components read or set it", <>A helper can&apos;t, since a helper call has no wires of its own: pass the value in, <C key="a">total(cart)</C>, and set it in the component&apos;s handler. It is a compile error that says so.</>],
+                    [<C key="x">spidder explain</C>, <>Lists it as <C key="a">cart  shared state</C> under each component that reads it, with what it writes.</>],
+                  ]}
+                />
+      </>
+    ),
+  },
+  javascript: {
+    title: "Calling JavaScript",
+    body: () => (
+      <>
+                <P>
+                  You write the app in Python, and most apps need nothing else. But a browser runs only JavaScript, and
+                  much of what apps use exists only as JavaScript: charts, maps, payment forms, editors, and browser
+                  features spidder does not wrap yet. <C>@js</C> is the way to them, as C extensions are for Python
+                  itself. From 0.9.0.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder import js
+
+
+@js("./chart.js", name="drawChart")         # a file beside this one
+def draw_chart(element, points: list): ...
+
+
+@js("https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/+esm", name="default")
+def confetti(): ...
+
+
+@component
+def Sales(points: list):
+    return div(
+        div(className="h-64", use=lambda el: draw_chart(el, points)),
+        button("Celebrate", on_click=lambda: confetti()),
+    )`}
+                />
+                <Table
+                  head={["", "Detail"]}
+                  rows={[
+                    [<C key="a">@js(module, name=...)</C>, <>Declares a JavaScript export. <C key="b">module</C> is a file beside the Python file (<C key="c">./chart.js</C>) or a URL; <C key="d">name</C> is its name in JavaScript when it differs, or <C key="e">&quot;default&quot;</C>. The body stays <C key="f">...</C>: the compiler checks calls against the parameters and writes an <C key="g">import</C>.</>],
+                    ["Calling it", <>Anywhere a helper goes: a view (<C key="a">p(format_date(ts))</C>), a handler, <C key="b">on_mount</C>, or a helper&apos;s own line. A default written in Python is passed along, and <C key="c">-&gt; str</C> says what comes back.</>],
+                    [<C key="a">use=lambda el: ...</C>, <>Gives the element to JavaScript once it is on the page, and again when what it reads changes. A function it returns is called before the next run and when the element leaves, so a chart or a map takes itself down.</>],
+                    ["Setting state from JavaScript", <>Pass it a setter, <C key="a">locate(set_place)</C>, and it can call it whenever its answer is ready.</>],
+                    ["The files", <>A local file is served by <C key="a">spidder dev</C> and copied by <C key="b">spidder build</C>, with the app&apos;s own files it imports. A bare package name (<C key="c">&quot;chart.js&quot;</C>) needs a bundler, so it is an error that suggests a CDN URL.</>],
+                  ]}
+                />
+                <H3 id="wrapping">What you write in JavaScript</H3>
+                <P>
+                  Nothing, for a library that exports a function you can call, as the confetti above. A few lines, for one
+                  that needs setting up: <C>@js</C> calls functions, not classes, so wrap it in one.
+                </P>
+                <CodeBlock
+                  lang="javascript"
+                  title="chart.js, beside the Python file"
+                  code={`import Chart from "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/auto/+esm";
+
+export function drawChart(element, points) {
+  const canvas = document.createElement("canvas");
+  element.append(canvas);
+  const chart = new Chart(canvas, {
+    type: "line",
+    data: { labels: points.map((_, i) => i), datasets: [{ data: points }] },
+  });
+  // spidder calls this before it draws again, and when the element leaves.
+  return () => {
+    chart.destroy();
+    canvas.remove();
+  };
+}`}
+                />
+      </>
+    ),
+  },
   pages: {
     title: "Pages",
     body: () => (
@@ -2120,24 +2252,26 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                 <Table
                   head={["Category", "Supported"]}
                   rows={[
-                    ["Literals", <>strings, f-strings, numbers, <C key="b">True</C>, <C key="f">False</C>, <C key="n">None</C>, lists, dicts, <C key="s">{"{**d}"}</C></>],
+                    ["Literals", <>strings, f-strings, numbers, <C key="b">True</C>, <C key="f">False</C>, <C key="n">None</C>, lists, dicts, <C key="s">{"{**d}"}</C>, tuples <C key="t">(x, y)</C>, sets <C key="u">{"{1, 2}"}</C></>],
                     ["Arithmetic", <><C key="p">+</C> on strings, numbers and lists. <C key="m">-</C> <C key="t">*</C> <C key="d">/</C> <C key="f">{"//"}</C> <C key="r">%</C> <C key="e">**</C>, unary <C key="n">-</C> and <C key="q">+</C>; <C key="x">*</C> repeats strings and lists</>],
-                    ["Comparisons", <><C key="1">==</C> <C key="2">!=</C> <C key="3">&lt;</C> <C key="4">&lt;=</C> <C key="5">&gt;</C> <C key="6">&gt;=</C> <C key="7">in</C>, and chains like <C key="8">0 &lt; n &lt; 10</C></>],
+                    ["Comparisons", <><C key="1">==</C> <C key="2">!=</C> <C key="3">&lt;</C> <C key="4">&lt;=</C> <C key="5">&gt;</C> <C key="6">&gt;=</C> <C key="7">in</C>, and chains like <C key="8">0 &lt; n &lt; 10</C>. Lists and tuples compare item by item, and <C key="9">&lt;=</C> on sets is subset</>],
+                    ["Set operators", <><C key="a">|</C> <C key="b">&amp;</C> <C key="c">-</C> <C key="d">^</C> on sets; <C key="e">|</C> <C key="f">&amp;</C> <C key="g">^</C> on integers work on their bits</>],
                     ["Logic", <><C key="n">not</C>, <C key="a">and</C>, <C key="o">or</C>, <C key="c">a if cond else b</C></>],
                     ["Indexing", <>literal keys: <C key="d">d[&quot;k&quot;]</C>, <C key="x">xs[0]</C>, <C key="y">xs[-1]</C>. slices <C key="s">xs[1:3]</C>, <C key="r">s[::-1]</C>, and run-time keys <C key="i">xs[i]</C>, <C key="k">d[key]</C></>],
                     ["Comprehensions", <>list comprehensions, with <C key="i">if</C> filters. unpacking: <C key="e">for i, x in enumerate(xs)</C>, <C key="k">for k, v in d.items()</C></>],
-                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from 0.4.0, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C></>],
-                    [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C></>],
+                    ["Builtins", <><C key="l">len</C> <C key="li">list</C> <C key="r">reversed</C> <C key="s">sorted</C>, with <C key="sk">key=lambda x: ...</C> and <C key="sr">reverse=</C> from 0.4.0, stable as in Python. <C key="a">range</C> <C key="b">enumerate</C> <C key="c">zip</C> <C key="d">min</C> <C key="e">max</C> <C key="f">sum</C> <C key="g">abs</C> <C key="h">round</C> <C key="i">str</C> <C key="j">int</C> <C key="k">float</C> <C key="m">bool</C> <C key="n">any</C> <C key="o">all</C> <C key="p">tuple</C> <C key="q">set</C>; <C key="r">map</C> and <C key="s">filter</C> with a lambda, a builtin, a <C key="t">str</C> method, a helper or a <C key="u">@js</C> function (they give lists); <C key="v">isinstance(x, int)</C> and <C key="w">isinstance(x, (list, dict))</C></>],
+                    [<>Methods </>, <>strings: <C key="a">upper</C> <C key="b">lower</C> <C key="c">strip</C> <C key="d">lstrip</C> <C key="e">rstrip</C> <C key="f">capitalize</C> <C key="g">title</C> <C key="h">split</C> <C key="i">join</C> <C key="j">replace</C> <C key="k">startswith</C> <C key="l">endswith</C> <C key="m">find</C> <C key="n">zfill</C> <C key="o">isdigit</C>; dicts: <C key="p">get</C> <C key="q">keys</C> <C key="r">values</C> <C key="s">items</C>; sets: <C key="t">union</C> <C key="u">intersection</C> <C key="v">difference</C> <C key="w">symmetric_difference</C> <C key="x">issubset</C> <C key="y">issuperset</C> <C key="z">isdisjoint</C></>],
                     [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
-                    [<>Top of a file </>, <>constants and helper functions; see <A key="a" href="/docs/helpers">Helpers and constants</A></>],
+                    [<>Top of a file </>, <>constants, helper functions with any statement, <A key="b" href="/docs/shared-state">shared state</A>, <A key="c" href="/docs/javascript"><C key="d">@js</C> functions</A>; see <A key="a" href="/docs/helpers">Helpers and constants</A></>],
+                    ["Records", <><C key="a">@dataclass</C> with typed fields, defaults and <C key="b">field(default_factory=list)</C>; <C key="c">todo.text</C>, <C key="d">replace(todo, done=True)</C>, <C key="e">asdict(todo)</C>, <C key="f">Todo(**row)</C>. Not yet: methods, inheritance, changing a field in place</>],
                     ["Standard library", <><C key="a">from urllib.parse import quote, quote_plus, urlencode</C>, from 0.7.0: see <A key="b" href="/docs/pages#url">Text in a URL</A></>],
                     ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks, and <A key="b" href="/docs/builders">props that build elements</A></>],
                   ]}
                 />
                 <P>
-                  Not yet: statements in helpers, <C>map</C>, <C>filter</C>,{" "}
-                  <C>isinstance</C>, <C>str.format</C>, <C>%</C>-formatting, sets, and tuples as a separate type. Format
-                  types <C>x</C>, <C>b</C> and <C>g</C> aren&apos;t supported. An unsupported method lists the ones that are.
+                  Not yet: <C>str.format</C>, <C>%</C>-formatting, classes other than <C>@dataclass</C> records, and
+                  generators. Format types <C>x</C>, <C>b</C> and <C>g</C> aren&apos;t supported. An unsupported method
+                  lists the ones that are.
                 </P>
       </>
     ),
@@ -2160,6 +2294,9 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                     [<C key="5">{'f"{flag}"'}</C>, <C key="5b">True</C>, <C key="5c">true</C>],
                     [<C key="6">{'f"{[\'a\', 1, None]}"'}</C>, <C key="6b">{"['a', 1, None]"}</C>, <C key="6c">a,1,</C>],
                     [<C key="7">xs[-1]</C>, "the last item", <C key="7c">undefined</C>],
+                    [<C key="8">[10] &lt; [9]</C>, <C key="8b">False</C>, <><C key="8c">true</C>: compared as text</>],
+                    [<C key="9">(1, 2) == [1, 2]</C>, <><C key="9b">False</C>: a tuple is not a list</>, <C key="9c">false</C>],
+                    [<C key="10">{"{1, True}"}</C>, <>one item: <C key="10b">1 == True</C></>, "two items in a Set"],
                   ]}
                 />
                 <P>Arithmetic and formatting follow Python too:</P>
@@ -2175,9 +2312,11 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                   ]}
                 />
                 <P>
-                  This is checked against CPython itself: a script asks CPython for 187 cases with the awkward inputs, and
+                  This is checked against CPython itself: a script asks CPython for 217 cases with the awkward inputs, and
                   the runtime, both as written and minified, must give the same value or raise the same exception.{" "}
-                  <Strong>374 of 374</Strong> match CPython 3.14.
+                  <Strong>434 of 434</Strong> match CPython 3.14. A second check compiles whole helper functions, with
+                  loops, errors, tuples, sets and dataclasses, and runs 168 calls in both: <Strong>336 of 336</Strong>{" "}
+                  match.
                 </P>
                 <P>
                   One difference remains: JavaScript has one number type, so a whole-valued float displays without{" "}
@@ -2230,7 +2369,8 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
 spidder dev [app.py] [--port N] [--component NAME] [--api URL]
                                                        # serve with live reload
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
-              [--base /FOLDER/] [--host HOST]          # build dist/ for production
+              [--base /FOLDER/] [--host HOST] [--source-map]
+                                                       # build dist/ for production
 spidder explain [app.py]                               # show what each value updates
 spidder <app.py> [--out-dir DIR] [--release]           # compile one file
 spidder runtime [--out-dir DIR] [--release]            # write the runtime alone
@@ -2261,6 +2401,11 @@ spidder --version`}
                   to show an app with pages at every path. Both can be set as <C>base</C> and <C>host</C> under{" "}
                   <C>[tool.spidder]</C>. See <A href="/docs/pages#online">Pages</A>.
                 </P>
+                <P>
+                  <C>--source-map</C> also writes <C>app.js.map</C>, so an error in the running app points at the line
+                  in your Python file. It is off by default, because the map holds your Python source and anything on a
+                  public site can be read. From 0.9.0.
+                </P>
                 <H3>spidder dev</H3>
                 <P>
                   Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
@@ -2269,8 +2414,13 @@ spidder --version`}
                   replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
                   state is not kept across saves. An error the app raises
                   while it runs is shown in a panel on the page, such as &quot;ValueError: invalid literal for int() with
-                  base 10: &apos;abc&apos; in Num, app.py&quot;. It names the component and file, not the line yet. See{" "}
+                  base 10: &apos;abc&apos; in Num, app.py&quot;, naming the component and file; the browser&apos;s developer
+                  tools show the line, since every compiled file comes with a source map back to your Python. See{" "}
                   <A href="/docs/pages#errors">Pages</A>.
+                </P>
+                <P>
+                  It needs no network: Tailwind&apos;s in-browser compiler ships inside spidder, and the dev server serves
+                  it, so the page loads nothing from the internet. From 0.9.0.
                 </P>
                 <P>
                   <C>--api URL</C> forwards every request under <C>/api/</C> to your backend, with its method,
@@ -2336,8 +2486,8 @@ spidder --version`}
                 <H3>Known gaps</H3>
                 <List>
                   <li>
-                    <Strong>The dev server needs a connection.</Strong> It loads Tailwind from a CDN, which also styles
-                    class names built from pieces that a real build leaves out. <C>spidder build</C> warns about those.
+                    <Strong>The dev server styles more than a build.</Strong> Its Tailwind runs in the browser and styles
+                    class names built from pieces, which a real build leaves out. <C>spidder build</C> warns about those.
                   </li>
                   <li>
                     <Strong>
@@ -2363,11 +2513,11 @@ spidder --version`}
                     error at the first use of the name.
                   </li>
                   <li>
-                    <Strong>
-                      <C>+</C> on two values of unknown type
-                    </Strong>
-                    , such as <C>a[&quot;tags&quot;] + b[&quot;tags&quot;]</C>, uses JavaScript&apos;s <C>+</C>, which
-                    is wrong if both are lists. Literals and <C>state([])</C> values are handled.
+                    <Strong>A set keeps the order items were added in.</Strong> Python&apos;s order comes from hashing,
+                    and for strings changes from run to run, so <C>str()</C> of a set can list items differently.
+                  </li>
+                  <li>
+                    <Strong>Dict keys are strings</Strong>, so <C>d[1]</C> and <C>d[&quot;1&quot;]</C> are one key.
                   </li>
                   <li>
                     <Strong>A prop read always costs an effect</Strong>, even when the caller passes a constant, because a
@@ -2399,7 +2549,8 @@ spidder --version`}
                   </li>
                   <li>
                     A small generated JavaScript layer ships. The promise is no JavaScript <em>you</em> write, not no
-                    JavaScript at all.
+                    JavaScript at all, unless you choose to call a JavaScript library with{" "}
+                    <A href="/docs/javascript">@js</A>.
                   </li>
                 </List>
       </>

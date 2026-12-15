@@ -1,0 +1,1 @@
+{"version":3,"file":"money.js","sources":["money.py"],"sourcesContent":["def money(amount, places=2):\n    rounded = round(amount, places)\n    return \"$\" + f\"{rounded:,.2f}\"\n"],"names":[],"mappings":";;;AAAA;AAAA;AACI;AACA;AAAA;"}

@@ -66,3 +66,4 @@ export function ButtonDemo() {
   __el1.appendChild(__el24);
   return __el1;
 }
+//# sourceMappingURL=button.js.map

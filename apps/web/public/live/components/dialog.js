@@ -40,3 +40,4 @@ export function DialogDemo() {
   __el1.appendChild(__show7);
   return __el1;
 }
+//# sourceMappingURL=dialog.js.map

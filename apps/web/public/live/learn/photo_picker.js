@@ -39,3 +39,4 @@ export function PhotoPicker() {
   __el1.appendChild(__show8);
   return __el1;
 }
+//# sourceMappingURL=photo_picker.js.map

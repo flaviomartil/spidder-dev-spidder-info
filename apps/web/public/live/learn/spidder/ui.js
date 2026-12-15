@@ -10,13 +10,15 @@ export const ICONS = ({"check": "M5 12.5l4.5 4.5L19 7.5", "x": "M6 6l12 12M18 6L
 export const AVATAR_TONES = ["bg-linear-to-br from-zinc-600 to-zinc-900", "bg-linear-to-br from-emerald-400 to-teal-500", "bg-linear-to-br from-amber-400 to-orange-500", "bg-linear-to-br from-sky-400 to-blue-500", "bg-linear-to-br from-rose-400 to-pink-500", "bg-linear-to-br from-lime-500 to-green-600"];
 
 export function file_size_label(size) {
-  let kb = __rt.pyDiv(size, 1000);
-  let mb = __rt.pyDiv(kb, 1000);
+  let kb, mb;
+  kb = __rt.pyDiv(size, 1000);
+  mb = __rt.pyDiv(kb, 1000);
   return ((size < 1000) ? (__rt.str(size) + " B") : ((kb < 999.5) ? (__rt.pyFormat(kb, ".0f", false) + " KB") : ((mb < 999.5) ? (((mb >= 10) || __rt.eq(mb, __rt.pyInt(mb))) ? (__rt.pyFormat(mb, ".0f", false) + " MB") : (__rt.pyFormat(mb, ".1f", false) + " MB")) : (__rt.pyFormat(__rt.pyDiv(mb, 1000), ".1f", false) + " GB"))));
 }
 
 export function file_extension(file) {
-  let parts = __rt.pySplit(file["name"], ".");
+  let parts;
+  parts = __rt.pySplit(file["name"], ".");
   return (__rt.truthy(__rt.and((__rt.len(parts) > 1), () => parts.at(-1))) ? __rt.pySlice(__rt.pyUpper(parts.at(-1)), null, 4, null) : "FILE");
 }
 
@@ -25,15 +27,17 @@ export function file_is_image(file) {
 }
 
 export function file_problem(file, accept, max_size) {
-  let name = __rt.pyLower(file["name"]);
-  let kind = __rt.pyLower(file["type"]);
-  let wanted = __rt.pySplit(accept, ",").filter((entry) => __rt.pyStrip(entry)).map((entry) => __rt.pyLower(__rt.pyStrip(entry)));
-  let matches = __rt.list(wanted).filter((entry) => (__rt.pyStartswith(entry, ".") ? __rt.pyEndswith(name, entry) : (__rt.pyEndswith(entry, "/*") ? __rt.pyStartswith(kind, __rt.pySlice(entry, null, -1, null)) : __rt.eq(kind, entry))));
-  return (__rt.truthy(__rt.and(wanted, () => (!__rt.truthy(matches)))) ? "it isn't an accepted type" : (__rt.truthy(__rt.and(max_size, () => (file["size"] > max_size))) ? ("it's larger than " + __rt.str(file_size_label(max_size))) : ""));
+  let name, kind, wanted, matches;
+  name = __rt.pyLower(file["name"]);
+  kind = __rt.pyLower(file["type"]);
+  wanted = __rt.pySplit(accept, ",").filter((entry) => __rt.pyStrip(entry)).map((entry) => __rt.pyLower(__rt.pyStrip(entry)));
+  matches = __rt.list(wanted).filter((entry) => (__rt.pyStartswith(entry, ".") ? __rt.pyEndswith(name, entry) : (__rt.pyEndswith(entry, "/*") ? __rt.pyStartswith(kind, __rt.pySlice(entry, null, -1, null)) : __rt.eq(kind, entry))));
+  return (__rt.truthy(__rt.and(wanted, () => (!__rt.truthy(matches)))) ? "it isn't an accepted type" : (__rt.truthy(__rt.and(max_size, () => __rt.pyGt(file["size"], max_size))) ? ("it's larger than " + __rt.str(file_size_label(max_size))) : ""));
 }
 
 export function file_turned_away(chosen, accept, max_size) {
-  let problem = (__rt.truthy(chosen) ? file_problem(chosen.at(0), accept, max_size) : "");
+  let problem;
+  problem = (__rt.truthy(chosen) ? file_problem(chosen.at(0), accept, max_size) : "");
   return (__rt.truthy(problem) ? (__rt.str(chosen.at(0)["name"]) + " can't be used: " + __rt.str(problem) + ".") : "");
 }
 
@@ -42,24 +46,27 @@ export function files_fresh(files, chosen, accept, max_size) {
 }
 
 export function files_added(files, chosen, accept, max_size, max_files) {
-  let fresh = files_fresh(files, chosen, accept, max_size);
-  let room = (__rt.truthy(max_files) ? __rt.pyMax(__rt.pySub(max_files, __rt.len(files)), 0) : __rt.len(fresh));
+  let fresh, room;
+  fresh = files_fresh(files, chosen, accept, max_size);
+  room = (__rt.truthy(max_files) ? __rt.pyMax(__rt.pySub(max_files, __rt.len(files)), 0) : __rt.len(fresh));
   return [...__rt.list(files), ...__rt.list(__rt.pySlice(fresh, null, room, null))];
 }
 
 export function files_skipped(files, chosen, accept, max_size, max_files) {
-  let wrong = __rt.list(chosen).filter((f) => __rt.truthy(file_problem(f, accept, max_size)));
-  let taken = __rt.pySub(__rt.len(files_added(files, chosen, accept, max_size, max_files)), __rt.len(files));
-  let fresh = files_fresh(files, chosen, accept, max_size);
-  let first = (__rt.truthy(wrong) ? (__rt.str(wrong.at(0)["name"]) + " wasn't added: " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
-  let many = (__rt.truthy(wrong) ? (__rt.str(__rt.len(wrong)) + " files weren't added. " + __rt.str(wrong.at(0)["name"]) + ": " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
-  let full = ((taken < __rt.len(fresh)) ? ("You can add up to " + __rt.str(max_files) + " files.") : "");
+  let wrong, taken, fresh, first, many, full;
+  wrong = __rt.list(chosen).filter((f) => __rt.truthy(file_problem(f, accept, max_size)));
+  taken = __rt.pySub(__rt.len(files_added(files, chosen, accept, max_size, max_files)), __rt.len(files));
+  fresh = files_fresh(files, chosen, accept, max_size);
+  first = (__rt.truthy(wrong) ? (__rt.str(wrong.at(0)["name"]) + " wasn't added: " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
+  many = (__rt.truthy(wrong) ? (__rt.str(__rt.len(wrong)) + " files weren't added. " + __rt.str(wrong.at(0)["name"]) + ": " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
+  full = ((taken < __rt.len(fresh)) ? ("You can add up to " + __rt.str(max_files) + " files.") : "");
   return (((__rt.len(wrong) > 1) ? many : first) + (__rt.truthy(__rt.and(wrong, () => full)) ? " " : "") + full);
 }
 
 export function files_total_label(files) {
-  let count = __rt.len(files);
-  let total = __rt.pySum(__rt.list(files).map((f) => f["size"]));
+  let count, total;
+  count = __rt.len(files);
+  total = __rt.pySum(__rt.list(files).map((f) => f["size"]));
   return (__rt.str(count) + " file" + __rt.str(((count === 1) ? "" : "s")) + " · " + __rt.str(file_size_label(total)));
 }
 
@@ -1412,3 +1419,4 @@ export function MultiFilePicker(__props = {}) {
   __el1.appendChild(__show38);
   return __el1;
 }
+//# sourceMappingURL=ui.js.map

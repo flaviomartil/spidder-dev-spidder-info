@@ -1,5 +1,0 @@
-error: a helper function can only contain assignments and a final `return`, not an `if` statement. Use `a if test else b` to choose a value
-  --> helper_if.py:5:5
-  |
-5 |     if score >= 50:
-  |     ^

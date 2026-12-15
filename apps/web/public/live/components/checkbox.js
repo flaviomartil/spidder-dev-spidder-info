@@ -26,3 +26,4 @@ export function CheckboxDemo() {
   __el1.appendChild(__el6);
   return __el1;
 }
+//# sourceMappingURL=checkbox.js.map

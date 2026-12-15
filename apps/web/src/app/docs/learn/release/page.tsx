@@ -217,9 +217,10 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
         </Step>
         <Step n={3} title="Where the CSS comes from">
           <P>
-            Until now Tailwind came from a CDN: the dev server adds it to the page, and it styles whatever classes it
-            sees in the browser. A shipped site shouldn&apos;t depend on that, so <C>spidder build</C> runs the real
-            Tailwind compiler on your files and keeps only the classes they use.
+            Until now Tailwind ran in the browser: the dev server serves Tailwind&apos;s in-browser compiler, which
+            styles whatever classes it sees on the page. A shipped site shouldn&apos;t compile its CSS in every
+            visitor&apos;s browser, so <C>spidder build</C> runs the real Tailwind compiler on your files and keeps only
+            the classes they use.
           </P>
           <P>
             The first build downloads Tailwind for your machine, about 100 MB, checks its SHA-256 checksum, and keeps it
@@ -227,8 +228,8 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
           </P>
           <P>
             This is where <Ch slug="attributes">the attributes chapter</Ch>&apos;s rule pays off. Tailwind looks for whole
-            class names in your files, so a name put together from pieces gets no CSS. The CDN in development still styles
-            it, so it looks fine until you ship. <C>spidder build</C> catches it:
+            class names in your files, so a name put together from pieces gets no CSS. Tailwind in the browser still styles
+            it in development, so it looks fine until you ship. <C>spidder build</C> catches it:
           </P>
           <CodeBlock lang="bash" title="Terminal" code={`$ spidder build status.py\n${warning.trimEnd()}`} />
         </Step>
@@ -342,7 +343,7 @@ compiled app.py -> dist/release/app.js (release, ${sizes.tracker.releaseRaw} byt
                 { text: "The class name is put together from pieces, so the real Tailwind build never saw it whole", correct: true },
                 { text: "styles.css is loaded after the bundle" },
               ],
-              explanation: "The dev server's CDN Tailwind styles any class it sees on the page; spidder build's Tailwind only finds whole names in your files. spidder build warns about it, with the line.",
+              explanation: "The dev server's in-browser Tailwind styles any class it sees on the page; spidder build's Tailwind only finds whole names in your files. spidder build warns about it, with the line.",
             },
           ]}
         />

@@ -64,3 +64,4 @@ export function MergeDemo() {
   __el1.appendChild(__el16);
   return __el1;
 }
+//# sourceMappingURL=merge.js.map

@@ -37,3 +37,4 @@ export function AvatarDemo() {
   __el1.appendChild(__el7);
   return __el1;
 }
+//# sourceMappingURL=avatar.js.map

@@ -25,3 +25,4 @@ export function Stat(__props = {}) {
   __el1.appendChild(__c6);
   return __el1;
 }
+//# sourceMappingURL=stat.js.map

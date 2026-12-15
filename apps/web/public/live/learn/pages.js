@@ -4,7 +4,8 @@ import * as __rt from "./runtime.js";
 export const PEOPLE = [({"id": "ada", "name": "Ada Lovelace", "role": "Mathematician", "next": "grace"}), ({"id": "grace", "name": "Grace Hopper", "role": "Rear admiral", "next": "alan"}), ({"id": "alan", "name": "Alan Turing", "role": "Logician", "next": "katherine"}), ({"id": "katherine", "name": "Katherine Johnson", "role": "Mathematician", "next": "edsger"}), ({"id": "edsger", "name": "Edsger Dijkstra", "role": "Computer scientist", "next": "barbara"}), ({"id": "barbara", "name": "Barbara Liskov", "role": "Computer scientist", "next": "donald"}), ({"id": "donald", "name": "Donald Knuth", "role": "Author", "next": "margaret"}), ({"id": "margaret", "name": "Margaret Hamilton", "role": "Engineer", "next": "dennis"}), ({"id": "dennis", "name": "Dennis Ritchie", "role": "Systems programmer", "next": "frances"}), ({"id": "frances", "name": "Frances Allen", "role": "Compiler pioneer", "next": "john"}), ({"id": "john", "name": "John Backus", "role": "Language designer", "next": "radia"}), ({"id": "radia", "name": "Radia Perlman", "role": "Network engineer", "next": "ada"})];
 
 export function find(id) {
-  let found = PEOPLE.filter((person) => __rt.eq(person["id"], id));
+  let found;
+  found = PEOPLE.filter((person) => __rt.eq(person["id"], id));
   return (__rt.truthy(found) ? found.at(0) : null);
 }
 
@@ -251,3 +252,4 @@ export function App() {
   __el1.appendChild(__router8);
   return __el1;
 }
+//# sourceMappingURL=pages.js.map

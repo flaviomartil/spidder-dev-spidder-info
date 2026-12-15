@@ -112,10 +112,11 @@ export function Board() {
   const __el6 = document.createElement("div");
   __el6.className = "grid grid-cols-3 gap-3";
   const __list7 = __rt.each(() => STAGES, (s) => s["stage"], (s) => {
-    const __c8 = Column({ title: () => s.get()["title"], tasks: () => tasks.get().filter((t) => __rt.eq(t["stage"], s.get()["stage"])), on_move: (task_id, step) => set_tasks(tasks.get().map((t) => (__rt.eq(t["id"], task_id) ? ({...t, "stage": (t["stage"] + step)}) : t))) });
+    const __c8 = Column({ title: () => s.get()["title"], tasks: () => tasks.get().filter((t) => __rt.eq(t["stage"], s.get()["stage"])), on_move: (task_id, step) => set_tasks(tasks.get().map((t) => (__rt.eq(t["id"], task_id) ? ({...t, "stage": __rt.pyAdd(t["stage"], step)}) : t))) });
     return __c8;
   });
   __el6.appendChild(__list7);
   __el1.appendChild(__el6);
   return __el1;
 }
+//# sourceMappingURL=board.js.map

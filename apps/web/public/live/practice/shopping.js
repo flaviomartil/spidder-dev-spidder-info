@@ -120,3 +120,4 @@ export function ShoppingList() {
   __el1.appendChild(__el29);
   return __el1;
 }
+//# sourceMappingURL=shopping.js.map

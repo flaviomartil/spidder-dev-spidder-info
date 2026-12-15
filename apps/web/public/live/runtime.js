@@ -959,6 +959,38 @@ export function onMount(fn) {
   });
 }
 
+/**
+ * `use=lambda el: draw_chart(el, points)`: give `element` to JavaScript
+ * once it is on the page. `fn(element)` runs in an effect, so it runs
+ * again when what it read changes (`points`). If it returns a function,
+ * that is called before the next run and when the element leaves the page,
+ * so a chart or a map can take itself down.
+ */
+export function use(element, fn) {
+  let cleanup = null;
+  const clean = () => {
+    const done = cleanup;
+    cleanup = null;
+    if (typeof done === "function") untrack(done);
+  };
+  const owner = OWNER;
+  const alive = lifetime(clean);
+  queueMicrotask(() => {
+    if (!alive()) return;
+    // Made under the component, so it stops when the component leaves.
+    const previous = OWNER;
+    OWNER = owner;
+    try {
+      effect(() => {
+        clean();
+        cleanup = fn(element);
+      });
+    } finally {
+      OWNER = previous;
+    }
+  });
+}
+
 /** Run `fn` when the component being built leaves the page. */
 export function onCleanup(fn) {
   if (OWNER) OWNER.push(() => untrack(fn));
@@ -1134,7 +1166,7 @@ function requestInit(sending, options, signal) {
       const named = Object.keys(init.headers).some((key) => key.toLowerCase() === "content-type");
       if (!(FILE_BODY && FILE_BODY(body, init, named))) {
         const text = typeof body === "string";
-        init.body = text ? body : JSON.stringify(body);
+        init.body = text ? body : JSON.stringify(body, sendable);
         if (!named) init.headers["Content-Type"] = text ? "text/plain; charset=utf-8" : "application/json";
       }
     }
@@ -1385,13 +1417,149 @@ function longestIncreasing(values) {
 // --- Python semantics ---------------------------------------------------
 
 const isDict = (value) =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
+  value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof PySet) && !isRecord(value);
+
+// --- @dataclass records -------------------------------------------------------
+//
+// A `@dataclass` compiles to a class from `record`, which knows its fields.
+// An instance prints as Python's (`Todo(id=1, text='milk')`), equals another
+// of its class with equal fields, is always true, cannot go in a set, and
+// is never changed in place: `replace` makes a new one.
+
+const RECORD = Symbol("record");
+const isRecord = (value) => value !== null && typeof value === "object" && value[RECORD] !== undefined;
+
+/** The class for `@dataclass class name`: its `fields`, and `defaults()` for those that have one. */
+export function record(name, fields, defaults) {
+  const made = { [name]: class {} }[name];
+  made.prototype[RECORD] = { fields, defaults };
+  return made;
+}
+
+/** `Todo(...)`: an instance from `values`, its fields by name, checked as Python's `__init__` checks them. */
+export function make(cls, values) {
+  const { fields, defaults } = cls.prototype[RECORD];
+  const given = defaults ? defaults() : {};
+  for (const key of Object.keys(values)) {
+    if (!fields.includes(key)) {
+      throw pyError("TypeError", `${cls.name}.__init__() got an unexpected keyword argument '${key}'`);
+    }
+    given[key] = values[key];
+  }
+  const instance = new cls();
+  for (const field of fields) {
+    if (!Object.hasOwn(given, field)) {
+      throw pyError("TypeError", `${cls.name}.__init__() missing 1 required positional argument: '${field}'`);
+    }
+    instance[field] = given[field];
+  }
+  return instance;
+}
+
+/** `value.name`: a field of a record; Python's AttributeError for anything else. */
+export function pyAttr(value, name) {
+  if (isRecord(value) && value[RECORD].fields.includes(name)) return value[name];
+  throw pyError("AttributeError", `'${typeOf(value)}' object has no attribute '${name}'`);
+}
+
+/** `dataclasses.replace(record, **changes)`: a new record, with these fields changed. */
+export function pyDataclassReplace(value, changes) {
+  if (!isRecord(value)) throw pyError("TypeError", "replace() should be called on dataclass instances");
+  const fields = Object.fromEntries(value[RECORD].fields.map((field) => [field, value[field]]));
+  return make(Object.getPrototypeOf(value).constructor, { ...fields, ...changes });
+}
+
+/** `dataclasses.asdict(record)`: its fields as a dict, records inside it too. */
+export function pyAsdict(value) {
+  if (!isRecord(value)) throw pyError("TypeError", "asdict() should be called on dataclass instances");
+  const plain = (item) =>
+    isRecord(item)
+      ? Object.fromEntries(item[RECORD].fields.map((field) => [field, plain(item[field])]))
+      : isTuple(item)
+        ? tuple(item.map(plain))
+        : Array.isArray(item)
+          ? item.map(plain)
+          : isDict(item)
+            ? Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, plain(inner)]))
+            : item;
+  return plain(value);
+}
+
+/**
+ * A Python set. Items are kept under a key made from their value, so `1`
+ * and `True`, or two equal tuples, are one item, as in Python; a list,
+ * dict or set cannot be an item. It keeps the order items were added in:
+ * Python's order depends on hashing, and is not something to rely on.
+ */
+class PySet {
+  constructor(items = []) {
+    this.items = new Map();
+    for (const item of items) this.add(item);
+  }
+  add(item) {
+    const key = hashKey(item);
+    if (!this.items.has(key)) this.items.set(key, item);
+  }
+  has(item) {
+    return this.items.has(hashKey(item));
+  }
+  delete(item) {
+    return this.items.delete(hashKey(item));
+  }
+  get size() {
+    return this.items.size;
+  }
+  values() {
+    return [...this.items.values()];
+  }
+}
+
+/** The key a set keeps `value` under; what Python would hash. */
+function hashKey(value) {
+  if (value === null || value === undefined) return "N";
+  if (typeof value === "boolean" || typeof value === "number") return "n:" + Number(value);
+  if (typeof value === "string") return "s:" + value;
+  if (isTuple(value)) return "t:" + JSON.stringify(value.map(hashKey));
+  throw pyError("TypeError", `unhashable type: '${typeOf(value)}'`);
+}
+
+const isSet = (value) => value instanceof PySet;
+
+/** Python's `{a, b}`: a new set of `items`. */
+export function set(items) {
+  return new PySet(items);
+}
+
+/** Python `set(x)`: the items of an iterable, as a new set. */
+export function pySetOf(value = []) {
+  return new PySet(toList(value));
+}
+
+// A Python tuple is an array marked with this, and frozen: it cannot change.
+const TUPLE = Symbol("tuple");
+
+/** Python's `(a, b)`: `items`, marked as a tuple and frozen. */
+export function tuple(items) {
+  items[TUPLE] = true;
+  return Object.freeze(items);
+}
+
+const isTuple = (value) => Array.isArray(value) && value[TUPLE] === true;
+
+/** Python `tuple(x)`: the items of an iterable, as a tuple. */
+export function pyTuple(value = []) {
+  return tuple([...toList(value)]);
+}
 
 const typeName = (value) =>
   value === null || value === undefined
     ? "NoneType"
     : Array.isArray(value)
-      ? "list"
+      ? isTuple(value) ? "tuple" : "list"
+      : value instanceof PySet
+      ? "set"
+      : isRecord(value)
+      ? Object.getPrototypeOf(value).constructor.name
       : isDict(value)
         ? "dict"
         : { string: "str", number: "int", boolean: "bool" }[typeof value] ?? typeof value;
@@ -1399,6 +1567,8 @@ const typeName = (value) =>
 /** Python truthiness: empty strings, lists and dicts are falsy. */
 export function truthy(value) {
   if (Array.isArray(value) || typeof value === "string") return value.length > 0;
+  if (isSet(value)) return value.size > 0;
+  if (isRecord(value)) return true;
   if (isDict(value)) return Object.keys(value).length > 0;
   return Boolean(value);
 }
@@ -1413,12 +1583,19 @@ export function or(value, rest) {
   return truthy(value) ? value : rest();
 }
 
-/** Python `==`: lists and dicts compare by value, not by reference. */
+/** Python `==`: lists, tuples and dicts compare by value, not by reference. A tuple never equals a list. */
 export function eq(a, b) {
   if (a === b) return true;
   if (Array.isArray(a)) {
-    return Array.isArray(b) && a.length === b.length && a.every((x, i) => eq(x, b[i]));
+    return Array.isArray(b) && isTuple(a) === isTuple(b) && a.length === b.length && a.every((x, i) => eq(x, b[i]));
   }
+  // Records are equal when they are of one class with equal fields.
+  if (isRecord(a)) {
+    return isRecord(b) && Object.getPrototypeOf(a) === Object.getPrototypeOf(b) &&
+      a[RECORD].fields.every((field) => eq(a[field], b[field]));
+  }
+  // Sets are equal with the same items, whatever their order.
+  if (isSet(a)) return isSet(b) && a.size === b.size && a.values().every((item) => b.has(item));
   if (isDict(a)) {
     if (!isDict(b) || a[FILE] !== b[FILE]) return false;
     const keys = Object.keys(a);
@@ -1431,6 +1608,7 @@ export function eq(a, b) {
 /** Python `len()`. */
 export function len(value) {
   if (Array.isArray(value) || typeof value === "string") return value.length;
+  if (isSet(value)) return value.size;
   if (isDict(value)) return Object.keys(value).length;
   throw new TypeError(`object of type '${typeName(value)}' has no len()`);
 }
@@ -1439,6 +1617,7 @@ export function len(value) {
 export function contains(container, item) {
   if (typeof container === "string") return container.includes(item);
   if (Array.isArray(container)) return container.some((x) => eq(x, item));
+  if (isSet(container)) return container.has(item);
   if (isDict(container)) return Object.hasOwn(container, item);
   throw new TypeError(`argument of type '${typeName(container)}' is not iterable`);
 }
@@ -1471,6 +1650,7 @@ export function sorted(value, key = null, reverse = false) {
 /** The items of an iterable, without copying a list that already is one. */
 function toList(value) {
   if (Array.isArray(value)) return value;
+  if (isSet(value)) return value.values();
   if (typeof value === "string") return [...value];
   if (isDict(value)) return Object.keys(value);
   throw new TypeError(`'${typeName(value)}' object is not iterable`);
@@ -1484,7 +1664,7 @@ export function str(value) {
   if (value === true) return "True";
   if (value === false) return "False";
   if (value === null || value === undefined) return "None";
-  if (Array.isArray(value) || isDict(value)) return repr(value);
+  if (Array.isArray(value) || isDict(value) || isSet(value) || isRecord(value)) return repr(value);
   return String(value);
 }
 
@@ -1502,6 +1682,15 @@ function repr(value) {
     if (quote === "'") body = body.replace(/'/g, "\\'");
     return quote + body + quote;
   }
+  // `(1, 2)`, and `(1,)` for one item, as Python writes them.
+  if (isTuple(value)) return "(" + value.map(repr).join(", ") + (value.length === 1 ? ",)" : ")");
+  // `Todo(id=1, text='milk')`.
+  if (isRecord(value)) {
+    const fields = value[RECORD].fields.map((field) => `${field}=${repr(value[field])}`);
+    return `${typeOf(value)}(${fields.join(", ")})`;
+  }
+  // `{1, 2}`, and `set()` when empty: `{}` is a dict.
+  if (isSet(value)) return value.size === 0 ? "set()" : "{" + value.values().map(repr).join(", ") + "}";
   if (Array.isArray(value)) return "[" + value.map(repr).join(", ") + "]";
   if (isDict(value)) {
     return "{" + Object.entries(value).map(([k, v]) => `${repr(k)}: ${repr(v)}`).join(", ") + "}";
@@ -1538,8 +1727,55 @@ function operands(symbol, a, b) {
   return [Number(a), Number(b)];
 }
 
+/**
+ * Python `a + b`, where the compiler cannot tell the kinds: numbers add,
+ * strings join, lists join into a new list, and anything else raises.
+ */
+export function pyAdd(a, b) {
+  if (isNum(a) && isNum(b)) return Number(a) + Number(b);
+  if (typeof a === "string" && typeof b === "string") return a + b;
+  if (Array.isArray(a) && Array.isArray(b) && isTuple(a) === isTuple(b)) {
+    return isTuple(a) ? tuple([...a, ...b]) : [...a, ...b];
+  }
+  if (typeof a === "string" || Array.isArray(a)) {
+    const kind = typeOf(a);
+    throw pyError("TypeError", `can only concatenate ${kind} (not "${typeOf(b)}") to ${kind}`);
+  }
+  throw pyError("TypeError", `unsupported operand type(s) for +: '${typeOf(a)}' and '${typeOf(b)}'`);
+}
+
+/** Python `a | b`: the union of two sets, or two integers' bits. */
+export function pyBitOr(a, b) {
+  if (isSet(a) && isSet(b)) return new PySet([...a.values(), ...b.values()]);
+  return bits("|", a, b, (x, y) => x | y);
+}
+
+/** Python `a & b`: the items in both sets, or two integers' bits. */
+export function pyBitAnd(a, b) {
+  if (isSet(a) && isSet(b)) return new PySet(a.values().filter((item) => b.has(item)));
+  return bits("&", a, b, (x, y) => x & y);
+}
+
+/** Python `a ^ b`: the items in one set but not both, or two integers' bits. */
+export function pyBitXor(a, b) {
+  if (isSet(a) && isSet(b)) {
+    return new PySet([...a.values().filter((item) => !b.has(item)), ...b.values().filter((item) => !a.has(item))]);
+  }
+  return bits("^", a, b, (x, y) => x ^ y);
+}
+
+/** Integers' bits, with BigInt so values past 32 bits are exact. */
+function bits(symbol, a, b, op) {
+  if (!isInt(a) || !isInt(b)) {
+    throw pyError("TypeError", `unsupported operand type(s) for ${symbol}: '${typeOf(a)}' and '${typeOf(b)}'`);
+  }
+  return Number(op(BigInt(Number(a)), BigInt(Number(b))));
+}
+
 /** Python `a - b`. */
 export function pySub(a, b) {
+  // The items of one set not in the other.
+  if (isSet(a) && isSet(b)) return new PySet(a.values().filter((item) => !b.has(item)));
   const [x, y] = operands("-", a, b);
   return x - y;
 }
@@ -1556,7 +1792,7 @@ export function pyMul(a, b) {
     if (typeof sequence === "string") return sequence.repeat(count);
     const out = [];
     for (let i = 0; i < count; i++) out.push(...sequence);
-    return out;
+    return isTuple(sequence) ? tuple(out) : out;
   }
   throw pyError(
     "TypeError",
@@ -1646,21 +1882,21 @@ export function pyRange(start, stop, step = 1) {
 /** Python `enumerate()`, as a list of `[index, item]` pairs. */
 export function pyEnumerate(iterable, start = 0) {
   start = integer(start);
-  return toList(iterable).map((item, i) => [start + i, item]);
+  return toList(iterable).map((item, i) => tuple([start + i, item]));
 }
 
 /** Python `zip()`, as a list; it stops at the shortest input. */
 export function pyZip(...iterables) {
   const lists = iterables.map(toList);
   const length = Math.min(...lists.map((items) => items.length));
-  return Array.from({ length }, (_, i) => lists.map((items) => items[i]));
+  return Array.from({ length }, (_, i) => tuple(lists.map((items) => items[i])));
 }
 
 /** Python ordering for `<`: numbers, strings, and lists item by item. */
 function compare(a, b) {
   if (isNum(a) && isNum(b)) return Number(a) - Number(b);
   if (typeof a === "string" && typeof b === "string") return a < b ? -1 : a > b ? 1 : 0;
-  if (Array.isArray(a) && Array.isArray(b)) {
+  if (Array.isArray(a) && Array.isArray(b) && isTuple(a) === isTuple(b)) {
     for (let i = 0; i < Math.min(a.length, b.length); i++) {
       if (!eq(a[i], b[i])) return compare(a[i], b[i]);
     }
@@ -1670,6 +1906,74 @@ function compare(a, b) {
     "TypeError",
     `'<' not supported between instances of '${typeOf(a)}' and '${typeOf(b)}'`,
   );
+}
+
+/**
+ * Python `a < b` and the rest, for values the compiler cannot type. For two
+ * sets they ask whether one is a subset of the other, as in Python.
+ */
+export function pyLt(a, b) {
+  if (isSet(a) && isSet(b)) return a.size < b.size && subset(a, b);
+  return compare(a, b) < 0;
+}
+export function pyLe(a, b) {
+  if (isSet(a) && isSet(b)) return subset(a, b);
+  return compare(a, b) <= 0;
+}
+export function pyGt(a, b) {
+  if (isSet(a) && isSet(b)) return pyLt(b, a);
+  return compare(a, b) > 0;
+}
+export function pyGe(a, b) {
+  if (isSet(a) && isSet(b)) return subset(b, a);
+  return compare(a, b) >= 0;
+}
+
+const subset = (a, b) => a.values().every((item) => b.has(item));
+
+/** `s.union(x)`, `s.intersection(x)`, `s.difference(x)` and the rest: `x` may be any iterable. */
+const asSet = (value) => (isSet(value) ? value : new PySet(toList(value)));
+export function pyUnion(s, other) {
+  return pyBitOr(receiver(s, "set", "union"), asSet(other));
+}
+export function pyIntersection(s, other) {
+  return pyBitAnd(receiver(s, "set", "intersection"), asSet(other));
+}
+export function pyDifference(s, other) {
+  return pySub(receiver(s, "set", "difference"), asSet(other));
+}
+export function pySymmetricDifference(s, other) {
+  return pyBitXor(receiver(s, "set", "symmetric_difference"), asSet(other));
+}
+export function pyIssubset(s, other) {
+  return subset(receiver(s, "set", "issubset"), asSet(other));
+}
+export function pyIssuperset(s, other) {
+  return subset(asSet(other), receiver(s, "set", "issuperset"));
+}
+export function pyIsdisjoint(s, other) {
+  const other_ = asSet(other);
+  return receiver(s, "set", "isdisjoint").values().every((item) => !other_.has(item));
+}
+
+/** `s.add(x)`, on a set the helper made. */
+export function pySetAdd(s, item) {
+  s.add(item);
+}
+
+/** `s.discard(x)`: gone if it was there. */
+export function pySetDiscard(s, item) {
+  s.delete(item);
+}
+
+/** `s.remove(x)`: a KeyError if it was not there. */
+export function pySetRemove(s, item) {
+  if (!s.delete(item)) throw pyError("KeyError", repr(item));
+}
+
+/** `s.update(x)`: every item of an iterable. */
+export function pySetUpdate(s, items) {
+  for (const item of toList(items)) s.add(item);
 }
 
 function extreme(name, args, better) {
@@ -1811,7 +2115,7 @@ export function pyAll(iterable) {
 // Methods. The receiver comes first: `text.upper()` is `pyUpper(text)`.
 
 function receiver(value, kind, method) {
-  const ok = kind === "str" ? typeof value === "string" : isDict(value);
+  const ok = kind === "str" ? typeof value === "string" : kind === "set" ? isSet(value) : isDict(value);
   if (!ok) {
     throw pyError("AttributeError", `'${typeOf(value)}' object has no attribute '${method}'`);
   }
@@ -1835,7 +2139,7 @@ export function pyLower(text) {
   return receiver(text, "str", "lower").toLowerCase();
 }
 
-const WHITESPACE = " \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f\x85\xa0                　";
+const WHITESPACE = " \t\n\r\x0b\x0c\x1c\x1d\x1e\x1f\x85\xa0              　";
 
 function stripChars(text, chars, method, start, end) {
   receiver(text, "str", method);
@@ -2006,7 +2310,7 @@ export function pyValues(dict) {
 
 /** `dict.items()`, as a list of `[key, value]` pairs. */
 export function pyItems(dict) {
-  return Object.entries(receiver(dict, "dict", "items"));
+  return Object.entries(receiver(dict, "dict", "items")).map(tuple);
 }
 
 // --- urllib.parse ------------------------------------------------------------
@@ -2101,6 +2405,183 @@ export function pyUrlencode(query, doseq = false, safe = "") {
   return out.join("&");
 }
 
+// --- Statements in helper functions ----------------------------------------
+//
+// A helper may change a list or dict it made itself (the compiler checks
+// which), raise and catch errors, and unpack values. These do each the way
+// Python does, errors included.
+
+/**
+ * Python `isinstance(value, (int, str))`, `types` being the names. A bool is
+ * an int, as in Python. JavaScript has one number type, so a whole-valued
+ * float such as `2.0` counts as an int, not a float.
+ */
+export function pyIsinstance(value, types) {
+  return types.some((type) => {
+    // A `@dataclass`, as its class.
+    if (typeof type === "function") return isRecord(value) && value instanceof type;
+    switch (type) {
+      case "bool":
+        return typeof value === "boolean";
+      case "int":
+        return typeof value === "boolean" || Number.isInteger(value);
+      case "float":
+        return typeof value === "number" && !Number.isInteger(value);
+      case "str":
+        return typeof value === "string";
+      case "list":
+        return Array.isArray(value) && !isTuple(value);
+      case "tuple":
+        return isTuple(value);
+      case "set":
+        return isSet(value);
+      case "dict":
+        return isDict(value);
+      default:
+        return false;
+    }
+  });
+}
+
+/** For `JSON.stringify`: a set cannot be sent, as in Python's `json`. */
+function sendable(key, value) {
+  if (isSet(value) || isRecord(value)) {
+    throw pyError("TypeError", `Object of type ${typeOf(value)} is not JSON serializable`);
+  }
+  return value;
+}
+
+/** A local read where it might not be set yet: Python raises. */
+export function pyBound(value, name) {
+  if (value === undefined) {
+    throw pyError("UnboundLocalError", `cannot access local variable '${name}' where it is not associated with a value`);
+  }
+  return value;
+}
+
+/** `a, b = value`: exactly `count` values, or Python's ValueError. */
+export function pyUnpack(value, count) {
+  if (!(typeof value === "string" || Array.isArray(value) || isDict(value))) {
+    throw pyError("TypeError", `cannot unpack non-iterable ${typeOf(value)} object`);
+  }
+  const items = toList(value);
+  if (items.length < count) {
+    throw pyError("ValueError", `not enough values to unpack (expected ${count}, got ${items.length})`);
+  }
+  if (items.length > count) throw pyError("ValueError", `too many values to unpack (expected ${count})`);
+  return items;
+}
+
+/** A list position for `items[i] = x`, `del items[i]` and `pop(i)`. */
+function position(items, index, problem) {
+  if (!isInt(index)) {
+    throw pyError("TypeError", `list indices must be integers or slices, not ${typeOf(index)}`);
+  }
+  const at = Number(index) < 0 ? items.length + Number(index) : Number(index);
+  if (at < 0 || at >= items.length) throw pyError("IndexError", problem);
+  return at;
+}
+
+/** `items.insert(i, x)`: a position past either end inserts at that end. */
+export function pyInsert(items, index, value) {
+  let at = integer(index);
+  if (at < 0) at = Math.max(0, items.length + at);
+  items.splice(Math.min(at, items.length), 0, value);
+}
+
+/** `items.pop()` or `items.pop(i)`. */
+export function pyPop(items, index = -1) {
+  if (items.length === 0) throw pyError("IndexError", "pop from empty list");
+  return items.splice(position(items, index, "pop index out of range"), 1)[0];
+}
+
+/** `d.pop(key)`. */
+export function pyDictPop(dict, key) {
+  if (!Object.hasOwn(dict, key)) throw pyError("KeyError", repr(key));
+  const value = dict[key];
+  delete dict[key];
+  return value;
+}
+
+/** `items.remove(x)`: the first item equal to `x`, as Python compares. */
+export function pyRemove(items, value) {
+  const at = items.findIndex((item) => eq(item, value));
+  if (at < 0) throw pyError("ValueError", "list.remove(x): x not in list");
+  items.splice(at, 1);
+}
+
+/** `items.clear()` or `d.clear()`. */
+export function pyClear(value) {
+  if (Array.isArray(value)) value.length = 0;
+  else if (isSet(value)) value.items.clear();
+  else for (const key of Object.keys(value)) delete value[key];
+}
+
+/** `d.update(other)`: another dict, or a list of key and value pairs. */
+export function pyUpdate(dict, other) {
+  if (isDict(other)) {
+    Object.assign(dict, other);
+    return;
+  }
+  if (!Array.isArray(other)) throw pyError("TypeError", `'${typeOf(other)}' object is not iterable`);
+  for (const pair of other) {
+    const [key, value] = pyUnpack(pair, 2);
+    dict[key] = value;
+  }
+}
+
+/** `items[i] = x` or `d[key] = x`. */
+export function pySetAt(base, index, value) {
+  if (isDict(base)) {
+    base[index] = value;
+    return;
+  }
+  if (typeof base === "string" || isTuple(base)) {
+    throw pyError("TypeError", `'${typeOf(base)}' object does not support item assignment`);
+  }
+  base[position(base, index, "list assignment index out of range")] = value;
+}
+
+/** `del items[i]` or `del d[key]`. */
+export function pyDelAt(base, index) {
+  if (isTuple(base)) throw pyError("TypeError", "'tuple' object doesn't support item deletion");
+  if (isDict(base)) {
+    if (!Object.hasOwn(base, index)) throw pyError("KeyError", repr(index));
+    delete base[index];
+    return;
+  }
+  base.splice(position(base, index, "list assignment index out of range"), 1);
+}
+
+/** `raise ValueError("...")`. */
+export function pyRaise(name, message) {
+  return pyError(name, message);
+}
+
+// Which error is a kind of which, for `except`: a KeyError is a LookupError.
+const PARENT_ERRORS = {
+  ZeroDivisionError: "ArithmeticError",
+  OverflowError: "ArithmeticError",
+  KeyError: "LookupError",
+  IndexError: "LookupError",
+  UnboundLocalError: "NameError",
+  NotImplementedError: "RuntimeError",
+};
+
+/** Whether `except (A, B):` catches `error`. Every error is an `Exception`. */
+export function pyCatches(error, names) {
+  if (names.includes("Exception")) return true;
+  for (let name = error?.name; name; name = PARENT_ERRORS[name]) {
+    if (names.includes(name)) return true;
+  }
+  return false;
+}
+
+/** `except ValueError as e`: `e` is the message, what Python's `str(e)` gives. */
+export function pyMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function sequence(value, what) {
   if (typeof value === "string" || Array.isArray(value)) return value;
   throw pyError("TypeError", `'${typeOf(value)}' object is not ${what}`);
@@ -2152,11 +2633,11 @@ export function pySlice(base, start, stop, step) {
   const items = typeof base === "string" ? [...base] : base;
   if (step === 1) {
     const part = items.slice(from, Math.max(from, to));
-    return typeof base === "string" ? part.join("") : part;
+    return typeof base === "string" ? part.join("") : isTuple(base) ? tuple(part) : part;
   }
   const out = [];
   for (let i = from; step > 0 ? i < to : i > to; i += step) out.push(items[i]);
-  return typeof base === "string" ? out.join("") : out;
+  return typeof base === "string" ? out.join("") : isTuple(base) ? tuple(out) : out;
 }
 
 function group(digits) {

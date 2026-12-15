@@ -300,12 +300,66 @@ return el.value;
 }
 const FILE=Symbol("file");
 const isDict=(value)=>
-value!==null&&typeof value==="object"&&!Array.isArray(value);
+value!==null&&typeof value==="object"&&!Array.isArray(value)&&!(value instanceof PySet)&&!isRecord(value);
+const RECORD=Symbol("record");
+const isRecord=(value)=>value!==null&&typeof value==="object"&&value[RECORD]!==undefined;
+class PySet{
+constructor(items=[]){
+this.items=new Map();
+for(const item of items)this.add(item);
+}
+add(item){
+const key=hashKey(item);
+if(!this.items.has(key))this.items.set(key,item);
+}
+has(item){
+return this.items.has(hashKey(item));
+}
+delete(item){
+return this.items.delete(hashKey(item));
+}
+get size(){
+return this.items.size;
+}
+values(){
+return[...this.items.values()];
+}
+}
+function hashKey(value){
+if(value===null||value===undefined)return"N";
+if(typeof value==="boolean"||typeof value==="number")return"n:"+Number(value);
+if(typeof value==="string")return"s:"+value;
+if(isTuple(value))return"t:"+JSON.stringify(value.map(hashKey));
+throw pyError("TypeError",`unhashable type: '${typeOf(value)}'`);
+}
+const isSet=(value)=>value instanceof PySet;
+function set(items){
+return new PySet(items);
+}
+const TUPLE=Symbol("tuple");
+const isTuple=(value)=>Array.isArray(value)&&value[TUPLE]===true;
+const typeName=(value)=>
+value===null||value===undefined
+?"NoneType"
+:Array.isArray(value)
+?isTuple(value)?"tuple":"list"
+:value instanceof PySet
+?"set"
+:isRecord(value)
+?Object.getPrototypeOf(value).constructor.name
+:isDict(value)
+?"dict"
+:{string:"str",number:"int",boolean:"bool"}[typeof value]??typeof value;
 function eq(a,b){
 if(a===b)return true;
 if(Array.isArray(a)){
-return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+return Array.isArray(b)&&isTuple(a)===isTuple(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
 }
+if(isRecord(a)){
+return isRecord(b)&&Object.getPrototypeOf(a)===Object.getPrototypeOf(b)&&
+a[RECORD].fields.every((field)=>eq(a[field],b[field]));
+}
+if(isSet(a))return isSet(b)&&a.size===b.size&&a.values().every((item)=>b.has(item));
 if(isDict(a)){
 if(!isDict(b)||a[FILE]!==b[FILE])return false;
 const keys=Object.keys(a);
@@ -313,6 +367,22 @@ return keys.length===Object.keys(b).length&&
 keys.every((key)=>Object.hasOwn(b,key)&&eq(a[key],b[key]));
 }
 return false;
+}
+function pyError(name,message){
+const error=new Error(message);
+error.name=name;
+return error;
+}
+const isInt=(value)=>typeof value==="boolean"||Number.isInteger(value);
+const typeOf=(value)=>
+typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
+function position(items,index,problem){
+if(!isInt(index)){
+throw pyError("TypeError",`list indices must be integers or slices, not ${typeOf(index)}`);
+}
+const at=Number(index)<0?items.length+Number(index):Number(index);
+if(at<0||at>=items.length)throw pyError("IndexError",problem);
+return at;
 }
 function scope(fn){
 const cleanups=[];

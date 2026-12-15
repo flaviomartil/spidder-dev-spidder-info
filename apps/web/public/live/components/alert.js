@@ -35,3 +35,4 @@ export function AlertDemo() {
   __el1.appendChild(__c11);
   return __el1;
 }
+//# sourceMappingURL=alert.js.map

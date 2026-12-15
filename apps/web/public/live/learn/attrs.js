@@ -39,3 +39,4 @@ export function Checklist() {
   __el1.appendChild(__el9);
   return __el1;
 }
+//# sourceMappingURL=attrs.js.map

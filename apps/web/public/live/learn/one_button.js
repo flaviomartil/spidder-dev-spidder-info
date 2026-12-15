@@ -17,3 +17,4 @@ export function Clicks() {
   __el1.appendChild(__c4);
   return __el1;
 }
+//# sourceMappingURL=one_button.js.map

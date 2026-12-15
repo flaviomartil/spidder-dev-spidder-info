@@ -22,3 +22,4 @@ export function SwitchDemo() {
   __el1.appendChild(__el4);
   return __el1;
 }
+//# sourceMappingURL=switch.js.map

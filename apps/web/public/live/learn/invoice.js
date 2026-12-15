@@ -5,7 +5,8 @@ import { money } from "./lib/money.js";
 export const TAX = 0.2;
 
 export function initials(name) {
-  let words = __rt.pySplit(name);
+  let words;
+  words = __rt.pySplit(name);
   return __rt.pyJoin("", __rt.list(words).map((word) => __rt.pyUpper(word.at(0))));
 }
 
@@ -14,7 +15,7 @@ export function subtotal(items) {
 }
 
 export function change_qty(items, name, by) {
-  return __rt.list(items).map((item) => (__rt.eq(item["name"], name) ? ({...item, "qty": __rt.pyMax((item["qty"] + by), 0)}) : item));
+  return __rt.list(items).map((item) => (__rt.eq(item["name"], name) ? ({...item, "qty": __rt.pyMax(__rt.pyAdd(item["qty"], by), 0)}) : item));
 }
 
 export function Invoice() {
@@ -84,3 +85,4 @@ export function Invoice() {
   __el1.appendChild(__el19);
   return __el1;
 }
+//# sourceMappingURL=invoice.js.map

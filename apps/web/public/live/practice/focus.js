@@ -97,3 +97,4 @@ export function FocusTimer() {
   __el1.appendChild(__el20);
   return __el1;
 }
+//# sourceMappingURL=focus.js.map

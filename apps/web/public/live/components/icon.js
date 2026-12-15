@@ -23,3 +23,4 @@ export function IconDemo() {
   __el1.appendChild(__list2);
   return __el1;
 }
+//# sourceMappingURL=icon.js.map

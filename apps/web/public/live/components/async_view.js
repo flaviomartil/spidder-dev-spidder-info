@@ -40,3 +40,4 @@ export function AsyncViewDemo() {
   __el1.appendChild(__c7);
   return __el1;
 }
+//# sourceMappingURL=async_view.js.map

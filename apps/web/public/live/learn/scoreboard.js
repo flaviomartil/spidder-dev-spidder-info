@@ -95,3 +95,4 @@ export function Game() {
   __el1.appendChild(__el13);
   return __el1;
 }
+//# sourceMappingURL=scoreboard.js.map
