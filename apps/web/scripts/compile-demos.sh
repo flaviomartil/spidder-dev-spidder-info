@@ -255,6 +255,34 @@ done
 cp "$scratch/compiled/test_counter.js" "$testing/"
 rm -rf "$scratch"
 
+# The "Testing your app" chapter: the habit tracker's tests, run as the chapter runs them. Its mistakes run
+# against the habit tracker as the project chapter built it, before the chapter gave each Done button a name.
+testing_app="$out/learn/testing-app"
+rm -rf "$testing_app"
+mkdir -p "$testing_app"
+scratch="$(mktemp -d)"
+mkdir -p "$scratch/app" "$scratch/before"
+cp "$here"/spidder/learn/testing-app/*.py "$scratch/app/"
+cp "$here/spidder/learn/habits.py" "$here"/spidder/learn/testing-app/mistakes/*.py "$scratch/before/"
+run_app_tests() {
+  local folder="$1" name="$2" want="$3" got=0
+  shift 3
+  (cd "$scratch/$folder" && "$repo/target/debug/spidder" test "$@") >"$testing_app/$name.txt" 2>&1 || got=$?
+  if [[ $got -ne $want ]]; then
+    echo "error: spidder test $* exited with $got, not $want:" >&2
+    cat "$testing_app/$name.txt" >&2
+    exit 1
+  fi
+}
+run_app_tests before done_buttons 1 test_mistakes.py
+run_app_tests before a_list 2 test_a_list.py
+run_app_tests app first 0 test_habits.py -k shows_todays_habits
+run_app_tests app habits 0 test_habits.py
+run_app_tests app row 0 test_habit_row.py
+run_app_tests app streak 0 -k streak
+run_app_tests app all 0
+rm -rf "$scratch"
+
 # The warning `spidder build` gives for a class name put together from pieces.
 scratch="$(mktemp -d)"
 (cd "$here/spidder/warnings" && "$repo/target/debug/spidder" build status.py --no-css --out-dir "$scratch") \
