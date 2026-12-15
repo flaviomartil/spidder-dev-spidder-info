@@ -114,6 +114,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.12",
+    title: "Testing a whole app",
+    body: "calls() checks what a component tells its parent, and wait() moves the test page's clock on at once, for timers and slow answers. spidder new says how to run its tests. A Learn chapter tests the habit tracker step by step, and the docs answer how to test forms, lists, shared state, links and more. Released as 0.12.0.",
+    status: "done",
+  },
+  {
     phase: "Next",
     title: "Your editor",
     body: "The VS Code extension already underlines spidder's errors as you save, and runs dev, build and explain. Next: errors as you type, in Cursor and other editors too, and running a file's tests from the editor.",
