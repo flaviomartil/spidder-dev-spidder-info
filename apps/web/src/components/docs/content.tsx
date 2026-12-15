@@ -3094,11 +3094,32 @@ Checked 2 files: 2 errors.`}
                 </P>
                 <CodeBlock lang="bash" title="Terminal" code={`code --install-extension spidder.spidder`} />
                 <P>
-                  It uses the <C>spidder</C> in your project&apos;s <C>.venv</C>, or the one on your <C>PATH</C>, and
-                  needs 0.10.0 or later. Its commands, under spidder in the Command Palette, start <C>spidder dev</C>,
-                  run <C>spidder build</C> and show <C>spidder explain</C> beside the file. It checks a file as saved,
-                  not yet as you type. For Cursor and other editors that install from Open VSX, it is on its way. Its
-                  code is at <A href={site.vscodeRepo}>spidder-dev/vscode</A>.
+                  For Cursor, VSCodium and other editors that install from Open VSX, it is on{" "}
+                  <A href={site.openVsx}>Open VSX</A>. It uses the <C>spidder</C> in your project&apos;s{" "}
+                  <C>.venv</C> (or one in a folder above it), or the one on your <C>PATH</C>, and needs 0.10.0 or later.
+                  It checks a file as saved, not yet as you type.
+                </P>
+                <P>It also:</P>
+                <List>
+                  <li>
+                    shows your app in a <Strong>preview</Strong> beside the code, updated as you save, as wide as the
+                    panel or a tablet&apos;s or a phone&apos;s: click the preview button above a file of your app;
+                  </li>
+                  <li>
+                    lists your app&apos;s <Strong>tests</Strong> in the Testing view, with a ▶ beside each{" "}
+                    <C>def test_</C> to run it, and shows a failure at the line that failed (spidder 0.11.0 or later);
+                  </li>
+                  <li>
+                    makes a <Strong>new app</Strong> with <C>spidder new</C> and opens it with its preview, and has a{" "}
+                    <Strong>Get started</Strong> walkthrough;
+                  </li>
+                  <li>
+                    starts <C>spidder dev</C>, runs <C>spidder build</C> and shows <C>spidder explain</C> beside the
+                    file, from the Command Palette.
+                  </li>
+                </List>
+                <P>
+                  Its code is at <A href={site.vscodeRepo}>spidder-dev/vscode</A>.
                 </P>
                 <H3>In CI and before a commit</H3>
                 <Table
