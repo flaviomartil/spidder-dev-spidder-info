@@ -25,6 +25,8 @@ export const site = {
   github: "https://github.com/spidder-dev/spidder",
   /** The VS Code extension on the Marketplace. */
   vscode: "https://marketplace.visualstudio.com/items?itemName=spidder.spidder",
+  /** The same extension on Open VSX, for Cursor, VSCodium and other editors that install from there. */
+  openVsx: "https://open-vsx.org/extension/spidder/spidder",
   /** Public: the VS Code extension's repository. */
   vscodeRepo: "https://github.com/spidder-dev/vscode",
 };

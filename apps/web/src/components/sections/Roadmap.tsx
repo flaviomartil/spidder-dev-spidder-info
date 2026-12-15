@@ -122,7 +122,7 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   {
     phase: "Next",
     title: "Your editor",
-    body: "The VS Code extension already underlines spidder's errors as you save, and runs dev, build and explain. Next: errors as you type, in Cursor and other editors too, and running a file's tests from the editor.",
+    body: "The VS Code extension, also on Open VSX for Cursor, underlines spidder's errors as you save, shows your app beside the code as you work, runs your tests from the editor, and makes new apps. Next: what each value updates, shown beside your code, and errors as you type, in other editors too.",
     status: "next",
   },
   {
