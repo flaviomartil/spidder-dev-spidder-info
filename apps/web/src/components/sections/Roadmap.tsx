@@ -108,9 +108,15 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.11",
+    title: "Tests in Python",
+    body: "spidder test runs tests of your components, written in Python, in a browser already on your machine: they find what a person sees, click and type, and assert what the page shows, with every action waiting for the page. mock_fetch stands in for the server, render(url=) opens an app at a path, and a new project starts with two tests. Released as 0.11.0.",
+    status: "done",
+  },
+  {
     phase: "Next",
     title: "Your editor",
-    body: "The VS Code extension already underlines spidder's errors as you save, and runs dev, build and explain. Next: errors as you type, in Cursor and other editors too, and spidder test for your own components.",
+    body: "The VS Code extension already underlines spidder's errors as you save, and runs dev, build and explain. Next: errors as you type, in Cursor and other editors too, and running a file's tests from the editor.",
     status: "next",
   },
   {
