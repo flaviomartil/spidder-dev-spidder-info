@@ -23,6 +23,10 @@ export const site = {
   siteRepo: "https://github.com/spidder-dev/spidder-info",
   /** Public: the compiler's repository, where spidder itself is developed. */
   github: "https://github.com/spidder-dev/spidder",
+  /** The VS Code extension on the Marketplace. */
+  vscode: "https://marketplace.visualstudio.com/items?itemName=spidder.spidder",
+  /** Public: the VS Code extension's repository. */
+  vscodeRepo: "https://github.com/spidder-dev/vscode",
 };
 
 /** spidder's accounts, in the order the footer shows them. Every handle is spidderdev. */

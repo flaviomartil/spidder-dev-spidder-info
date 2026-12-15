@@ -9,6 +9,7 @@ import { ErrorTerminal } from "@/components/sections/ErrorTerminal";
 import { readError, readLearnDemo } from "@/lib/demos";
 import { chapterHref, chapterIndex } from "@/lib/learn";
 import { chapterMetadata } from "@/lib/metadata";
+import { site } from "@/lib/site";
 
 export const metadata = chapterMetadata("first-component");
 
@@ -138,7 +139,8 @@ div(h1("Title"), p("Body"), className="rounded-xl border p-6")`}
           The <C>spidder</C> Python package declares <C>component</C>, <C>state</C> and every element, so your editor
           can autocomplete and type-check them. It contains no real implementation: calling one from Python, for example
           by running your component directly, raises <C>RuntimeError</C> with a message telling you to compile the file
-          instead. Your Python is compiled, never run.
+          instead. Your Python is compiled, never run. In VS Code, the{" "}
+          <A href={site.vscode}>spidder extension</A> also underlines spidder&apos;s own errors each time you save.
         </Callout>
       </Part>
 

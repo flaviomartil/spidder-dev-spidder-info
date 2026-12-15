@@ -214,7 +214,7 @@ export const docsToc = [
       {
         id: "check",
         label: "Checking an app",
-        description: "spidder check reports every error and warning in an app and the files it imports, without building it: in the terminal, in CI, or as JSON for an editor.",
+        description: "spidder check reports every error and warning in an app and the files it imports, without building it: in the terminal, in CI, underlined in VS Code, or as JSON for an editor.",
       },
       {
         id: "cli",
