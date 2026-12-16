@@ -42,6 +42,7 @@ export const socials = [
 ] as const;
 
 export const nav = [
+  { href: "/how-it-works", label: "How it works" },
   { href: "/docs/learn", label: "Learn" },
   { href: "/docs", label: "Docs" },
   { href: "/components", label: "Components" },
