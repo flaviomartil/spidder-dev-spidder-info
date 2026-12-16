@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 
@@ -74,6 +76,16 @@ export function Pipeline() {
             ))}
           </ol>
         </div>
+
+        <Reveal className="mt-8">
+          <Link
+            href="/how-it-works"
+            className="group inline-flex items-center gap-2 text-[15px] font-semibold text-venom-bright"
+          >
+            Follow a counter through every step, and click it
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </Reveal>
 
         <Reveal className="mt-10">
           <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-ink-900/80 p-6 sm:flex-row sm:items-start sm:gap-6">

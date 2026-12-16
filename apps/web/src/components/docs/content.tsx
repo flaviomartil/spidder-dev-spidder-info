@@ -237,6 +237,10 @@ def Counter():
                   DOM and surgical updates side by side, and{" "}
                   <A href="/docs/learn/under-the-hood">Under the hood</A> walks through the real runtime.
                 </P>
+                <P>
+                  For the whole path drawn step by step, beside a counter you can click, see{" "}
+                  <A href="/how-it-works">How spidder works</A>.
+                </P>
                 <Callout kind="note" title="Your Python never runs">
                   The <C>spidder</C> package you import from holds declarations only, so editors can autocomplete and
                   type-check your components. Running the file with Python raises an error telling you to compile it
