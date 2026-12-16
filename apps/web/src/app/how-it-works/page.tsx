@@ -48,12 +48,12 @@ function Step({ id, n, phase, title, children }: { id: HowStepId; n: number; pha
     <section
       id={howAnchor(id)}
       aria-labelledby={`${howAnchor(id)}-title`}
-      className="scroll-mt-28 border-t border-white/[0.07] py-12 first:border-t-0 first:pt-0 lg:py-16"
+      className="scroll-mt-28 border-t border-white/[0.07] py-10 first:border-t-0 first:pt-0 lg:py-12"
     >
       <p className="eyebrow">
         Step {n} · {phase}
       </p>
-      <h2 id={`${howAnchor(id)}-title`} className="mt-3 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
+      <h2 id={`${howAnchor(id)}-title`} className="mt-2 text-[clamp(1.35rem,2vw,1.6rem)] leading-snug font-semibold tracking-[-0.02em] text-balance">
         {title}
       </h2>
       {children}
@@ -79,7 +79,7 @@ function Panel({ title, note, children }: { title: string; note?: string; childr
 function Question({ q, children }: { q: string; children: ReactNode }) {
   return (
     <details className="group rounded-xl border border-white/[0.08] bg-ink-900 open:border-white/[0.14]">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[16px] font-medium text-silk">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-[15px] font-medium text-silk">
         {q}
         <span aria-hidden className="text-venom-bright transition-transform duration-200 group-open:rotate-45">
           +
@@ -152,10 +152,10 @@ export default async function HowItWorksPage() {
         <header className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
           <div>
             <p className="eyebrow">How it works</p>
-            <h1 className="mt-4 text-[clamp(2.4rem,5.4vw,4.1rem)] leading-[1.03] font-semibold tracking-[-0.04em] text-balance">
+            <h1 className="mt-4 text-[clamp(2.1rem,4.2vw,3.2rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance">
               From a Python file to one write on the page
             </h1>
-            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-pretty text-silk-2">
+            <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-pretty text-silk-2">
               spidder does its thinking at build time. Follow one small counter through the compiler, then click it: the
               panel runs the real compiled module and shows the one wire each click goes down.
             </p>
@@ -166,9 +166,9 @@ export default async function HowItWorksPage() {
               [`${built.elements + built.textNodes - wiredTexts} of ${built.elements + built.textNodes}`, "nodes the counter builds are never written again"],
               [counterKb, "the counter's whole release build, gzipped, runtime included"],
             ].map(([figure, label]) => (
-              <div key={label} className="flex flex-col-reverse bg-ink-900 p-5">
-                <dt className="mt-1 text-[13.5px] leading-snug text-silk-2">{label}</dt>
-                <dd className="font-mono text-[28px] font-semibold tracking-tight text-silk">{figure}</dd>
+              <div key={label} className="flex flex-col-reverse bg-ink-900 px-5 py-4">
+                <dt className="mt-1 text-[13px] leading-snug text-silk-2">{label}</dt>
+                <dd className="font-mono text-[22px] font-semibold tracking-tight text-silk">{figure}</dd>
               </div>
             ))}
           </dl>
@@ -194,8 +194,8 @@ export default async function HowItWorksPage() {
               <CodeBlock code={python} lang="python" title={`${DEMO}.py`} mark={[line.state, line.text]} />
               <P>
                 The <C>spidder</C> package you import from holds declarations only, so your editor can complete names
-                and check types. Running the file with Python doesn&apos;t start a server or draw anything: it raises an
-                error telling you to compile it. The Python is read, never run.
+                and check types. Running the file with Python doesn&apos;t start a server or draw anything, and calling a component
+                raises an error telling you to compile it. The Python is read, never run.
               </P>
             </Step>
 
@@ -235,7 +235,7 @@ export default async function HowItWorksPage() {
                 lists, what <C>+</C> does. They are written into the IR explicitly, so the next stage never has to guess.
               </P>
               <Callout kind="note" title="Code it can't compile stops here">
-                Python spidder doesn&apos;t support is rejected at build time, with the file, line and column and a
+                Python spidder doesn&apos;t support is rejected at build time, with the file, line and column, and often a
                 suggested fix, before anything ships. <A href="/docs/errors">See the real errors</A>.
               </Callout>
             </Step>
@@ -281,7 +281,7 @@ export default async function HowItWorksPage() {
               <P>
                 <C>spidder dev</C> serves modules like this one with <C>runtime.js</C> beside them and reloads on save.{" "}
                 <C>spidder build</C> writes one minified file holding your components and only the part of the runtime
-                they use: {counterKb} gzipped for this counter, measured when this site was built.
+                they use: {counterKb} gzipped for a counter like this one, measured when this site was built.
               </P>
             </Step>
 
@@ -337,7 +337,7 @@ export default async function HowItWorksPage() {
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-venom font-mono text-[13px] font-semibold text-on-venom">
                       {i + 1}
                     </span>
-                    <div className="min-w-0 text-[15px] leading-relaxed text-silk-2">{body}</div>
+                    <div className="min-w-0 text-[14.5px] leading-relaxed text-silk-2">{body}</div>
                   </li>
                 ))}
               </ol>
@@ -350,9 +350,9 @@ export default async function HowItWorksPage() {
           </div>
         </div>
 
-        <section id="compare" aria-labelledby="compare-title" className="mx-auto mt-16 max-w-5xl scroll-mt-28 px-5 sm:px-8 lg:mt-24">
+        <section id="compare" aria-labelledby="compare-title" className="mx-auto mt-14 max-w-5xl scroll-mt-28 px-5 sm:px-8 lg:mt-20">
           <p className="eyebrow">Compared</p>
-          <h2 id="compare-title" className="mt-3 text-[clamp(1.8rem,3.4vw,2.6rem)] leading-tight font-semibold tracking-[-0.03em] text-balance">
+          <h2 id="compare-title" className="mt-3 text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
             What one click costs, three ways
           </h2>
           <P className="max-w-3xl">
@@ -365,9 +365,9 @@ export default async function HowItWorksPage() {
           <UpdateLab />
         </section>
 
-        <section id="more-wires" aria-labelledby="more-wires-title" className="mx-auto mt-16 max-w-5xl scroll-mt-28 px-5 sm:px-8 lg:mt-24">
+        <section id="more-wires" aria-labelledby="more-wires-title" className="mx-auto mt-14 max-w-5xl scroll-mt-28 px-5 sm:px-8 lg:mt-20">
           <p className="eyebrow">Going further</p>
-          <h2 id="more-wires-title" className="mt-3 text-[clamp(1.8rem,3.4vw,2.6rem)] leading-tight font-semibold tracking-[-0.03em] text-balance">
+          <h2 id="more-wires-title" className="mt-3 text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
             A value can feed more than one place
           </h2>
           <P className="max-w-3xl">
@@ -391,9 +391,9 @@ export default async function HowItWorksPage() {
           </P>
         </section>
 
-        <section id="questions" aria-labelledby="questions-title" className="mx-auto mt-16 max-w-3xl scroll-mt-28 px-5 sm:px-8 lg:mt-24">
+        <section id="questions" aria-labelledby="questions-title" className="mx-auto mt-14 max-w-3xl scroll-mt-28 px-5 sm:px-8 lg:mt-20">
           <p className="eyebrow">Questions</p>
-          <h2 id="questions-title" className="mt-3 text-[clamp(1.8rem,3.4vw,2.6rem)] leading-tight font-semibold tracking-[-0.03em]">
+          <h2 id="questions-title" className="mt-3 text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-semibold tracking-[-0.025em]">
             What people ask
           </h2>
           <div className="mt-8 flex flex-col gap-3">
@@ -417,7 +417,7 @@ export default async function HowItWorksPage() {
             </Question>
             <Question q="What happens to code spidder can't compile?">
               <P>
-                The build stops with an error that names the file, line and column and suggests a fix. Nothing is
+                The build stops with an error that names the file, line and column, and often suggests a fix. Nothing is
                 shipped that the compiler didn&apos;t understand. <A href="/docs/errors">Errors</A> shows real ones.
               </P>
             </Question>
@@ -443,10 +443,10 @@ export default async function HowItWorksPage() {
           </div>
         </section>
 
-        <section aria-labelledby="try-title" className="mx-auto mt-16 max-w-5xl px-5 sm:px-8 lg:mt-24">
+        <section aria-labelledby="try-title" className="mx-auto mt-14 max-w-5xl px-5 sm:px-8 lg:mt-20">
           <div className="grid items-center gap-8 rounded-2xl border border-white/[0.08] bg-ink-900 p-6 sm:p-8 lg:grid-cols-2">
             <div>
-              <h2 id="try-title" className="text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-semibold tracking-[-0.03em]">
+              <h2 id="try-title" className="text-[clamp(1.4rem,2.4vw,1.75rem)] leading-tight font-semibold tracking-[-0.025em]">
                 See the wires in your own code
               </h2>
               <P>Make a project, then ask spidder what each value writes.</P>
