@@ -379,7 +379,8 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                 <P>
                   The spidder extension puts what spidder knows about your app into the editor. It underlines spidder&apos;s
                   errors as you type, with a one-click fix for a misspelled name, shows above each value what it updates on
-                  the page, completes Tailwind classes, shows your app beside the code, and runs your tests. It works in VS
+                  the page, completes Tailwind classes, shows your app beside the code, stops at breakpoints on your Python,
+                  and runs your tests. It works in VS
                   Code, and in Cursor, VSCodium and other editors that install from Open VSX.
                 </P>
                 <Table
@@ -390,6 +391,7 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                     [<A key="a" href="#values">What each value updates</A>, "A line above each component and value, saying what it writes on the page", "0.13.0"],
                     [<A key="a" href="#tailwind">Tailwind classes</A>, <>Completion in <C key="b">className</C>, with colours, and each class&apos;s CSS</>, "None"],
                     [<A key="a" href="#preview">Preview</A>, "Your app in a panel beside the code, updated as you save", "0.10.0"],
+                    [<A key="a" href="#debugging">Debugging</A>, "The app stops at a breakpoint on a line of your Python, with its values", "0.15.0 (helpers and elements: 0.10.0)"],
                     [<A key="a" href="#tests">Tests</A>, <>Each <C key="b">def test_</C> with a ▶ to run it, and a failure at its line</>, "0.11.0"],
                     [<A key="a" href="#new-app">New app and Get started</A>, <><C key="b">spidder new</C> from the editor, and a walkthrough</>, "0.10.0"],
                   ]}
@@ -563,6 +565,36 @@ p(msg, className="text-sm text-red-600" if failed else "text-sm text-zinc-500")`
                   The preview runs a <C>spidder dev</C> of its own on a free port, so it doesn&apos;t get in the way of one
                   you run yourself. Closing the panel stops it. It works in a Codespace too.
                 </P>
+                <H3 id="debugging">Debugging</H3>
+                <P>
+                  Set a breakpoint on a line of your Python: click left of its line number. Then run{" "}
+                  <Strong>spidder: Debug app</Strong>, from the Command Palette or the Run menu in the title bar of a file
+                  of your app. Your app opens in Chrome, and VS Code&apos;s debugger stops at the breakpoint, on that line
+                  of your <C>.py</C> file. New in the extension&apos;s 0.5.0.
+                </P>
+                <Table
+                  head={["A breakpoint on", "Stops"]}
+                  rows={[
+                    ["A statement in a helper function", "Each time it runs"],
+                    ["An element", "When it is built"],
+                    [<>A lambda, such as <C key="a">on_click=lambda: set_count(count + 1)</C>, or one passed to a component</>, "Each time it is called, such as on each click"],
+                    [<>A computed value, such as <C key="a">twice = doubled(count)</C></>, "When it is first worked out, and each time what it reads changes"],
+                    [<><C key="a">on_mount</C>, <C key="b">on_cleanup</C>, <C key="c">every</C>, <C key="d">after</C></>, "When they run"],
+                  ]}
+                />
+                <P>
+                  Paused there, the Variables view shows your names. A value made with <C>state()</C> shows as{" "}
+                  <C>Signal {"{"}value: 3, ...{"}"}</C>: its <C>value</C> is what it holds now. A breakpoint in a file in
+                  a folder of your app, such as <C>components/card.py</C>, works the same way.
+                </P>
+                <P>
+                  Lambdas, computed values and <C>on_mount</C> stop where they run with spidder 0.15.0 or later; with an
+                  older spidder they stop only when the page is built, and the extension says so. A line that shows
+                  changing text, such as <C>p(f&quot;Count: {"{"}count{"}"}&quot;)</C>, stops when the element is built,
+                  not each time the text changes: to stop on a change, put the breakpoint on the lambda or the computed
+                  value that makes it. Debug app runs a <C>spidder dev</C> of its own, on a free port, and stopping the
+                  debugging stops it. It uses VS Code&apos;s built-in JavaScript debugger, which needs Chrome installed.
+                </P>
                 <H3 id="tests">Tests</H3>
                 <P>
                   The extension finds your app&apos;s <A href="/docs/testing">tests</A>, the <C>def test_</C> functions
@@ -588,6 +620,7 @@ p(msg, className="text-sm text-red-600" if failed else "text-sm text-zinc-500")`
                     ["spidder: Get started", "The walkthrough: install spidder, make an app, preview it, check it, test it"],
                     ["spidder: Check spidder is installed", "Says which spidder the editor runs, and its version"],
                     ["spidder: Open preview", "Your app in a panel beside the code"],
+                    ["spidder: Debug app", "Your app in Chrome under VS Code's debugger, stopping at breakpoints on your Python"],
                     ["spidder: Start dev server", <><C key="a">spidder dev</C> in a terminal, reloading as you save</>],
                     ["spidder: Build", <><C key="a">spidder build</C> in a terminal: <C key="b">dist/</C>, ready to put online</>],
                     ["spidder: Explain this file", <><C key="a">spidder explain</C> beside the file</>],
@@ -3484,7 +3517,8 @@ spidder --version`}
                   while it runs is shown in a panel on the page, such as &quot;ValueError: invalid literal for int() with
                   base 10: &apos;abc&apos; in Num, app.py&quot;, naming the component and file; the browser&apos;s developer
                   tools show the line, since every compiled file comes with a source map back to your Python. See{" "}
-                  <A href="/docs/pages#errors">Pages</A>.
+                  <A href="/docs/pages#errors">Pages</A>. The maps make breakpoints work on your Python lines too: see{" "}
+                  <A href="/docs/vscode#debugging">Debugging</A>.
                 </P>
                 <P>
                   It needs no network: Tailwind&apos;s in-browser compiler ships inside spidder, and the dev server serves

@@ -132,10 +132,10 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
-    phase: "Next",
+    phase: "0.15",
     title: "Breakpoints on your Python",
-    body: "Stop the running app at a line of your Python, in the browser or in VS Code, and see its values there, from the source maps spidder already makes.",
-    status: "next",
+    body: "Set a breakpoint on a line of your Python and run spidder: Debug app in VS Code: the app stops there, in your .py file. A lambda stops each time it is called, a computed value each time it changes, and state shows its value. Released as 0.15.0, with the extension's 0.5.0.",
+    status: "done",
   },
   {
     phase: "Later",
