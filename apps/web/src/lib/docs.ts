@@ -44,7 +44,7 @@ export const docsToc = [
       {
         id: "vscode",
         label: "VS Code extension",
-        description: "The spidder extension for VS Code, Cursor and VSCodium: errors as you save with quick fixes, what each value updates, Tailwind completion, a live preview and your tests, and how to use each.",
+        description: "The spidder extension for VS Code, Cursor and VSCodium: errors as you type with quick fixes, what each value updates, Tailwind completion, a live preview and your tests, and how to use each.",
       },
       {
         id: "projects",

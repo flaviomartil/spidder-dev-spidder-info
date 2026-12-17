@@ -51,7 +51,7 @@ const features = [
   ["Everyday Python", "Arithmetic, builtins, string methods, slices, format specs and helper functions, every answer matching CPython."],
   ["Computed values", "`total = sum(prices)` in a component is a live value, worked out once per change. No dependency list."],
   ["Tests in Python", "`spidder test` clicks and types through your components in a browser on your machine, with `mock_fetch` for the server and `wait()` for timers."],
-  ["In your editor", "The VS Code extension underlines errors as you save with a quick fix, shows what each value updates, completes Tailwind classes, previews your app and runs your tests."],
+  ["In your editor", "The VS Code extension underlines errors as you type with a quick fix, shows what each value updates, completes Tailwind classes, previews your app and runs your tests."],
 ];
 
 /** The text of one exported function in a compiled module. */
@@ -343,7 +343,7 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   builds</A> explains each file.
                 </P>
                 <Callout kind="tip" title="In VS Code, Cursor or VSCodium">
-                  Install the spidder extension: errors as you save with quick fixes, what each value updates, Tailwind
+                  Install the spidder extension: errors as you type with quick fixes, what each value updates, Tailwind
                   completion, a live preview beside the code, and your tests with a click.{" "}
                   <A href="/docs/vscode">The VS Code extension</A> shows how to use each.
                 </Callout>
@@ -378,14 +378,14 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
       <>
                 <P>
                   The spidder extension puts what spidder knows about your app into the editor. It underlines spidder&apos;s
-                  errors as you save, with a one-click fix for a misspelled name, shows above each value what it updates on
+                  errors as you type, with a one-click fix for a misspelled name, shows above each value what it updates on
                   the page, completes Tailwind classes, shows your app beside the code, and runs your tests. It works in VS
                   Code, and in Cursor, VSCodium and other editors that install from Open VSX.
                 </P>
                 <Table
                   head={["Feature", "What you see", "Needs spidder"]}
                   rows={[
-                    [<A key="a" href="#problems">Problems as you save</A>, "spidder's errors and warnings underlined where they are, and in the Problems panel", "0.10.0"],
+                    [<A key="a" href="#problems">Problems as you type</A>, "spidder's errors and warnings underlined where they are, and in the Problems panel", "0.14.0 (as you save: 0.10.0)"],
                     [<A key="a" href="#quick-fixes">Quick fixes</A>, <>A misspelled name gets <Strong key="b">Change to <C>count</C></Strong></>, "0.13.0"],
                     [<A key="a" href="#values">What each value updates</A>, "A line above each component and value, saying what it writes on the page", "0.13.0"],
                     [<A key="a" href="#tailwind">Tailwind classes</A>, <>Completion in <C key="b">className</C>, with colours, and each class&apos;s CSS</>, "None"],
@@ -439,16 +439,23 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   <C>spidder new</C>, and opens <C>app.py</C> with the preview beside it. A name that is not a Python
                   project&apos;s, or a folder already in use, is refused before anything runs.
                 </P>
-                <H3 id="problems">Problems as you save</H3>
+                <H3 id="problems">Problems as you type</H3>
                 <P>
-                  Each time you open or save a file of your app, the extension runs{" "}
-                  <A href="/docs/check">spidder check</A> and underlines every error and warning where it is, with the
-                  same message <C>spidder build</C> would give. They are listed in the Problems panel too, and the status
-                  bar shows a tick, or the number of errors: click it to open the panel.
+                  As you type in a file of your app, spidder checks it and underlines every error and warning where it is,
+                  a moment after you stop typing, before you save, with the same message <C>spidder build</C> would give.
+                  They are listed in the Problems panel too, and the status bar shows a tick, or the number of errors:
+                  click it to open the panel.
                 </P>
                 <P>
-                  The whole app is checked, not just the file you saved: the entry file and every file it imports. Break a
-                  component in <C>components/card.py</C>, save <C>app.py</C>, and the error shows in <C>card.py</C>.
+                  The whole app is checked, not just the file you are in: the entry file and every file it imports. Rename
+                  a component in <C>components/card.py</C> and the error shows in <C>app.py</C>, which uses it, before
+                  you save either.
+                </P>
+                <P>
+                  This needs spidder 0.14.0 or later, which has <A href="/docs/check#editors">spidder lsp</A>: the
+                  extension starts one for each app, with the app&apos;s own spidder. With an older spidder it runs{" "}
+                  <A href="/docs/check">spidder check</A> when you open or save a file instead. To switch, run{" "}
+                  <C>pip install -U spidder</C> and reload the window (<Strong>Developer: Reload Window</Strong>).
                 </P>
                 <P>
                   Only spidder code is checked: the files of an app whose <C>pyproject.toml</C> has a{" "}
@@ -458,8 +465,8 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                 </P>
                 <H3 id="quick-fixes">Quick fixes</H3>
                 <P>
-                  Write <C>coutn</C> where you meant <C>count</C> and save: spidder underlines it, and works out what in
-                  scope it is closest to. Put the cursor on it and press <C>Ctrl+.</C> (<C>Cmd+.</C> on a Mac), or click
+                  Write <C>coutn</C> where you meant <C>count</C>: spidder underlines it, and works out what in scope it
+                  is closest to. Put the cursor on it and press <C>Ctrl+.</C> (<C>Cmd+.</C> on a Mac), or click
                   the light bulb, and choose <Strong>Change to <C>count</C></Strong>. In a terminal,{" "}
                   <C>spidder check</C> ends the same error with <C>help: did you mean `count`?</C>.
                 </P>
@@ -598,14 +605,15 @@ p(msg, className="text-sm text-red-600" if failed else "text-sm text-zinc-500")`
                   head={["Setting", "Default", "What it does"]}
                   rows={[
                     [<C key="a">spidder.path</C>, "empty", "The spidder command to run, if not the one found as above"],
-                    [<C key="a">spidder.checkOnSave</C>, <C key="b">true</C>, "Check when a file is opened or saved"],
+                    [<C key="a">spidder.checkOnSave</C>, <C key="b">true</C>, "Check spidder code: as you type with spidder 0.14.0 or later, else when a file is opened or saved"],
                     [<C key="a">spidder.codeLens</C>, <C key="b">true</C>, "Show above each value what it updates"],
                     [<C key="a">spidder.tailwind</C>, <C key="b">true</C>, <>Complete Tailwind classes in <C key="c">className</C>, and show their CSS on hover</>],
                   ]}
                 />
-                <Callout kind="note" title="As you save, not yet as you type">
-                  The checks and the lines above each value come from your saved files. Errors as you type are next, with
-                  a language server, <C>spidder lsp</C>.
+                <Callout kind="note" title="What comes from saved files">
+                  Problems show as you type, with spidder 0.14.0 or later. The lines above each value and the preview come
+                  from your saved files, and change when you save. Each check&apos;s line, with how long it took, is in
+                  the Output panel, under spidder language server.
                 </Callout>
       </>
     ),
@@ -3334,12 +3342,40 @@ Checked 2 files: 2 errors.`}
                 </P>
                 <H3>In VS Code</H3>
                 <P>
-                  The <A href={site.vscode}>spidder extension</A> runs <C>spidder check</C> each time you open or save a
-                  file of your app, underlines every error and warning where it is, and offers a fix for a misspelled
-                  name. The whole app is checked, so breaking a component in <C>components/card.py</C> shows the error
-                  there even when you save <C>app.py</C>. It also shows what each value updates, completes Tailwind
-                  classes, previews your app and runs your tests: <A href="/docs/vscode">The VS Code extension</A> shows
-                  how to use each.
+                  The <A href={site.vscode}>spidder extension</A> underlines every error and warning where it is as you
+                  type, with spidder 0.14.0 or later, and offers a fix for a misspelled name. With an older spidder it
+                  runs <C>spidder check</C> each time you open or save a file. The whole app is checked, so renaming a
+                  component in <C>components/card.py</C> shows the error in <C>app.py</C>, which uses it. It also shows
+                  what each value updates, completes Tailwind classes, previews your app and runs your tests:{" "}
+                  <A href="/docs/vscode">The VS Code extension</A> shows how to use each.
+                </P>
+                <H3 id="editors">In other editors</H3>
+                <P>
+                  <C>spidder lsp</C> is a language server: an editor starts it, and it shows what <C>spidder check</C>{" "}
+                  finds as you type, before you save, with the fix for a misspelled name. It reads the text in the
+                  editor, not the file on disk, and checks the whole app the file belongs to, about 150 ms after you stop
+                  typing. A check of an app of 40 files takes about 15 ms. From 0.14.0.
+                </P>
+                <P>
+                  In Neovim 0.11 or later, add this to <C>init.lua</C>:
+                </P>
+                <CodeBlock
+                  lang="lua"
+                  title="init.lua"
+                  code={`vim.lsp.config("spidder", {
+  cmd = { "spidder", "lsp" },
+  filetypes = { "python" },
+  root_markers = { "pyproject.toml" },
+})
+vim.lsp.enable("spidder")`}
+                />
+                <P>
+                  In another editor, add a language server for Python files whose command is <C>spidder lsp</C>, talking
+                  on stdin and stdout. It runs beside the Python language server you already use: spidder reports only
+                  spidder&apos;s problems. <C>spidder</C> must be on the editor&apos;s <C>PATH</C>, so start the
+                  editor from your project&apos;s virtual environment, or give the full path to <C>spidder</C> in{" "}
+                  <C>.venv/bin</C> (<C>.venv\Scripts</C> on Windows). It logs one line per check, with how long it
+                  took, to the editor&apos;s language server log.
                 </P>
                 <H3>In CI and before a commit</H3>
                 <Table
@@ -3401,6 +3437,7 @@ spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
                                                        # build dist/ for production
 spidder explain [app.py] [--json]                      # show what each value updates
 spidder check [FILE.py ...] [--json]                   # every error and warning, without building
+spidder lsp                                            # errors as you type, for any editor
 spidder test [PATH ...] [-k EXPRESSION] [--open | --json] [--browser NAME]
                                                        # run the tests in a browser
 spidder <app.py> [--out-dir DIR] [--release]           # compile one file
@@ -3470,6 +3507,13 @@ spidder --version`}
                   Reports every error and warning in the app, or in the files named, and what they import, without
                   building. <C>--json</C> prints them for editors. It exits with 1 if it finds an error. See{" "}
                   <A href="/docs/check">Checking an app</A>. From 0.10.0.
+                </P>
+                <H3>spidder lsp</H3>
+                <P>
+                  A language server on stdin and stdout: an editor starts it, and it shows the problems{" "}
+                  <C>spidder check</C> finds as you type, with the fix for a misspelled name. The VS Code extension
+                  starts it for you; for other editors, see{" "}
+                  <A href="/docs/check#editors">Checking an app: In other editors</A>. From 0.14.0.
                 </P>
                 <H3>spidder test</H3>
                 <P>
