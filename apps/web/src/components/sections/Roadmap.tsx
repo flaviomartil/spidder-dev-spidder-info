@@ -126,9 +126,15 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
-    phase: "Next",
+    phase: "0.14",
     title: "Errors as you type",
-    body: "A language server, spidder lsp, so errors show as you type, not only when you save, in VS Code and in any editor that speaks the protocol. Then breakpoints on your Python lines.",
+    body: "spidder lsp is a language server: errors and the fix for a misspelled name show while you type, before you save, in VS Code and in any editor that can start a language server, such as Neovim. It reads the editor's text and checks the whole app again after each pause, in about 15 ms for an app of 40 files. Released as 0.14.0, with the extension's 0.4.0.",
+    status: "done",
+  },
+  {
+    phase: "Next",
+    title: "Breakpoints on your Python",
+    body: "Stop the running app at a line of your Python, in the browser or in VS Code, and see its values there, from the source maps spidder already makes.",
     status: "next",
   },
   {

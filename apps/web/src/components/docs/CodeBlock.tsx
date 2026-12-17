@@ -13,7 +13,7 @@ type Props = {
   className?: string;
 };
 
-const langLabel: Record<Lang, string> = { python: "Python", javascript: "JavaScript", tsx: "TSX", bash: "Shell", yaml: "YAML" };
+const langLabel: Record<Lang, string> = { python: "Python", javascript: "JavaScript", tsx: "TSX", bash: "Shell", yaml: "YAML", lua: "Lua" };
 
 /** A highlighted, copyable code block in the site's style. */
 export async function CodeBlock({ code, lang, title, mark, numbers = lang !== "bash", className }: Props) {
