@@ -169,7 +169,7 @@ export const docsToc = [
       {
         id: "imports",
         label: "Multiple files",
-        description: "Split an app into files with ordinary Python imports. spidder follows them from the entry file and compiles each file once.",
+        description: "Split an app into files with ordinary Python imports, including from a shared folder outside the app. spidder follows them from the entry file and compiles each file once.",
       },
       {
         id: "shared-state",
@@ -179,7 +179,7 @@ export const docsToc = [
       {
         id: "pages",
         label: "Pages",
-        description: "Router shows the page for the URL's path, from a table of paths and the components that draw them.",
+        description: "Router shows the page for the URL's path, from a table of paths and the components that draw them. Putting it online, with each page's HTML made ahead and its code loaded when it shows.",
       },
       {
         id: "javascript",

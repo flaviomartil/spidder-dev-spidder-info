@@ -138,6 +138,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.16",
+    title: "Room for bigger apps",
+    body: "Components shared between apps, from a folder named in pyproject.toml. spidder dev keeps each state()'s value when you save. spidder build --prerender writes each page's HTML, so it shows before the JavaScript loads, and --split loads each page's code the first time it shows. Clearing a long list is faster, and STABILITY.md says what a version number promises. Released as 0.16.0.",
+    status: "done",
+  },
+  {
     phase: "Later",
     title: "A WebAssembly backend",
     body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",

@@ -3,8 +3,12 @@ import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { A, C, List, P, Strong } from "@/components/docs/prose";
 import type { Block } from "@/lib/changelog";
+import { site } from "@/lib/site";
 
-/** **bold**, `code` and [links](url) in one line of the changelog. */
+/**
+ * **bold**, `code` and [links](url) in one line of the changelog. A relative link, such as
+ * STABILITY.md, names a file in the compiler's repository, so it opens there.
+ */
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/);
   return (
@@ -20,7 +24,7 @@ export function Inline({ text }: { text: string }) {
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (link)
           return (
-            <A key={i} href={link[2]}>
+            <A key={i} href={/^(https?:|\/|#|mailto:)/.test(link[2]) ? link[2] : `${site.github}/blob/main/${link[2]}`}>
               {link[1]}
             </A>
           );

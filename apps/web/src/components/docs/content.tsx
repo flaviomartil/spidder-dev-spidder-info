@@ -681,7 +681,7 @@ p(msg, className="text-sm text-red-600" if failed else "text-sm text-zinc-500")`
                 <Table
                   head={["Command", "What it does"]}
                   rows={[
-                    [<C key="a">spidder dev</C>, <>Serves the app at <C key="b">http://127.0.0.1:8000/</C>, and <C key="c">public/</C> beside it. Saving any file recompiles and reloads the tab.</>],
+                    [<C key="a">spidder dev</C>, <>Serves the app at <C key="b">http://127.0.0.1:8000/</C>, and <C key="c">public/</C> beside it. Saving any file recompiles and reloads the tab, keeping each <C key="d">state()</C>&apos;s value.</>],
                     [<C key="a">spidder build</C>, <>Writes <C key="b">dist/</C>: a page, one minified bundle, the CSS your classes use, and <C key="c">public/</C>.</>],
                     [<C key="a">spidder explain</C>, "Prints each live value and the nodes it writes."],
                     [<C key="a">spidder test</C>, <>Runs the tests in <C key="b">tests/</C> in a browser on your machine. See <A key="c" href="/docs/testing">Testing</A>.</>],
@@ -937,6 +937,32 @@ set_todos([{**t, "done": True} if t["id"] == todo["id"] else t
            for t in todos])                                           # update one
 set_todos(list(reversed(todos)))                                      # reorder`}
                 />
+                <H3 id="kept">Kept when you save</H3>
+                <P>
+                  When you save, <C>spidder dev</C> reloads the page, and each <C>state()</C> comes back with the value it
+                  had: what you typed, the count you clicked to, the shared cart. The page is still built afresh from
+                  your new code; only the values are carried over. From 0.16.0.
+                </P>
+                <List>
+                  <li>
+                    Each value goes back to the same <C>state()</C> in the same component, by name: the second{" "}
+                    <C>Row</C>&apos;s <C>on</C> to the second <C>Row</C>. Rows the page builds later, after data
+                    arrives, start afresh.
+                  </li>
+                  <li>
+                    Change a <C>state()</C>&apos;s starting value, <C>state(0)</C> to <C>state(10)</C>, and the new value
+                    is used.
+                  </li>
+                  <li>
+                    Numbers, text, booleans, <C>None</C>, and lists and dicts of them are kept. Records, sets and tuples
+                    start afresh.
+                  </li>
+                  <li>A save that doesn&apos;t compile keeps them until the save that fixes it.</li>
+                  <li>
+                    Reloading the page yourself starts afresh, as does <C>spidder build</C>: none of this is in a release
+                    bundle.
+                  </li>
+                </List>
       </>
     ),
   },
@@ -1990,6 +2016,32 @@ from widgets.stat import Stat           # widgets/stat.py`}
                 <P>
                   A module that isn&apos;t a file in the project, such as <C>typing</C> or <C>spidder</C>, is left alone.
                 </P>
+                <H3 id="paths">Files from a folder outside the app</H3>
+                <P>
+                  To share components between apps, name the shared folder under <C>[tool.spidder]</C> in the app&apos;s{" "}
+                  <C>pyproject.toml</C>, as a path from that file&apos;s folder. From 0.16.0.
+                </P>
+                <CodeBlock
+                  lang="bash"
+                  title="pyproject.toml"
+                  code={`[tool.spidder]
+paths = ["../shared"]`}
+                />
+                <CodeBlock
+                  lang="python"
+                  title="app.py"
+                  code={`from cards import Card                 # ../shared/cards.py
+from ..shared.cards import Card        # the same file, relative`}
+                />
+                <P>
+                  The app&apos;s own folder is searched first, then each path in order. A shared file builds like any
+                  other: into the bundle with <C>spidder build</C>, and to <C>_paths/shared/cards.js</C> with{" "}
+                  <C>spidder dev</C>, whose source map names the Python file where it is on disk, so a breakpoint in it
+                  stops there in VS Code. An import from outside the app&apos;s folder that no path names is an error that
+                  says what to add. <C>spidder check</C> on a shared file checks it on its own, from its own folder;
+                  checking the app checks it with the app. In VS Code, a shared file&apos;s problems show when it is
+                  saved, not yet as you type.
+                </P>
                 <H3>Checked across files</H3>
                 <P>
                   Each file is checked against the real signatures of what it imports, so an unknown prop, a missing prop,
@@ -2008,7 +2060,7 @@ from widgets.stat import Stat           # widgets/stat.py`}
                   rows={[
                     ["Components, constants and helpers cross files", <><C key="a">from lib.money import money, TAX</C> works like a component import.</>],
                     ["No packages", <><C key="a">widgets/__init__.py</C> and <C key="b">from widgets import X</C> aren&apos;t understood; <C key="c">from widgets.stat import Stat</C> is.</>],
-                    ["Stay inside the entry folder", <>An import that reaches above the entry file&apos;s folder isn&apos;t followed.</>],
+                    ["Other folders are named", <>An import from above the entry file&apos;s folder needs that folder in <C key="a">paths</C> (above).</>],
                     ["Compile through the entry file", <>A file in a subfolder that imports <C key="a">from ui</C> can&apos;t be compiled or explained on its own: from its folder, <C key="b">ui</C> isn&apos;t found.</>],
                   ]}
                 />
@@ -2325,6 +2377,61 @@ host = "github"`}
                   GitHub Pages serves <C>404.html</C> with the status 404: people see the right page, but a search engine
                   sees a missing one. <C>spidder dev</C> serves an app with pages at every path, always from the root.
                 </Callout>
+                <H3 id="prerender">Ready-made HTML for public pages</H3>
+                <P>
+                  <C>spidder build --prerender</C> writes each page&apos;s HTML as well: <C>about/index.html</C> for{" "}
+                  <C>/about</C>, and <C>index.html</C> for <C>/</C>. A browser on your machine (Chrome, Chromium, Edge or
+                  Firefox, as <C>spidder test</C> finds one; nothing is downloaded) opens the built app at each path,
+                  waits until nothing on the page has changed for a moment, and saves what it shows. A visitor sees the
+                  page before the JavaScript loads, and search engines and link previews read its text without running
+                  any. <C>prerender = true</C> under <C>[tool.spidder]</C> makes it the default. From 0.16.0.
+                </P>
+                <List>
+                  <li>
+                    <Strong>Pages with a param</Strong> (<C>/people/&lt;id&gt;</C>) have no HTML of their own: there is no
+                    list of ids to make them for. The host shows them the app&apos;s page, as before, and a small script
+                    stops the home page&apos;s HTML showing there.
+                  </li>
+                  <li>
+                    <Strong>It is not hydration.</Strong> When the script loads, the app is built again in place of the
+                    HTML, in one step, so nothing flickers. Until then, links work as plain links, but buttons and inputs
+                    do nothing.
+                  </li>
+                  <li>
+                    <Strong>What the browser shows at build time is what is saved</Strong>, once nothing has changed for
+                    300 ms (or after 5 seconds). There is no backend while it builds, so a page that asks your own{" "}
+                    <C>/api/...</C> for data gets no HTML of its own, and the build says so. A page that differs for each
+                    visitor shows them the build&apos;s copy until the script loads.
+                  </li>
+                </List>
+                <H3 id="split">Loading each page&apos;s code when it shows</H3>
+                <P>
+                  <C>spidder build --split</C> puts each page a <C>Router</C> shows in a file of its own (
+                  <C>_pages/About.js</C>), loaded the first time the page shows and kept after that, so the first visit
+                  loads the app and the page it opens on, not every page. The main bundle keeps the runtime, what is shown
+                  outside the <C>Router</C>, and every component that more than one page uses. <C>split = true</C> under{" "}
+                  <C>[tool.spidder]</C> makes it the default. From 0.16.0.
+                </P>
+                <List>
+                  <li>
+                    <Strong>Pages in files of their own split.</Strong> The components of the file you build are all
+                    exported from the bundle, so a page defined there stays in it: <C>from pages.about import About</C>{" "}
+                    splits, <C>def About()</C> beside <C>App</C> does not. Nor does a page also shown outside the{" "}
+                    <C>Router</C>.
+                  </li>
+                  <li>
+                    <Strong>The first time a page shows, it waits for its file.</Strong> It shows nothing until the file
+                    arrives; later visits build it at once. A file that can&apos;t load shows the <C>Router</C>&apos;s
+                    error page, and going to the page again tries again.
+                  </li>
+                  <li>
+                    <Strong>It pays off as pages grow.</Strong> The runtime is the same size either way: for three small
+                    pages, the main bundle is 15.4 KB split against 15.8 KB whole.
+                  </li>
+                </List>
+                <P>
+                  The two work together: with both, each page&apos;s HTML is made from the split build.
+                </P>
                 <P>
                   The tutorial&apos;s <A href="/docs/learn/pages">Pages</A> chapter builds a team directory with pages,
                   running live in a frame with its own address bar.
@@ -3467,7 +3574,7 @@ spidder dev [app.py] [--port N] [--component NAME] [--api URL]
             [--allow-host NAME]                        # serve with live reload
 spidder build [app.py] [--out-dir DIR] [--component NAME] [--no-css]
               [--base /FOLDER/] [--host HOST] [--source-map]
-                                                       # build dist/ for production
+              [--split] [--prerender]                  # build dist/ for production
 spidder explain [app.py] [--json]                      # show what each value updates
 spidder check [FILE.py ...] [--json]                   # every error and warning, without building
 spidder lsp                                            # errors as you type, for any editor
@@ -3507,13 +3614,20 @@ spidder --version`}
                   in your Python file. It is off by default, because the map holds your Python source and anything on a
                   public site can be read. From 0.9.0.
                 </P>
+                <P>
+                  <C>--split</C> puts each page in a file of its own, loaded the first time it shows, and{" "}
+                  <C>--prerender</C> writes each page&apos;s HTML, made in a browser on your machine. Both can be set
+                  under <C>[tool.spidder]</C>, as <C>split = true</C> and <C>prerender = true</C>. See{" "}
+                  <A href="/docs/pages#split">Pages</A>. From 0.16.0.
+                </P>
                 <H3>spidder dev</H3>
                 <P>
                   Serves the file, and every file it imports, as a page at <C>http://127.0.0.1:8000/</C>, and mounts its
                   last component, or the one named by <C>--component</C>. Saving any of the files recompiles and reloads
                   the tab. An app with a <C>Router</C> is served at every path. A compile error
-                  replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, so
-                  state is not kept across saves. An error the app raises
+                  replaces the page with the compiler&apos;s report until the file is fixed. The page reloads fully, and
+                  each <C>state()</C> comes back with the value it had (see{" "}
+                  <A href="/docs/state#kept">State</A>). An error the app raises
                   while it runs is shown in a panel on the page, such as &quot;ValueError: invalid literal for int() with
                   base 10: &apos;abc&apos; in Num, app.py&quot;, naming the component and file; the browser&apos;s developer
                   tools show the line, since every compiled file comes with a source map back to your Python. See{" "}
@@ -3702,9 +3816,9 @@ spidder --version`}
                     rename, by design. Each bundle carries its own runtime, so two apps on one page ship it twice.
                   </li>
                   <li>
-                    <Strong>Packages and imports.</Strong> <C>__init__.py</C> packages aren&apos;t understood, and imports
-                    can&apos;t reach above the entry file&apos;s folder. Both give a &quot;no file was compiled&quot;
-                    error at the first use of the name.
+                    <Strong>Packages and imports.</Strong> <C>__init__.py</C> packages aren&apos;t understood, and an
+                    import from above the entry file&apos;s folder needs that folder named in <C>paths</C> under{" "}
+                    <C>[tool.spidder]</C> (see <A href="/docs/imports#paths">Multiple files</A>).
                   </li>
                   <li>
                     <Strong>A set keeps the order items were added in.</Strong> Python&apos;s order comes from hashing,
