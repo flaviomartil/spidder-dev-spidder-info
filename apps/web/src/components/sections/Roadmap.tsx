@@ -140,7 +140,7 @@ const milestones: { phase: string; title: string; body: string; status: Status }
   {
     phase: "0.16",
     title: "Room for bigger apps",
-    body: "Components shared between apps, from a folder named in pyproject.toml. spidder dev keeps each state()'s value when you save. spidder build --prerender writes each page's HTML, so it shows before the JavaScript loads, and --split loads each page's code the first time it shows. Clearing a long list is faster, and STABILITY.md says what a version number promises. Released as 0.16.0.",
+    body: "Components shared between apps, from a folder named in pyproject.toml. spidder dev keeps each state()'s value when you save. spidder build --prerender writes each page's HTML, so it shows before the JavaScript loads, and --split loads each page's code the first time it shows. Clearing a long list is faster, and STABILITY.md says what a version number promises. Released as 0.16.0, with the extension's 0.5.1, which checks a shared folder's files as you type.",
     status: "done",
   },
   {

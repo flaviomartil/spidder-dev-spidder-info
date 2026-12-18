@@ -454,6 +454,14 @@ spidder dev                    # http://127.0.0.1:8000/, reloads on save`}
                   you save either.
                 </P>
                 <P>
+                  That includes files in a folder outside the app that it imports from, named in its{" "}
+                  <C>pyproject.toml</C> as <C>paths = [&quot;../shared&quot;]</C> (see{" "}
+                  <A href="/docs/imports#paths">Multiple files</A>): rename a component in{" "}
+                  <C>shared/cards.py</C> and the app&apos;s files show it as you type. If two apps open in the editor
+                  share the folder, the first by folder name checks it, so each problem shows once; the other app sees
+                  the change when the file is saved. This needs spidder 0.16.0 and the extension&apos;s 0.5.1.
+                </P>
+                <P>
                   This needs spidder 0.14.0 or later, which has <A href="/docs/check#editors">spidder lsp</A>: the
                   extension starts one for each app, with the app&apos;s own spidder. With an older spidder it runs{" "}
                   <A href="/docs/check">spidder check</A> when you open or save a file instead. To switch, run{" "}
