@@ -1095,7 +1095,7 @@ svg(path(d="M5 12h14"), view_box="0 0 24 24", stroke="currentColor", stroke_widt
                   head={["You write", "What happens"]}
                   rows={[
                     [<C key="a">dialog(modal=True)</C>, <>Shown with the browser&apos;s <C key="b">showModal()</C>: focus stays inside, the rest of the page is inert, and Escape closes it. Only a <C key="c">dialog</C> can be modal, and only with the literal <C key="d">True</C>.</>],
-                    [<><C key="a">autofocus=True</C>, on any element</>, "Focuses it when it appears, not only on page load, and gives focus back to where it was when it leaves."],
+                    [<><C key="a">autofocus=True</C>, on any element</>, <>Focuses it when it appears, not only on page load, and gives focus back to where it was when it leaves. To move the focus at another moment, use <C key="b">focus()</C> (see <A key="c" href="/docs/accessibility">Accessibility</A>).</>],
                     [<><C key="a">on_keydown</C> on an element that isn&apos;t a form control</>, "The arrow keys, Home, End and Space no longer scroll the page while it has focus, so a custom widget can use them."],
                     [<><C key="a">svg</C>, <C key="b">path</C>, <C key="c">circle</C></>, <>Made in the SVG namespace. <C key="d">view_box</C> becomes <C key="e">viewBox</C>, and <C key="f">stroke_width</C> becomes <C key="g">stroke-width</C>.</>],
                   ]}
@@ -1235,6 +1235,138 @@ input(on_keydown=lambda key: submit() if key == "Enter" else None)`}
                   Not covered yet: mouse position, dragging elements to reorder them, and stopping an event from bubbling.
                   Files, picked or dropped, are in <A href="/docs/uploads">Files and uploads</A>. The tutorial&apos;s <A href="/docs/learn/forms">Forms and input</A> chapter builds forms step
                   by step.
+                </P>
+      </>
+    ),
+  },
+  accessibility: {
+    title: "Accessibility",
+    body: () => (
+      <>
+                <P>
+                  spidder writes the elements you name, so what a screen reader announces is what you wrote: use a{" "}
+                  <C>button</C> for a button, a <C>label</C> or an <C>aria_label</C> for each field, and headings in
+                  order. Any <C>aria_</C> attribute is accepted, and so are <C>role</C> and <C>tabindex</C>. The{" "}
+                  <A href="/docs/library">spidder.ui</A> components do this for you.
+                </P>
+                <P>
+                  Two things need more than an attribute, and spidder 0.18.0 adds a builtin for each: an id that is
+                  unique on the page, to tie two elements together, and moving the keyboard focus when something
+                  happens.
+                </P>
+                <H3>An id for each copy: unique_id()</H3>
+                <P>
+                  HTML ties elements together by id: a field to the error that describes it, a tab to its panel. An id
+                  must be unique on the page, so a fixed one breaks as soon as the component is used twice.{" "}
+                  <C>unique_id()</C>, on a line of a component&apos;s body, gives each copy its own:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from typing import Callable
+from spidder import component, unique_id, div, input, span
+
+
+@component
+def Field(label: str, value: str, on_input: Callable[[str], None], error: str = ""):
+    field = unique_id("field")          # "field-sp1", then "field-sp2"
+    error_id = f"{field}-error"
+    return div(children=[
+        input(value=value, on_input=on_input, aria_label=label,
+              aria_invalid="true" if error else None,
+              aria_describedby=error_id if error else None),
+        span(error, id=error_id) if error else None,
+    ])`}
+                />
+                <P>
+                  Two copies of <C>Field</C> on a page point at two different errors, and a screen reader reads the
+                  field&apos;s error when the field gets focus.
+                </P>
+                <Table
+                  head={["", "How it works"]}
+                  rows={[
+                    [<C key="a">unique_id()</C>, <>An id such as <C key="b">sp3</C>. <C key="c">unique_id(&quot;field&quot;)</C> puts a word in front: <C key="d">field-sp3</C>. The word must be a string literal.</>],
+                    ["When", "Made once, when the copy of the component is made. It stays the same through every update; a copy shown again after it was removed is a new copy, with a new id."],
+                    ["Where", <>On a line of its own in a component&apos;s body, assigned to one name. In a view, a handler or a helper it is a compile error that says where it goes.</>],
+                    ["More ids", <>Build them from it: <C key="a">f&quot;{"{"}field{"}"}-error&quot;</C> is a computed value like any other.</>],
+                  ]}
+                />
+                <H3>Moving the keyboard focus: focus(id)</H3>
+                <P>
+                  <C>focus(id)</C> in a handler moves the keyboard focus to the element with that id. It waits until the
+                  page shows what the handler changed, so it can focus an element the same handler made appear, and it
+                  works written before or after a setter. Arrow keys between tabs, where only the selected tab is in
+                  the Tab order:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`from spidder import component, state, unique_id, focus, div, button
+
+TABS = ["Profile", "Billing", "Team"]
+
+
+@component
+def Settings():
+    tabs = unique_id("tabs")
+    selected, set_selected = state(0)
+    return div(children=[
+        div(role="tablist", aria_label="Settings", children=[
+            button(
+                name,
+                key=name,
+                id=f"{tabs}-{i}",
+                role="tab",
+                aria_selected="true" if i == selected else "false",
+                aria_controls=f"{tabs}-panel",
+                tabindex="0" if i == selected else "-1",
+                on_click=lambda: set_selected(i),
+                on_keydown=lambda key: (
+                    set_selected((i + 1) % 3),
+                    focus(f"{tabs}-{(i + 1) % 3}"),
+                ) if key == "ArrowRight" else (
+                    set_selected((i + 2) % 3),
+                    focus(f"{tabs}-{(i + 2) % 3}"),
+                ) if key == "ArrowLeft" else None,
+            )
+            for i, name in enumerate(TABS)
+        ]),
+        div(f"{TABS[selected]} settings", id=f"{tabs}-panel", role="tabpanel",
+            aria_labelledby=f"{tabs}-{selected}"),
+    ])`}
+                />
+                <P>
+                  Focus also has to go somewhere when the element that had it goes away. Without a <C>focus</C>, deleting
+                  a row from the keyboard drops the focus to the start of the page:
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`button("Delete", aria_label=f"Delete {t}",
+       on_click=lambda: (set_todos([x for x in todos if x != t]), focus(new_todo)))`}
+                />
+                <Table
+                  head={["", "How it works"]}
+                  rows={[
+                    ["Where", <>In a handler, alone or in a tuple with setters and callbacks, and in <C key="a">on_mount</C>: <C key="b">on_mount(lambda: focus(box))</C>. In a view it is a compile error: focus moves when something happens.</>],
+                    ["The id", <>Any expression: an id from <C key="a">unique_id()</C>, or a string such as <C key="b">&quot;search&quot;</C>.</>],
+                    ["No such element", "Nothing happens, and nothing is raised."],
+                    [<C key="a">autofocus=True</C>, <>Still the simpler way to focus an element when it appears (see <A key="b" href="/docs/elements">Elements and attributes</A>). <C key="c">focus</C> is for the other moments.</>],
+                  ]}
+                />
+                <Callout kind="note" title="Your own unique_id or focus">
+                  <p>
+                    An app that already has something named <C>unique_id</C> or <C>focus</C>, such as a helper, an
+                    import, a prop or a <A href="/docs/javascript">@js function</A>, keeps its own. These builtins apply
+                    only where the name is free.
+                  </p>
+                </Callout>
+                <H3>What they cost</H3>
+                <P>
+                  A release build ships each only to an app that uses it: <C>unique_id</C> adds 47 bytes gzipped,{" "}
+                  <C>focus</C> 70. An app that uses neither builds to the same bytes as with 0.17.0.
+                </P>
+                <P>
+                  Tests can find elements the way a screen reader does, by role and accessible name:{" "}
+                  <C>screen.find(role=&quot;tab&quot;, name=&quot;Billing&quot;)</C>. See{" "}
+                  <A href="/docs/testing">Testing</A>.
                 </P>
       </>
     ),
