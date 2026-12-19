@@ -11,6 +11,15 @@ export const site = {
   version: "0.17.0",
   /** The next release: what is on the compiler's main line but not on PyPI yet. */
   nextVersion: "0.17.0",
+  /**
+   * The chip above the landing page's headline: what the version above
+   * shipped. Change it with the version, or it goes on naming an old one.
+   */
+  latest: {
+    short: "Python's standard library",
+    long: "Python's standard library, from datetime and json to re",
+    href: "/docs/stdlib",
+  },
   install: "pip install spidder",
   pypi: "https://pypi.org/project/spidder/",
   /** The organization's public page. */
