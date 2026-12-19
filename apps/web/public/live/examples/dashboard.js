@@ -4,9 +4,9 @@ import { Button, Card } from "./parts.js";
 import { Stat } from "./widgets/stat.js";
 
 export function Dashboard() {
-  const cups = __rt.signal(0);
+  const cups = __rt.devState("Dashboard.cups", 0);
   const set_cups = (v) => cups.set(v);
-  const steps = __rt.signal(0);
+  const steps = __rt.devState("Dashboard.steps", 0);
   const set_steps = (v) => steps.set(v);
 
   const __el1 = document.createElement("div");

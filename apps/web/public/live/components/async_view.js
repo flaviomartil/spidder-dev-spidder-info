@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { AsyncView, Button, Stack } from "./spidder/ui.js";
 
 export function AsyncViewDemo() {
-  const url = __rt.signal("/people.json");
+  const url = __rt.devState("AsyncViewDemo.url", "/people.json");
   const set_url = (v) => url.set(v);
   const people = __rt.signal(null);
   const loading = __rt.signal(true);

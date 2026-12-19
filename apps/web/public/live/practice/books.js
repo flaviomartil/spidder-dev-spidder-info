@@ -45,11 +45,11 @@ export function BookFinder() {
   const books = __rt.signal(null);
   const loading = __rt.signal(true);
   const error = __rt.signal(null);
-  const query = __rt.signal("");
+  const query = __rt.devState("BookFinder.query", "");
   const set_query = (v) => query.set(v);
-  const genre = __rt.signal("All");
+  const genre = __rt.devState("BookFinder.genre", "All");
   const set_genre = (v) => genre.set(v);
-  const picked = __rt.signal(0);
+  const picked = __rt.devState("BookFinder.picked", 0);
   const set_picked = (v) => picked.set(v);
   const shown = __rt.computed(() => __rt.list(__rt.or(books.get(), () => [])).filter((b) => (__rt.contains(__rt.pyLower(b["title"]), __rt.pyLower(__rt.pyStrip(query.get()))) && ((genre.get() === "All") || __rt.eq(b["genre"], genre.get())))));
   __rt.fetchJson(() => "/practice/books.json", books, loading, error);

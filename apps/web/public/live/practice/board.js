@@ -84,11 +84,11 @@ export function Column(__props = {}) {
 }
 
 export function Board() {
-  const tasks = __rt.signal([({"id": 1, "title": "Sketch the settings page", "tag": "Feature", "stage": 0}), ({"id": 2, "title": "Fix the login redirect", "tag": "Bug", "stage": 1}), ({"id": 3, "title": "Add dark mode", "tag": "Feature", "stage": 0}), ({"id": 4, "title": "Write release notes", "tag": "Feature", "stage": 2})]);
+  const tasks = __rt.devState("Board.tasks", [({"id": 1, "title": "Sketch the settings page", "tag": "Feature", "stage": 0}), ({"id": 2, "title": "Fix the login redirect", "tag": "Bug", "stage": 1}), ({"id": 3, "title": "Add dark mode", "tag": "Feature", "stage": 0}), ({"id": 4, "title": "Write release notes", "tag": "Feature", "stage": 2})]);
   const set_tasks = (v) => tasks.set(v);
-  const title = __rt.signal("");
+  const title = __rt.devState("Board.title", "");
   const set_title = (v) => title.set(v);
-  const next_id = __rt.signal(5);
+  const next_id = __rt.devState("Board.next_id", 5);
   const set_next_id = (v) => next_id.set(v);
 
   const __el1 = document.createElement("div");

@@ -4,9 +4,9 @@ import { Panel } from "./ui.js";
 import { HabitRow } from "./widgets/habit_row.js";
 
 export function Habits() {
-  const habits = __rt.signal([({"id": 1, "name": "Read 10 pages", "streak": 4, "done": false}), ({"id": 2, "name": "Walk outside", "streak": 12, "done": true}), ({"id": 3, "name": "Practise Python", "streak": 0, "done": false})]);
+  const habits = __rt.devState("Habits.habits", [({"id": 1, "name": "Read 10 pages", "streak": 4, "done": false}), ({"id": 2, "name": "Walk outside", "streak": 12, "done": true}), ({"id": 3, "name": "Practise Python", "streak": 0, "done": false})]);
   const set_habits = (v) => habits.set(v);
-  const show_all = __rt.signal(true);
+  const show_all = __rt.devState("Habits.show_all", true);
   const set_show_all = (v) => show_all.set(v);
 
   const __c1 = Panel({ title: () => "Today", subtitle: () => (__rt.str(__rt.len(habits.get().filter((h) => __rt.truthy(h["done"])))) + " of " + __rt.str(__rt.len(habits.get())) + " habits done"), children: () => {
@@ -30,7 +30,7 @@ export function Habits() {
     const __el8 = document.createElement("ul");
     __el8.className = "flex flex-col gap-1.5";
     const __list9 = __rt.each(() => habits.get().filter((h) => (show_all.get() || (!__rt.truthy(h["done"])))), (h) => h["id"], (h) => {
-      const __c10 = HabitRow({ habit: () => h.get(), on_check: (id) => set_habits(habits.get().map((x) => (__rt.eq(x["id"], id) ? ({...x, "done": true, "streak": (x["streak"] + 1)}) : x))) });
+      const __c10 = HabitRow({ habit: () => h.get(), on_check: (id) => set_habits(habits.get().map((x) => (__rt.eq(x["id"], id) ? ({...x, "done": true, "streak": __rt.pyAdd(x["streak"], 1)}) : x))) });
       return __c10;
     });
     __el8.appendChild(__list9);

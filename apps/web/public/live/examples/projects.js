@@ -7,11 +7,11 @@ export const PROJECTS = [({"id": 1, "name": "Website", "owner": "Ada", "tasks": 
 export const COLUMNS = [({"key": "name", "label": "Project"}), ({"key": "owner", "label": "Owner"}), ({"key": "tasks", "label": "Open tasks", "align": "right"})];
 
 export function Projects() {
-  const projects = __rt.signal(PROJECTS);
+  const projects = __rt.devState("Projects.projects", PROJECTS);
   const set_projects = (v) => projects.set(v);
-  const confirming = __rt.signal(false);
+  const confirming = __rt.devState("Projects.confirming", false);
   const set_confirming = (v) => confirming.set(v);
-  const notice = __rt.signal("");
+  const notice = __rt.devState("Projects.notice", "");
   const set_notice = (v) => notice.set(v);
   const open_tasks = __rt.computed(() => __rt.pySum(projects.get().map((project) => project["tasks"])));
 

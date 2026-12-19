@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Button, Progress, Stack } from "./spidder/ui.js";
 
 export function ProgressDemo() {
-  const done = __rt.signal(35);
+  const done = __rt.devState("ProgressDemo.done", 35);
   const set_done = (v) => done.set(v);
 
   const __el1 = document.createElement("div");

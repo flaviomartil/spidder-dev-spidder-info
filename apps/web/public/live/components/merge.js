@@ -5,7 +5,7 @@ import { Button, TextField } from "./spidder/ui.js";
 export const OURS = "inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium bg-accent text-white hover:bg-accent-light";
 
 export function MergeDemo() {
-  const yours = __rt.signal("bg-emerald-600 rounded-full px-6");
+  const yours = __rt.devState("MergeDemo.yours", "bg-emerald-600 rounded-full px-6");
   const set_yours = (v) => yours.set(v);
   const merged = __rt.computed(() => __rt.mergeClasses(OURS, yours.get()));
   const kept = __rt.computed(() => __rt.pySplit(merged.get()));

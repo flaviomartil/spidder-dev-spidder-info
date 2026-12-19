@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Button } from "./spidder/ui.js";
 
 export function Clicks() {
-  const count = __rt.signal(0);
+  const count = __rt.devState("Clicks.count", 0);
   const set_count = (v) => count.set(v);
 
   const __el1 = document.createElement("div");

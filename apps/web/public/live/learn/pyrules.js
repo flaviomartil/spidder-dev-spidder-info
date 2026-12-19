@@ -2,7 +2,7 @@
 import * as __rt from "./runtime.js";
 
 export function PyRules() {
-  const n = __rt.signal(-7);
+  const n = __rt.devState("PyRules.n", -7);
   const set_n = (v) => n.set(v);
 
   const __el1 = document.createElement("div");

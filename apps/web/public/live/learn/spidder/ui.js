@@ -60,7 +60,7 @@ export function files_skipped(files, chosen, accept, max_size, max_files) {
   first = (__rt.truthy(wrong) ? (__rt.str(wrong.at(0)["name"]) + " wasn't added: " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
   many = (__rt.truthy(wrong) ? (__rt.str(__rt.len(wrong)) + " files weren't added. " + __rt.str(wrong.at(0)["name"]) + ": " + __rt.str(file_problem(wrong.at(0), accept, max_size)) + ".") : "");
   full = ((taken < __rt.len(fresh)) ? ("You can add up to " + __rt.str(max_files) + " files.") : "");
-  return (((__rt.len(wrong) > 1) ? many : first) + (__rt.truthy(__rt.and(wrong, () => full)) ? " " : "") + full);
+  return __rt.pyAdd(__rt.pyAdd(((__rt.len(wrong) > 1) ? many : first), (__rt.truthy(__rt.and(wrong, () => full)) ? " " : "")), full);
 }
 
 export function files_total_label(files) {
@@ -806,9 +806,9 @@ export function Menu(__props = {}) {
   const icon = __props.icon ?? (() => "chevron-down");
   const className = __props.className ?? (() => "");
 
-  const open = __rt.signal(false);
+  const open = __rt.devState("Menu.open", false);
   const set_open = (v) => open.set(v);
-  const active = __rt.signal(0);
+  const active = __rt.devState("Menu.active", 0);
   const set_active = (v) => active.set(v);
 
   const __el1 = document.createElement("div");
@@ -879,9 +879,9 @@ export function Table(__props = {}) {
   const cell = __props.cell ?? null;
   const className = __props.className ?? (() => "");
 
-  const sort_by = __rt.signal("");
+  const sort_by = __rt.devState("Table.sort_by", "");
   const set_sort_by = (v) => sort_by.set(v);
-  const descending = __rt.signal(false);
+  const descending = __rt.devState("Table.descending", false);
   const set_descending = (v) => descending.set(v);
   const shown = __rt.computed(() => (sort_by.get() ? __rt.sorted(rows(), ((row) => __rt.pyAt(row, sort_by.get())), descending.get()) : rows()));
 
@@ -1127,13 +1127,13 @@ export function FilePicker(__props = {}) {
   const disabled = __props.disabled ?? (() => false);
   const className = __props.className ?? (() => "");
 
-  const over = __rt.signal(false);
+  const over = __rt.devState("FilePicker.over", false);
   const set_over = (v) => over.set(v);
-  const turned_away = __rt.signal("");
+  const turned_away = __rt.devState("FilePicker.turned_away", "");
   const set_turned_away = (v) => turned_away.set(v);
   const locked = __rt.computed(() => (disabled() || uploading()));
   const message = __rt.computed(() => (error() || turned_away.get()));
-  const picks = __rt.signal(0);
+  const picks = __rt.devState("FilePicker.picks", 0);
   const set_picks = (v) => picks.set(v);
 
   const __el1 = document.createElement("div");
@@ -1277,11 +1277,11 @@ export function MultiFilePicker(__props = {}) {
   const disabled = __props.disabled ?? (() => false);
   const className = __props.className ?? (() => "");
 
-  const over = __rt.signal(false);
+  const over = __rt.devState("MultiFilePicker.over", false);
   const set_over = (v) => over.set(v);
-  const turned_away = __rt.signal("");
+  const turned_away = __rt.devState("MultiFilePicker.turned_away", "");
   const set_turned_away = (v) => turned_away.set(v);
-  const picks = __rt.signal(0);
+  const picks = __rt.devState("MultiFilePicker.picks", 0);
   const set_picks = (v) => picks.set(v);
   const locked = __rt.computed(() => (disabled() || uploading()));
   const full = __rt.computed(() => (__rt.truthy(max_files()) && (__rt.len(files()) >= max_files())));
@@ -1304,7 +1304,7 @@ export function MultiFilePicker(__props = {}) {
       const __el8 = document.createElement("span");
       __el8.className = "tabular-nums";
       const __txt9 = document.createTextNode("");
-      __rt.effect(() => { __txt9.data = __rt.str((files_total_label(files()) + (max_files() ? (" of " + __rt.str(max_files())) : ""))); });
+      __rt.effect(() => { __txt9.data = __rt.str(__rt.pyAdd(files_total_label(files()), (max_files() ? (" of " + __rt.str(max_files())) : ""))); });
       __el8.appendChild(__txt9);
       __el7.appendChild(__el8);
       const __el10 = document.createElement("button");

@@ -3,9 +3,9 @@ import * as __rt from "./runtime.js";
 import { Switch } from "./spidder/ui.js";
 
 export function SwitchDemo() {
-  const dark = __rt.signal(false);
+  const dark = __rt.devState("SwitchDemo.dark", false);
   const set_dark = (v) => dark.set(v);
-  const alerts = __rt.signal(true);
+  const alerts = __rt.devState("SwitchDemo.alerts", true);
   const set_alerts = (v) => alerts.set(v);
 
   const __el1 = document.createElement("div");

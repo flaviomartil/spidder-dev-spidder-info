@@ -3,9 +3,9 @@ import * as __rt from "./runtime.js";
 import { Button, Stack } from "./spidder/ui.js";
 
 export function ButtonDemo() {
-  const clicks = __rt.signal(0);
+  const clicks = __rt.devState("ButtonDemo.clicks", 0);
   const set_clicks = (v) => clicks.set(v);
-  const saving = __rt.signal(false);
+  const saving = __rt.devState("ButtonDemo.saving", false);
   const set_saving = (v) => saving.set(v);
 
   const __el1 = document.createElement("div");

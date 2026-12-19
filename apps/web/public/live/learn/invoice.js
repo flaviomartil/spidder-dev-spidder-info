@@ -19,9 +19,9 @@ export function change_qty(items, name, by) {
 }
 
 export function Invoice() {
-  const customer = __rt.signal("ada lovelace");
+  const customer = __rt.devState("Invoice.customer", "ada lovelace");
   const set_customer = (v) => customer.set(v);
-  const items = __rt.signal([({"name": "Tea", "price": 4.5, "qty": 2}), ({"name": "Scones", "price": 3.25, "qty": 3}), ({"name": "Jam", "price": 12.8, "qty": 1})]);
+  const items = __rt.devState("Invoice.items", [({"name": "Tea", "price": 4.5, "qty": 2}), ({"name": "Scones", "price": 3.25, "qty": 3}), ({"name": "Jam", "price": 12.8, "qty": 1})]);
   const set_items = (v) => items.set(v);
 
   const __el1 = document.createElement("div");

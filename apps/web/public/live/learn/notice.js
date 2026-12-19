@@ -23,11 +23,11 @@ export function Notice(__props = {}) {
 }
 
 export function SaveButton() {
-  const shown = __rt.signal(false);
+  const shown = __rt.devState("SaveButton.shown", false);
   const set_shown = (v) => shown.set(v);
-  const timed_out = __rt.signal(0);
+  const timed_out = __rt.devState("SaveButton.timed_out", 0);
   const set_timed_out = (v) => timed_out.set(v);
-  const dismissed = __rt.signal(0);
+  const dismissed = __rt.devState("SaveButton.dismissed", 0);
   const set_dismissed = (v) => dismissed.set(v);
 
   const __el1 = document.createElement("div");

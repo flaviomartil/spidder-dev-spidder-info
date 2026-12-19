@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 
 export function Groceries() {
-  const items = __rt.signal([({"id": 1, "name": "Apples", "got": false}), ({"id": 2, "name": "Bread", "got": true}), ({"id": 3, "name": "Coffee", "got": false})]);
+  const items = __rt.devState("Groceries.items", [({"id": 1, "name": "Apples", "got": false}), ({"id": 2, "name": "Bread", "got": true}), ({"id": 3, "name": "Coffee", "got": false})]);
   const set_items = (v) => items.set(v);
-  const next_id = __rt.signal(4);
+  const next_id = __rt.devState("Groceries.next_id", 4);
   const set_next_id = (v) => next_id.set(v);
 
   const __el1 = document.createElement("div");

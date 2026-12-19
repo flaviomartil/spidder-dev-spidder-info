@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Avatar, Button, Skeleton } from "./spidder/ui.js";
 
 export function SkeletonDemo() {
-  const loaded = __rt.signal(false);
+  const loaded = __rt.devState("SkeletonDemo.loaded", false);
   const set_loaded = (v) => loaded.set(v);
 
   const __el1 = document.createElement("div");

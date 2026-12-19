@@ -1,9 +1,9 @@
 {
-  "counter": { "development": 31999, "release": 2499, "releaseRaw": 6864 },
-  "list": { "development": 32494, "release": 4495, "releaseRaw": 14200 },
-  "tasks": { "development": 32334, "release": 4226, "releaseRaw": 12358 },
-  "tracker": { "development": 33276, "release": 5005, "releaseRaw": 16067 },
-  "one_button": { "development": 47559, "release": 6461, "releaseRaw": 20118 },
-  "settings": { "development": 48291, "release": 10351, "releaseRaw": 42591 },
-  "runtime": { "development": 31574, "release": 17808 }
+  "counter": { "development": 68679, "release": 2595, "releaseRaw": 7136 },
+  "list": { "development": 69256, "release": 4639, "releaseRaw": 14630 },
+  "tasks": { "development": 69013, "release": 4366, "releaseRaw": 12788 },
+  "tracker": { "development": 69974, "release": 5353, "releaseRaw": 17161 },
+  "one_button": { "development": 84180, "release": 6605, "releaseRaw": 20548 },
+  "settings": { "development": 84947, "release": 10498, "releaseRaw": 43021 },
+  "runtime": { "development": 68233, "release": 44670 }
 }

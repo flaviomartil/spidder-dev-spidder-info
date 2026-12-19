@@ -17,7 +17,7 @@ function Ch({ slug, children }: { slug: ChapterSlug; children: ReactNode }) {
 }
 
 export default async function Page() {
-  const [first, hello, pages, errors, url, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash, urlModule] = await Promise.all([
+  const [first, hello, pages, errors, url, buildOutput, indexHtml, paramName, pageCalled, paramInt, clash] = await Promise.all([
     readLearnDemo("pages_first"),
     readLearnDemo("pages_hello"),
     readLearnDemo("pages"),
@@ -29,7 +29,6 @@ export default async function Page() {
     readError("route_page_called"),
     readError("route_param_int"),
     readError("route_clash"),
-    readError("url_module"),
   ]);
 
   const appSource = pages.python.slice(pages.python.indexOf("@component\ndef App")).trimEnd();
@@ -559,8 +558,9 @@ def Person(id: str):
           <CodeBlock lang="python" title="pages_url.py" code={url.python} />
           <List>
             <li>
-              <C>from urllib.parse import quote, urlencode</C> is an ordinary Python import. spidder compiles these two
-              names; nothing is installed.
+              <C>from urllib.parse import quote, urlencode</C> is an ordinary Python import, as in{" "}
+              <A href={chapterHref("standard-library")}>Python&apos;s standard library</A>; <C>import urllib.parse</C>, then{" "}
+              <C>urllib.parse.quote(...)</C>, works too. Nothing is installed.
             </li>
             <li>
               <C>tag_path</C> is a helper, as in <A href={chapterHref("python")}>Everyday Python</A>. It passes{" "}
@@ -796,7 +796,6 @@ host = "github"`}
               { id: "route_page_called", label: "Calling the page", file: "route_page_called.py", output: pageCalled },
               { id: "route_param_int", label: "An int param", file: "route_param_int.py", output: paramInt },
               { id: "route_clash", label: "Two paths that tie", file: "route_clash.py", output: clash },
-              { id: "url_module", label: "urllib.parse.quote", file: "url_module.py", output: urlModule },
             ]}
           />
         </div>
@@ -811,13 +810,6 @@ host = "github"`}
           </li>
           <li>
             <Strong>An <C>int</C> param.</Strong> The address is text. Declare <C>id: str</C>, and convert inside.
-          </li>
-          <li>
-            <Strong>
-              <C>import urllib.parse</C>.
-            </Strong>{" "}
-            spidder compiles the names you import from it: write <C>from urllib.parse import quote</C>, then{" "}
-            <C>quote(...)</C>.
           </li>
           <li>
             <Strong>Forgetting to encode.</Strong> It works until someone types an <C>&amp;</C>, or a name has a{" "}

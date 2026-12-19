@@ -2,13 +2,13 @@
 import * as __rt from "./runtime.js";
 
 export function Order() {
-  const size = __rt.signal("M");
+  const size = __rt.devState("Order.size", "M");
   const set_size = (v) => size.set(v);
-  const qty = __rt.signal(1);
+  const qty = __rt.devState("Order.qty", 1);
   const set_qty = (v) => qty.set(v);
-  const gift = __rt.signal(false);
+  const gift = __rt.devState("Order.gift", false);
   const set_gift = (v) => gift.set(v);
-  const note = __rt.signal("");
+  const note = __rt.devState("Order.note", "");
   const set_note = (v) => note.set(v);
 
   const __el1 = document.createElement("div");

@@ -4,7 +4,7 @@ import * as __rt from "./runtime.js";
 export function Stopwatch(__props = {}) {
   const on_event = __props.on_event;
 
-  const seconds = __rt.signal(0);
+  const seconds = __rt.devState("Stopwatch.seconds", 0);
   const set_seconds = (v) => seconds.set(v);
   __rt.every(() => 1, () => set_seconds((seconds.get() + 1)));
   __rt.onMount(() => on_event("on_mount: the stopwatch is on the page"));
@@ -19,9 +19,9 @@ export function Stopwatch(__props = {}) {
 }
 
 export function Timer() {
-  const shown = __rt.signal(true);
+  const shown = __rt.devState("Timer.shown", true);
   const set_shown = (v) => shown.set(v);
-  const log = __rt.signal([]);
+  const log = __rt.devState("Timer.log", []);
   const set_log = (v) => log.set(v);
 
   const __el1 = document.createElement("div");

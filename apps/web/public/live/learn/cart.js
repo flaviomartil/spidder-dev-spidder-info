@@ -4,9 +4,9 @@ import * as __rt from "./runtime.js";
 export const TAX = 0.2;
 
 export function Cart() {
-  const items = __rt.signal([({"id": 1, "name": "Tea", "price": 4.5, "qty": 2}), ({"id": 2, "name": "Scones", "price": 3.25, "qty": 3}), ({"id": 3, "name": "Jam", "price": 12.8, "qty": 1})]);
+  const items = __rt.devState("Cart.items", [({"id": 1, "name": "Tea", "price": 4.5, "qty": 2}), ({"id": 2, "name": "Scones", "price": 3.25, "qty": 3}), ({"id": 3, "name": "Jam", "price": 12.8, "qty": 1})]);
   const set_items = (v) => items.set(v);
-  const query = __rt.signal("");
+  const query = __rt.devState("Cart.query", "");
   const set_query = (v) => query.set(v);
   const count = __rt.computed(() => __rt.pySum(items.get().map((i) => i["qty"])));
   const total = __rt.computed(() => __rt.pySum(items.get().map((i) => __rt.pyMul(i["price"], i["qty"]))));
@@ -47,7 +47,7 @@ export function Cart() {
       __el6.appendChild(__el11);
       const __el13 = document.createElement("button");
       __el13.className = "size-7 rounded-md border border-white/15 text-white hover:bg-white/10";
-      __el13.addEventListener("click", () => set_items(items.get().map((i) => (__rt.eq(i["id"], item.get()["id"]) ? ({...i, "qty": (i["qty"] + 1)}) : i))));
+      __el13.addEventListener("click", () => set_items(items.get().map((i) => (__rt.eq(i["id"], item.get()["id"]) ? ({...i, "qty": __rt.pyAdd(i["qty"], 1)}) : i))));
       const __txt14 = document.createTextNode("+");
       __el13.appendChild(__txt14);
       __el6.appendChild(__el13);

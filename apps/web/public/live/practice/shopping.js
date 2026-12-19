@@ -4,15 +4,15 @@ import * as __rt from "./runtime.js";
 export const FILTERS = [({"id": "all", "label": "All"}), ({"id": "open", "label": "To buy"}), ({"id": "bought", "label": "Bought"})];
 
 export function ShoppingList() {
-  const items = __rt.signal([({"id": 1, "name": "Oat milk", "qty": 2, "bought": false}), ({"id": 2, "name": "Coffee beans", "qty": 1, "bought": true}), ({"id": 3, "name": "Lemons", "qty": 6, "bought": false})]);
+  const items = __rt.devState("ShoppingList.items", [({"id": 1, "name": "Oat milk", "qty": 2, "bought": false}), ({"id": 2, "name": "Coffee beans", "qty": 1, "bought": true}), ({"id": 3, "name": "Lemons", "qty": 6, "bought": false})]);
   const set_items = (v) => items.set(v);
-  const next_id = __rt.signal(4);
+  const next_id = __rt.devState("ShoppingList.next_id", 4);
   const set_next_id = (v) => next_id.set(v);
-  const name = __rt.signal("");
+  const name = __rt.devState("ShoppingList.name", "");
   const set_name = (v) => name.set(v);
-  const qty = __rt.signal(1);
+  const qty = __rt.devState("ShoppingList.qty", 1);
   const set_qty = (v) => qty.set(v);
-  const showing = __rt.signal("all");
+  const showing = __rt.devState("ShoppingList.showing", "all");
   const set_showing = (v) => showing.set(v);
   const shown = __rt.computed(() => items.get().filter((i) => ((showing.get() === "all") || __rt.eq((showing.get() === "bought"), i["bought"]))));
   const left = __rt.computed(() => __rt.len(items.get().filter((i) => (!__rt.truthy(i["bought"])))));

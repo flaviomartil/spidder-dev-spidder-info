@@ -4,11 +4,11 @@ import * as __rt from "./runtime.js";
 export const QUESTIONS = [({"text": "What does spidder compile your Python to?", "options": ["Bytecode", "JavaScript", "WebAssembly", "C"], "answer": 1}), ({"text": "How often does a component's body run?", "options": ["On every change", "Once a second", "Once", "Never"], "answer": 2}), ({"text": "Which builds a new list instead of changing one?", "options": ["todos.append(x)", "todos + [x]", "todos.pop()", "todos.clear()"], "answer": 1}), ({"text": "What does key= give a list row?", "options": ["A colour", "A stable identity", "A click handler", "A tooltip"], "answer": 1})];
 
 export function Quiz() {
-  const index = __rt.signal(0);
+  const index = __rt.devState("Quiz.index", 0);
   const set_index = (v) => index.set(v);
-  const picked = __rt.signal(-1);
+  const picked = __rt.devState("Quiz.picked", -1);
   const set_picked = (v) => picked.set(v);
-  const score = __rt.signal(0);
+  const score = __rt.devState("Quiz.score", 0);
   const set_score = (v) => score.set(v);
   const finished = __rt.computed(() => (index.get() >= __rt.len(QUESTIONS)));
   const question = __rt.computed(() => __rt.pyAt(QUESTIONS, __rt.pyMin(index.get(), __rt.pySub(__rt.len(QUESTIONS), 1))));

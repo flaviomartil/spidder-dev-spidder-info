@@ -8,9 +8,9 @@ import { copyText as copy_text } from "./js/clipboard.js";
 export { copy_text };
 
 export function Chart() {
-  const values = __rt.signal([3, 7, 4]);
+  const values = __rt.devState("Chart.values", [3, 7, 4]);
   const set_values = (v) => values.set(v);
-  const status = __rt.signal("");
+  const status = __rt.devState("Chart.status", "");
   const set_status = (v) => status.set(v);
 
   const __el1 = document.createElement("div");

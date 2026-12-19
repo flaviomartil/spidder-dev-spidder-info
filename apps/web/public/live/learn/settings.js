@@ -3,17 +3,17 @@ import * as __rt from "./runtime.js";
 import { Alert, Badge, Button, Card, Checkbox, Select, Stack, Switch, Tabs, TextField } from "./spidder/ui.js";
 
 export function Settings() {
-  const tab = __rt.signal("Profile");
+  const tab = __rt.devState("Settings.tab", "Profile");
   const set_tab = (v) => tab.set(v);
-  const name = __rt.signal("Ada");
+  const name = __rt.devState("Settings.name", "Ada");
   const set_name = (v) => name.set(v);
-  const theme = __rt.signal("System");
+  const theme = __rt.devState("Settings.theme", "System");
   const set_theme = (v) => theme.set(v);
-  const newsletter = __rt.signal(true);
+  const newsletter = __rt.devState("Settings.newsletter", true);
   const set_newsletter = (v) => newsletter.set(v);
-  const alerts = __rt.signal(false);
+  const alerts = __rt.devState("Settings.alerts", false);
   const set_alerts = (v) => alerts.set(v);
-  const saved = __rt.signal(false);
+  const saved = __rt.devState("Settings.saved", false);
   const set_saved = (v) => saved.set(v);
 
   const __el1 = document.createElement("div");

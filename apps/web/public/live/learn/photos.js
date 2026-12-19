@@ -6,11 +6,11 @@ export function is_new_image(file, files) {
 }
 
 export function Photos() {
-  const files = __rt.signal([]);
+  const files = __rt.devState("Photos.files", []);
   const set_files = (v) => files.set(v);
-  const over = __rt.signal(false);
+  const over = __rt.devState("Photos.over", false);
   const set_over = (v) => over.set(v);
-  const album = __rt.signal("Holiday");
+  const album = __rt.devState("Photos.album", "Holiday");
   const set_album = (v) => album.set(v);
   const uploading = __rt.signal(false);
   const error = __rt.signal(null);

@@ -33,15 +33,15 @@ export function StarRating(__props = {}) {
 }
 
 export function Review() {
-  const food = __rt.signal(0);
+  const food = __rt.devState("Review.food", 0);
   const set_food = (v) => food.set(v);
-  const service = __rt.signal(0);
+  const service = __rt.devState("Review.service", 0);
   const set_service = (v) => service.set(v);
-  const price = __rt.signal(0);
+  const price = __rt.devState("Review.price", 0);
   const set_price = (v) => price.set(v);
-  const comment = __rt.signal("");
+  const comment = __rt.devState("Review.comment", "");
   const set_comment = (v) => comment.set(v);
-  const sent = __rt.signal(false);
+  const sent = __rt.devState("Review.sent", false);
   const set_sent = (v) => sent.set(v);
   const rated = __rt.computed(() => [food.get(), service.get(), price.get()].filter((r) => (r > 0)));
   const average = __rt.computed(() => (__rt.truthy(rated.get()) ? __rt.pyDiv(__rt.pySum(rated.get()), __rt.len(rated.get())) : 0));

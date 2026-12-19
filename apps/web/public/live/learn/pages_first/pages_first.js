@@ -6,23 +6,26 @@ const REPORTED=new WeakSet();
 const QUEUE=[];
 let flushing=false;
 let CREATED=0;
-function signal(initial){
-let value=initial;
-const subscribers=new Set();
-return{
+class Signal{
+constructor(value){
+this.value=value;
+this.subscribers=new Set();
+}
 get(){
 if(CURRENT){
-subscribers.add(CURRENT);
-CURRENT.sources.add(subscribers);
+this.subscribers.add(CURRENT);
+CURRENT.sources.add(this.subscribers);
 }
-return value;
-},
+return this.value;
+}
 set(next){
-if(Object.is(value,next))return;
-value=next;
-for(const sub of subscribers)schedule(sub);
-},
-};
+if(Object.is(this.value,next))return;
+this.value=next;
+for(const sub of this.subscribers)schedule(sub);
+}
+}
+function signal(initial){
+return new Signal(initial);
 }
 function effect(fn){
 const node={fn,sources:new Set(),disposed:false,catcher:CATCHER,order:++CREATED};

@@ -1,0 +1,5 @@
+error: `defaultdict()` takes a type as its factory here: `defaultdict(int)`, `defaultdict(list)`; a lambda is not compiled yet
+  --> stdlib_defaultdict_lambda.py:5:26
+  |
+5 |     tagged = defaultdict(lambda: [])
+  |                          ^

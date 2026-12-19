@@ -9,7 +9,7 @@ export const STATUS = ({"key": "status", "label": "Status", "badge": ({"Active":
 export const COLUMNS = [({"key": "name", "label": "Name", "avatar": true}), ({"key": "role", "label": "Role"}), STATUS, ({"key": "actions", "label": "", "sortable": false})];
 
 export function Team() {
-  const team = __rt.signal(TEAM);
+  const team = __rt.devState("Team.team", TEAM);
   const set_team = (v) => team.set(v);
 
   const __el1 = document.createElement("div");

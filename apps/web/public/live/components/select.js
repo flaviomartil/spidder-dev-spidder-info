@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Select } from "./spidder/ui.js";
 
 export function SelectDemo() {
-  const size = __rt.signal("Medium");
+  const size = __rt.devState("SelectDemo.size", "Medium");
   const set_size = (v) => size.set(v);
 
   const __el1 = document.createElement("div");

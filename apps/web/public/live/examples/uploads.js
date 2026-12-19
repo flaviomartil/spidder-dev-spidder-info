@@ -2,11 +2,11 @@
 import * as __rt from "./runtime.js";
 
 export function Uploads() {
-  const files = __rt.signal([]);
+  const files = __rt.devState("Uploads.files", []);
   const set_files = (v) => files.set(v);
-  const over = __rt.signal(false);
+  const over = __rt.devState("Uploads.over", false);
   const set_over = (v) => over.set(v);
-  const album = __rt.signal("Holiday");
+  const album = __rt.devState("Uploads.album", "Holiday");
   const set_album = (v) => album.set(v);
   const uploading = __rt.signal(false);
   const error = __rt.signal(null);

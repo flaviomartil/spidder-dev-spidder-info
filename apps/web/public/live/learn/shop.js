@@ -89,7 +89,7 @@ export function CartPanel() {
 }
 
 export function Shop() {
-  const shown = __rt.signal(true);
+  const shown = __rt.devState("Shop.shown", true);
   const set_shown = (v) => shown.set(v);
 
   const __el1 = document.createElement("div");

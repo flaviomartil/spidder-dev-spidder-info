@@ -7,9 +7,9 @@ export const PEOPLE = [({"id": 1, "name": "Ada Lovelace", "role": "Engineer", "s
 export const COLUMNS = [({"key": "name", "label": "Name", "avatar": true}), ({"key": "role", "label": "Role", "sortable": false}), ({"key": "status", "label": "Status", "badge": ({"Active": "green", "Away": "amber"})}), ({"key": "age", "label": "Age", "align": "right"}), ({"key": "actions", "label": "", "sortable": false})];
 
 export function TableDemo() {
-  const people = __rt.signal(PEOPLE);
+  const people = __rt.devState("TableDemo.people", PEOPLE);
   const set_people = (v) => people.set(v);
-  const striped = __rt.signal(false);
+  const striped = __rt.devState("TableDemo.striped", false);
   const set_striped = (v) => striped.set(v);
 
   const __el1 = document.createElement("div");

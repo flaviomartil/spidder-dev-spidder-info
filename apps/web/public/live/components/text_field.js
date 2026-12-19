@@ -3,11 +3,11 @@ import * as __rt from "./runtime.js";
 import { TextField } from "./spidder/ui.js";
 
 export function TextFieldDemo() {
-  const name = __rt.signal("");
+  const name = __rt.devState("TextFieldDemo.name", "");
   const set_name = (v) => name.set(v);
-  const email = __rt.signal("");
+  const email = __rt.devState("TextFieldDemo.email", "");
   const set_email = (v) => email.set(v);
-  const query = __rt.signal("");
+  const query = __rt.devState("TextFieldDemo.query", "");
   const set_query = (v) => query.set(v);
 
   const __el1 = document.createElement("div");

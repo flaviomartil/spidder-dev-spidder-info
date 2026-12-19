@@ -3,9 +3,9 @@ import * as __rt from "./runtime.js";
 import { Checkbox } from "./spidder/ui.js";
 
 export function CheckboxDemo() {
-  const terms = __rt.signal(false);
+  const terms = __rt.devState("CheckboxDemo.terms", false);
   const set_terms = (v) => terms.set(v);
-  const news = __rt.signal(true);
+  const news = __rt.devState("CheckboxDemo.news", true);
   const set_news = (v) => news.set(v);
 
   const __el1 = document.createElement("div");

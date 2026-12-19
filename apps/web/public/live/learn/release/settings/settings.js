@@ -6,23 +6,26 @@ const REPORTED=new WeakSet();
 const QUEUE=[];
 let flushing=false;
 let CREATED=0;
-function signal(initial){
-let value=initial;
-const subscribers=new Set();
-return{
+class Signal{
+constructor(value){
+this.value=value;
+this.subscribers=new Set();
+}
 get(){
 if(CURRENT){
-subscribers.add(CURRENT);
-CURRENT.sources.add(subscribers);
+this.subscribers.add(CURRENT);
+CURRENT.sources.add(this.subscribers);
 }
-return value;
-},
+return this.value;
+}
 set(next){
-if(Object.is(value,next))return;
-value=next;
-for(const sub of subscribers)schedule(sub);
-},
-};
+if(Object.is(this.value,next))return;
+this.value=next;
+for(const sub of this.subscribers)schedule(sub);
+}
+}
+function signal(initial){
+return new Signal(initial);
 }
 function effect(fn){
 const node={fn,sources:new Set(),disposed:false,catcher:CATCHER,order:++CREATED};
@@ -94,7 +97,13 @@ anchor.remove();
 const reconcile=(items)=>{
 const parent=anchor.parentNode;
 if(items.length===0){
+if(rows.length>1&&parent.childNodes.length===rows.length+1){
+for(const row of rows)row.dispose();
+parent.textContent="";
+parent.appendChild(anchor);
+}else{
 for(const row of rows)removeRow(row);
+}
 return[];
 }
 const pool=new Map();
@@ -296,6 +305,10 @@ if(value===true)return"True";
 if(value===false)return"False";
 if(value===null||value===undefined)return"None";
 if(Array.isArray(value)||isDict(value)||isSet(value)||isRecord(value))return repr(value);
+if(typeof value==="number"){
+if(!Number.isFinite(value))return value>0?"inf":value<0?"-inf":"nan";
+if(value%1&&Math.abs(value)<1e-4)return value.toExponential().replace(/e-(\d)$/,"e-0$1");
+}
 return String(value);
 }
 function repr(value){
