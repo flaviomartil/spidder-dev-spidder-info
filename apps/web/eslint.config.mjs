@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Compiler output from scripts/compile-demos.sh, not hand-written code.
+    "public/live/**",
   ]),
 ]);
 
