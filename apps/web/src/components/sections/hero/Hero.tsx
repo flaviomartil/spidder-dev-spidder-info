@@ -14,6 +14,8 @@ export async function Hero() {
   const pyLine = lineOf(py, 'f"Clicks: {count}"');
   const jsLine = lineOf(js, "__rt.effect(");
   const [pyHtml, jsHtml] = await Promise.all([highlight(py, "python", [pyLine]), highlight(js, "javascript", [jsLine])]);
+  // "0.17" from "0.17.0": the chip names the release, not its patch.
+  const minor = site.version.split(".").slice(0, 2).join(".");
 
   return (
     <section className="relative isolate overflow-hidden pt-36 pb-24 sm:pt-44">
@@ -28,14 +30,18 @@ export async function Hero() {
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
           <Reveal>
             <Link
-              href="/#roadmap"
+              href={site.latest.href}
               className="group inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-3 pl-1 text-[13px] text-silk-2 backdrop-blur transition-colors hover:border-white/20"
             >
               <span className="rounded-full bg-venom/15 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-venom-bright">
                 {site.status}
               </span>
-              <span className="sm:hidden">0.9: plain Python helpers, shared state, JavaScript</span>
-              <span className="hidden sm:inline">0.9 shipped: helpers that are plain Python, shared state, and calling JavaScript</span>
+              <span className="sm:hidden">
+                {minor}: {site.latest.short}
+              </span>
+              <span className="hidden sm:inline">
+                {minor} shipped: {site.latest.long}
+              </span>
               <ArrowRight className="size-3.5 text-silk-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Reveal>
