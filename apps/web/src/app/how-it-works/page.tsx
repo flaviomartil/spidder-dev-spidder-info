@@ -146,7 +146,7 @@ export default async function HowItWorksPage() {
 
   return (
     <>
-      <main className="relative isolate overflow-x-clip pt-32 pb-24 sm:pt-36">
+      <main id="main" tabIndex={-1} className="relative isolate overflow-x-clip pt-32 pb-24 scroll-mt-20 sm:pt-36">
         <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_70%_at_30%_0%,rgba(228,12,28,0.14),transparent_70%)]" />
 
         <header className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
