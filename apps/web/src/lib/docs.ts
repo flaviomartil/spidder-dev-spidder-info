@@ -217,6 +217,11 @@ export const docsToc = [
         description: "Your code behaves as Python, not as the JavaScript it compiles to: truthiness, equality, sorting, formatting and negative indexes.",
       },
       {
+        id: "stdlib",
+        label: "Standard library",
+        description: "Python's math, random, json, datetime, re, statistics, string, itertools and collections, compiled with CPython's answers and errors. What works, and what doesn't yet.",
+      },
+      {
         id: "errors",
         label: "Compiler errors",
         description: "Every compiler error names the file, line and column, points at the code, and usually suggests the fix. Real outputs, captured at build.",

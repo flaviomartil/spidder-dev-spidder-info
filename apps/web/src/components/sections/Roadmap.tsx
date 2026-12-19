@@ -144,6 +144,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.17",
+    title: "Python's standard library",
+    body: "import math, random, json, datetime, re, statistics, string and itertools, with Counter, defaultdict and functools.reduce, in components and helpers. Each gives CPython's answers and raises its errors, checked against CPython case by case, and an app ships only the functions it calls. Released as 0.17.0.",
+    status: "done",
+  },
+  {
     phase: "Later",
     title: "A WebAssembly backend",
     body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",

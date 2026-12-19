@@ -126,6 +126,7 @@ export const docsAnchors: Record<string, string> = {
   "library": "/docs/library",
   "expressions": "/docs/expressions",
   "python-semantics": "/docs/python-semantics",
+  "stdlib": "/docs/stdlib",
   "errors": "/docs/errors",
   "cli": "/docs/cli",
   "limitations": "/docs/limitations",
@@ -2342,8 +2343,7 @@ a(name, href="/people/" + quote(name, safe=""))  # UI/UX -> /people/UI%2FUX`}
                   </li>
                   <li>
                     <Strong>Imported by name.</Strong> Write <C>from urllib.parse import quote</C>, then{" "}
-                    <C>quote(...)</C>; <C>import urllib.parse</C> with <C>urllib.parse.quote(...)</C> is a compile error
-                    that says so. A helper of your own called <C>quote</C> stays yours unless the file imports
+                    <C>quote(...)</C>, or <C>import urllib.parse</C> and <C>urllib.parse.quote(...)</C>. A helper of your own called <C>quote</C> stays yours unless the file imports
                     Python&apos;s.
                   </li>
                   <li>
@@ -3351,7 +3351,7 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                     [<>Format specs </>, <><C key="a">{"{"}x:.2f{"}"}</C> <C key="b">{"{"}n:05d{"}"}</C> <C key="c">{"{"}x:,{"}"}</C> <C key="d">{"{"}s:&gt;10{"}"}</C> <C key="e">{"{"}x:.1%{"}"}</C> <C key="f">{"{"}x:.3e{"}"}</C> and <C key="g">{"{"}x!r{"}"}</C>: fill, alignment, sign, width, <C key="h">,</C>, precision, types <C key="i">d f e % s</C></>],
                     [<>Top of a file </>, <>constants, helper functions with any statement, <A key="b" href="/docs/shared-state">shared state</A>, <A key="c" href="/docs/javascript"><C key="d">@js</C> functions</A>; see <A key="a" href="/docs/helpers">Helpers and constants</A></>],
                     ["Records", <><C key="a">@dataclass</C> with typed fields, defaults and <C key="b">field(default_factory=list)</C>; <C key="c">todo.text</C>, <C key="d">replace(todo, done=True)</C>, <C key="e">asdict(todo)</C>, <C key="f">Todo(**row)</C>. Not yet: methods, inheritance, changing a field in place</>],
-                    ["Standard library", <><C key="a">from urllib.parse import quote, quote_plus, urlencode</C>, from 0.7.0: see <A key="b" href="/docs/pages#url">Text in a URL</A></>],
+                    ["Standard library", <><C key="a">math</C>, <C key="b">random</C>, <C key="c">json</C>, <C key="d">datetime</C>, <C key="e">re</C>, <C key="f">statistics</C>, <C key="g">string</C>, <C key="h">itertools</C>, <C key="i">Counter</C> and <C key="j">defaultdict</C>, <C key="k">functools.reduce</C> from 0.17.0: see <A key="l" href="/docs/stdlib">Standard library</A>. <C key="m">quote</C>, <C key="n">quote_plus</C> and <C key="o">urlencode</C> from <C key="p">urllib.parse</C>: see <A key="q" href="/docs/pages#url">Text in a URL</A></>],
                     ["Components", <>parameters with defaults and type hints, keyword-only after <C key="k">*</C>, <C key="c">children</C>, callbacks, and <A key="b" href="/docs/builders">props that build elements</A></>],
                   ]}
                 />
@@ -3414,6 +3414,387 @@ merge_classes("hover:bg-zinc-50 bg-white", "bg-black")
                   Where JavaScript already agrees, as for booleans, numbers and strings, the compiler emits plain
                   JavaScript and skips the helpers, so the output stays fast and readable.
                 </P>
+      </>
+    ),
+  },
+  stdlib: {
+    title: "Python's standard library",
+    body: () => (
+      <>
+                <P>
+                  From 0.17.0, ten of Python&apos;s modules compile, in components, helpers and constants, by any kind of
+                  import: <C>import math</C>, <C>import math as m</C> or <C>from math import sqrt</C>.
+                </P>
+                <CodeBlock
+                  lang="python"
+                  code={`import json
+import re
+from collections import Counter
+from datetime import date, timedelta
+from statistics import mean
+
+
+def summary(text):
+    words = re.findall(r"[a-z']+", text.lower())
+    top = Counter(words).most_common(3)
+    return json.dumps({"top": top, "average length": mean([len(w) for w in words])})
+
+
+@component
+def Diary():
+    day, set_day = state(date.today())
+    return div(
+        p(f"{day:%A %d %B}"),
+        button("Next day", on_click=lambda: set_day(day + timedelta(days=1))),
+    )`}
+                />
+                <Table
+                  head={["Module", "What compiles", "Cases checked"]}
+                  rows={[
+                    [<A key="a" href="#math"><C>math</C></A>, "45 functions and pi, e, tau, inf, nan", "250"],
+                    [<A key="a" href="#random"><C>random</C></A>, <>CPython&apos;s own generator, so a seed gives the same numbers</>, "88"],
+                    [<A key="a" href="#json"><C>json</C></A>, <><C key="a">dumps</C> and <C key="b">loads</C>, CPython&apos;s output and errors</>, "95"],
+                    [<A key="a" href="#datetime"><C>datetime</C></A>, <><C key="a">date</C>, <C key="b">datetime</C>, <C key="c">time</C>, <C key="d">timedelta</C>, <C key="e">timezone</C></>, "151"],
+                    [<A key="a" href="#collections"><C>collections</C></A>, <><C key="a">Counter</C> and <C key="b">defaultdict</C></>, "37"],
+                    [<A key="a" href="#itertools"><C>itertools</C>, <C>functools</C></A>, <>17 tools and <C key="a">reduce</C></>, "64"],
+                    [<A key="a" href="#statistics"><C>statistics</C>, <C>string</C></A>, "averages, spread, correlation; the character sets", "85"],
+                    [<A key="a" href="#re"><C>re</C></A>, "regular expressions, matching what Python matches", "187"],
+                  ]}
+                />
+                <P>
+                  Each case is run in CPython 3.14 and in the browser, and must give the same value, or raise the same
+                  error with the same message. That is 957 cases, run on both the development and the release runtime.
+                  Since 0.7.0, <C>quote</C>, <C>quote_plus</C> and <C>urlencode</C> from <C>urllib.parse</C> compile too:
+                  see <A href="/docs/pages#url">Text in a URL</A>.
+                </P>
+                <Callout kind="note" title="Only what you call">
+                  An app that imports none of these ships none of them, and one that does ships only the functions it
+                  calls. Their checks inside <C>+</C>, <C>==</C> and <C>str()</C> are left out of an app that doesn&apos;t
+                  use dates, counters, JSON, statistics or patterns, so those apps are no bigger for them.
+                </Callout>
+                <P>
+                  Two rules hold everywhere in spidder, and so here too: a whole-valued float shows as an int{" "}
+                  (<C>json.dumps(1.0)</C> is <C>1</C>), and ints past 2**53 aren&apos;t exact (<C>factorial(25)</C> shows as{" "}
+                  <C>1.5511210043330986e+25</C>). A function or module that doesn&apos;t compile is a compile error, and
+                  for a module spidder knows it lists what does.
+                </P>
+
+                <H3 id="math">math</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`import math
+from math import pi
+
+
+def disc(r):
+    return f"{pi * r ** 2:.2f} cm², {math.ceil(2 * pi * r)} cm round"`}
+                />
+                <Table
+                  head={["Kind", "Names"]}
+                  rows={[
+                    ["Rounding and signs", <C key="a">ceil floor trunc fabs copysign fmod isclose isfinite isinf isnan</C>],
+                    ["Whole numbers", <C key="a">gcd lcm factorial comb perm isqrt prod</C>],
+                    ["Roots, powers, logarithms", <C key="a">sqrt cbrt exp exp2 expm1 log log2 log10 log1p pow</C>],
+                    ["Sums", <><C key="a">fsum</C>, the exact sum of floats, rounded once</>],
+                    ["Angles and distances", <C key="a">sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh degrees radians hypot dist</C>],
+                    ["Values", <C key="a">pi e tau inf nan</C>],
+                  ]}
+                />
+                <List>
+                  <li>
+                    <Strong>CPython&apos;s errors:</Strong> <C>math.sqrt(-1)</C> raises{" "}
+                    <C>ValueError: expected a nonnegative input, got -1.0</C>.
+                  </li>
+                  <li>
+                    <Strong>A logarithm, root or sine may differ in its last binary digit.</Strong> The browser has its own
+                    maths library: <C>math.log(81, 3)</C> is <C>4.000000000000001</C> in the browser and <C>4.0</C> in
+                    CPython. Round, or compare with <C>math.isclose</C> rather than <C>==</C>.
+                  </li>
+                  <li>
+                    <Strong>Not compiled yet:</Strong> <C>gamma</C>, <C>erf</C> and the rest of the module.
+                  </li>
+                </List>
+
+                <H3 id="random">random</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`import random
+from random import randint
+
+
+def deal(cards):
+    mine = list(cards)
+    random.shuffle(mine)
+    return mine[:5]
+
+
+button("Roll", on_click=lambda: set_roll(randint(1, 6)))`}
+                />
+                <P>
+                  <C>random</C>, <C>uniform</C>, <C>randint</C>, <C>randrange</C>, <C>choice</C>, <C>choices</C> (with{" "}
+                  <C>weights=</C>, <C>cum_weights=</C> and <C>k=</C>), <C>sample</C> (with <C>counts=</C>),{" "}
+                  <C>shuffle</C>, <C>seed</C> and <C>getrandbits</C>. It is CPython&apos;s generator, seeded the same way,
+                  so after <C>random.seed(42)</C> every call gives what CPython gives. Unseeded, the numbers come from the
+                  browser&apos;s crypto randomness.
+                </P>
+                <List>
+                  <li>
+                    <Strong>
+                      <C>shuffle(x)</C> changes the list itself,
+                    </Strong>{" "}
+                    so a helper does it, on a list it made. On a component&apos;s state it is a compile error, which
+                    suggests <C>random.sample(items, len(items))</C> for a shuffled copy.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>seed()</C> takes an int or <C>None</C>.
+                    </Strong>{" "}
+                    Text or a fractional float raises <C>TypeError</C>, where CPython accepts them.
+                  </li>
+                  <li>
+                    <Strong>One generator for the whole page,</Strong> as CPython has one for the whole program.
+                  </li>
+                </List>
+
+                <H3 id="json">json</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`import json
+
+
+def settings(text):
+    try:
+        saved = json.loads(text)
+    except json.JSONDecodeError:
+        saved = {}
+    return {"theme": saved.get("theme", "light")}
+
+
+p(json.dumps(order, indent=2, sort_keys=True))`}
+                />
+                <P>
+                  <C>json.dumps</C> takes <C>indent=</C>, <C>sort_keys=</C>, <C>separators=</C>, <C>ensure_ascii=</C>,{" "}
+                  <C>allow_nan=</C> and <C>skipkeys=</C>, and writes what CPython writes: its spacing, <C>\u00e9</C> for{" "}
+                  <C>é</C>, <C>Infinity</C> and <C>NaN</C>, and its errors. <C>json.loads</C> reads what CPython reads,
+                  and raises its <C>JSONDecodeError</C> with the same message, line, column and character:{" "}
+                  <C>Expecting &apos;,&apos; delimiter: line 3 column 5 (char 14)</C>. It is a <C>ValueError</C>, so{" "}
+                  <C>except ValueError</C> catches it too. A key named <C>__proto__</C> is an ordinary key.
+                </P>
+                <List>
+                  <li>
+                    <Strong>Not JavaScript&apos;s JSON,</Strong> which spaces, escapes and fails differently.
+                  </li>
+                  <li>
+                    <Strong>
+                      Not compiled: <C>default=</C>, <C>cls=</C>, <C>dump</C> and <C>load</C>.
+                    </Strong>{" "}
+                    A page has no files. Turn a record into a dict first, with <C>asdict()</C>.
+                  </li>
+                </List>
+
+                <H3 id="datetime">datetime</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`from datetime import date, datetime, timedelta, timezone
+
+LAUNCH = date(2027, 2, 2)
+
+
+def countdown(today):
+    left = LAUNCH - today
+    return f"{left.days} days, on {LAUNCH:%a %d %b}"
+
+
+p(datetime.now(timezone.utc).isoformat(timespec="seconds"))`}
+                />
+                <Table
+                  head={["", ""]}
+                  rows={[
+                    ["Making them", <><C key="a">date(2024, 1, 31)</C>, <C key="b">datetime(2024, 1, 31, 10, 30, tzinfo=timezone.utc)</C>, <C key="c">time(10, 30)</C>, <C key="d">timedelta(days=1, hours=2)</C>, <C key="e">timezone(timedelta(hours=5, minutes=30))</C></>],
+                    ["From now and from text", <><C key="a">date.today()</C>, <C key="b">datetime.now(tz)</C>, <C key="c">fromisoformat()</C>, <C key="d">datetime.strptime(text, &quot;%d/%m/%Y&quot;)</C>, <C key="e">fromtimestamp()</C>, <C key="f">datetime.combine()</C></>],
+                    ["Arithmetic", <><C key="a">day + timedelta(days=7)</C>, <C key="b">later - earlier</C>, timedeltas added, scaled, divided and negated</>],
+                    ["Comparing", <><C key="a">&lt;</C>, <C key="b">==</C>, <C key="c">sorted()</C>, <C key="d">min()</C>, <C key="e">max()</C>, and dates in sets</>],
+                    ["Reading", <><C key="a">.year</C> to <C key="b">.microsecond</C>, <C key="c">.days</C>, <C key="d">weekday()</C>, <C key="e">total_seconds()</C>, <C key="f">timestamp()</C></>],
+                    ["Writing", <><C key="a">str()</C>, <C key="b">isoformat()</C>, <C key="c">strftime(&quot;%A %d %B&quot;)</C>, <C key="d">{"f\"{day:%d %b}\""}</C>, <C key="e">ctime()</C></>],
+                    ["Changing", <><C key="a">replace(day=1)</C>, <C key="b">astimezone(tz)</C>, <C key="c">.date()</C>, <C key="d">.time()</C></>],
+                  ]}
+                />
+                <P>
+                  CPython&apos;s errors: <C>date(2023, 2, 30)</C> raises{" "}
+                  <C>ValueError: day 30 must be in range 1..28 for month 2 in year 2023</C>.
+                </P>
+                <List>
+                  <li>
+                    <Strong>Local time is the browser&apos;s:</Strong> <C>date.today()</C> and <C>datetime.now()</C> use
+                    the visitor&apos;s clock and timezone, to the millisecond.
+                  </li>
+                  <li>
+                    <Strong>A timezone is a fixed offset,</Strong> as CPython&apos;s <C>timezone</C> is. There is no{" "}
+                    <C>zoneinfo</C>, so no named zones such as <C>Asia/Kolkata</C>.
+                  </li>
+                  <li>
+                    <Strong>Not compiled yet:</Strong> <C>isinstance(x, date)</C>, <C>isocalendar()</C>,{" "}
+                    <C>timetuple()</C>, dates as dict keys, and <C>%U</C>, <C>%W</C>, <C>%G</C>, <C>%V</C> in{" "}
+                    <C>strptime()</C>.
+                  </li>
+                </List>
+
+                <H3 id="collections">Counter and defaultdict</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`from collections import Counter, defaultdict
+
+
+def top_words(text):
+    return Counter(text.lower().split()).most_common(3)   # [('the', 4), ('cat', 2), ('sat', 1)]
+
+
+def tally(votes):
+    seen = defaultdict(int)
+    for vote in votes:
+        seen[vote] += 1
+    return seen`}
+                />
+                <P>
+                  Both are dicts, so <C>for</C>, <C>in</C>, <C>len()</C>, <C>.items()</C> and <C>json.dumps()</C> work
+                  on them. A <C>Counter</C> gives <C>0</C> for a key it lacks, and has <C>most_common()</C>,{" "}
+                  <C>total()</C>, <C>elements()</C>, <C>update()</C>, <C>subtract()</C>, and <C>+</C>, <C>-</C>,{" "}
+                  <C>|</C>, <C>&amp;</C> between counters. A <C>defaultdict(list)</C> gives a missing key a new{" "}
+                  <C>[]</C> and keeps it.
+                </P>
+                <List>
+                  <li>
+                    <Strong>Keys are strs,</Strong> as in every spidder dict: <C>Counter([3, 1, 3])</C> counts{" "}
+                    <C>&apos;3&apos;</C> and <C>&apos;1&apos;</C>.
+                  </li>
+                  <li>
+                    <Strong>The factory is a type:</Strong> <C>defaultdict(list)</C>, not{" "}
+                    <C>defaultdict(lambda: [])</C>.
+                  </li>
+                  <li>
+                    <Strong>Not compiled yet:</Strong> <C>namedtuple</C>, <C>deque</C>, <C>OrderedDict</C> and{" "}
+                    <C>ChainMap</C>. A <C>@dataclass</C> does a namedtuple&apos;s job, and a dict keeps its order.
+                  </li>
+                </List>
+
+                <H3 id="itertools">itertools and functools.reduce</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`from functools import reduce
+from itertools import accumulate, batched, combinations, groupby
+
+pairings = [f"{a} & {b}" for a, b in combinations(people, 2)]
+days = list(batched(pairings, 2))
+best = list(accumulate(scores, max))   # the best so far, at each point
+total = reduce(lambda acc, order: acc + order["qty"], orders, 0)`}
+                />
+                <P>
+                  <C>chain</C> (and <C>chain.from_iterable</C>), <C>accumulate</C>, <C>groupby</C>,{" "}
+                  <C>combinations</C>, <C>combinations_with_replacement</C>, <C>permutations</C>, <C>product</C>,{" "}
+                  <C>islice</C>, <C>zip_longest</C>, <C>pairwise</C>, <C>batched</C>, <C>compress</C>,{" "}
+                  <C>takewhile</C>, <C>dropwhile</C>, <C>filterfalse</C>, <C>repeat(x, times)</C> and{" "}
+                  <C>functools.reduce</C>, with CPython&apos;s items in CPython&apos;s order. A function argument is a
+                  lambda, a builtin such as <C>len</C> or <C>max</C>, or a helper of the app.
+                </P>
+                <List>
+                  <li>
+                    <Strong>They give lists,</Strong> as <C>map</C> and <C>filter</C> do in spidder, so <C>len()</C> and
+                    indexing work on them too.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>count()</C> and <C>cycle()</C> aren&apos;t compiled:
+                    </Strong>{" "}
+                    they never end. Use <C>range()</C> or <C>repeat(x, times)</C>.
+                  </li>
+                  <li>
+                    <Strong>Not compiled yet:</Strong> <C>starmap</C>, <C>tee</C>, <C>operator</C>,{" "}
+                    <C>functools.partial</C>, <C>lru_cache</C> and <C>cmp_to_key</C>.
+                  </li>
+                </List>
+
+                <H3 id="statistics">statistics and string</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`import string
+from statistics import mean, median, stdev
+
+
+def report(scores):
+    return f"mean {mean(scores):.1f}, median {median(scores)}, spread {stdev(scores):.2f}"
+
+
+def strong(password):
+    return any([c in string.punctuation for c in password]) and len(password) >= 12`}
+                />
+                <P>
+                  <C>mean</C>, <C>fmean</C>, <C>geometric_mean</C>, <C>harmonic_mean</C>, <C>median</C> and its{" "}
+                  <C>_low</C>, <C>_high</C> and <C>_grouped</C> forms, <C>mode</C>, <C>multimode</C>, <C>variance</C>,{" "}
+                  <C>pvariance</C>, <C>stdev</C>, <C>pstdev</C>, <C>quantiles</C>, <C>covariance</C>,{" "}
+                  <C>correlation</C>, <C>linear_regression</C> and <C>StatisticsError</C>. They work as CPython&apos;s
+                  do, in exact fractions rounded once, so <C>mean([0.1, 0.2, 0.3])</C> is <C>0.2</C>. From{" "}
+                  <C>string</C>: <C>ascii_letters</C>, <C>ascii_lowercase</C>, <C>ascii_uppercase</C>, <C>digits</C>,{" "}
+                  <C>hexdigits</C>, <C>octdigits</C>, <C>punctuation</C>, <C>whitespace</C>, <C>printable</C> and{" "}
+                  <C>capwords()</C>.
+                </P>
+                <List>
+                  <li>
+                    <Strong>
+                      <C>linear_regression</C> gives a tuple:
+                    </Strong>{" "}
+                    <C>slope, intercept = linear_regression(x, y)</C>, not a named tuple with <C>.slope</C>.
+                  </li>
+                  <li>
+                    <Strong>Not compiled yet:</Strong> <C>NormalDist</C>, <C>kde</C>, <C>string.Template</C> and{" "}
+                    <C>string.Formatter</C>.
+                  </li>
+                </List>
+
+                <H3 id="re">re</H3>
+                <CodeBlock
+                  lang="python"
+                  code={`import re
+
+EMAIL = re.compile(r"(?P<user>[\\w.+-]+)@(?P<host>[\\w-]+(\\.[\\w-]+)+)")
+
+
+def slugify(title):
+    return "-".join(re.findall(r"[a-z0-9]+", title.lower()))
+
+
+def who(text):
+    m = EMAIL.search(text)
+    return f"{m['user']} at {m.group('host')}" if m else "nobody"
+
+
+re.sub(r"\\b(\\w)", lambda m: m.group(1).upper(), "hello world")   # 'Hello World'`}
+                />
+                <P>
+                  <C>search</C>, <C>match</C>, <C>fullmatch</C>, <C>findall</C>, <C>finditer</C>, <C>sub</C> and{" "}
+                  <C>subn</C> (with <C>{"\\1"}</C>, <C>{"\\g<name>"}</C> or a function of the match), <C>split</C>,{" "}
+                  <C>escape</C> and <C>compile</C>; a match&apos;s <C>group()</C>, <C>groups()</C>,{" "}
+                  <C>groupdict()</C>, <C>span()</C>, <C>m[1]</C> and <C>m[&quot;name&quot;]</C>; the flags, and{" "}
+                  <C>re.error</C> in <C>except</C>.
+                </P>
+                <P>
+                  A pattern is read as CPython reads it, with CPython&apos;s errors at their positions, then becomes a
+                  JavaScript regex that matches what Python&apos;s does: <C>{"\\d"}</C>, <C>{"\\w"}</C> and{" "}
+                  <C>{"\\b"}</C> follow Unicode, <C>$</C> also matches before a last newline, <C>.</C> matches{" "}
+                  <C>{"\\r"}</C>, and positions count characters, so an emoji doesn&apos;t shift them.
+                </P>
+                <List>
+                  <li>
+                    <Strong>What JavaScript can&apos;t match is a clear error:</Strong> atomic groups <C>(?&gt;...)</C>,
+                    possessive repeats <C>a*+</C>, conditionals, <C>{"\\N{name}"}</C>, and IGNORECASE for part of a
+                    pattern, <C>(?i:...)</C>. For all of it, <C>(?i)</C> or <C>re.IGNORECASE</C> work.
+                  </li>
+                  <li>
+                    <Strong>
+                      <C>finditer</C> gives a list,
+                    </Strong>{" "}
+                    and a flag shows as its number: <C>str(re.I)</C> is <C>2</C>.
+                  </li>
+                </List>
       </>
     ),
   },
@@ -3795,8 +4176,9 @@ spidder --version`}
                   <li>Resuming a broken upload, or sending a large file in pieces</li>
                   <li>The WebAssembly back end</li>
                   <li>
-                    Python&apos;s standard library, apart from <C>quote</C>, <C>quote_plus</C> and <C>urlencode</C> from{" "}
-                    <C>urllib.parse</C>: <C>import math</C> and other modules aren&apos;t compiled
+                    Python&apos;s modules beyond the ten on <A href="/docs/stdlib">Standard library</A>, and parts of those:{" "}
+                    <C>zoneinfo</C>, <C>namedtuple</C>, <C>deque</C>, <C>NormalDist</C>, <C>functools.partial</C>, and
+                    regex features JavaScript can&apos;t match, such as atomic groups
                   </li>
                 </List>
                 <H3>Known gaps</H3>
