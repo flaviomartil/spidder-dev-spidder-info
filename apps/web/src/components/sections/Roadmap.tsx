@@ -150,6 +150,12 @@ const milestones: { phase: string; title: string; body: string; status: Status }
     status: "done",
   },
   {
+    phase: "0.18",
+    title: "Ids and keyboard focus",
+    body: "unique_id() gives each copy of a component ids of its own, so a field can point at its error and a tab at its panel, and focus() moves the keyboard focus from a handler, as arrow keys between tabs need. An app that uses neither ships the same bytes as before. Released as 0.18.0. An accessibility audit of spidder.ui found what its components need; the fixes come in the next spidder-ui release.",
+    status: "done",
+  },
+  {
     phase: "Later",
     title: "A WebAssembly backend",
     body: "WASM changes only the final compile stage. It ships when real apps need faster computation between updates.",

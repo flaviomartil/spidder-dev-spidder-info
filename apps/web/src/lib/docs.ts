@@ -97,6 +97,11 @@ export const docsToc = [
         description: "What a handler on a text field, select, checkbox, number input or file input receives: the control's value, never a browser event.",
       },
       {
+        id: "accessibility",
+        label: "Accessibility",
+        description: "Apps that screen readers and keyboards can use: ARIA attributes, unique_id() for ids that tie elements together, and focus() to move the keyboard focus.",
+      },
+      {
         id: "conditionals",
         label: "Conditional rendering",
         description: "Show and hide parts of a view with Python's conditional expression. There is no separate API.",
