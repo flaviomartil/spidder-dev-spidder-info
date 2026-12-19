@@ -1335,7 +1335,8 @@ def Settings():
                 />
                 <P>
                   Focus also has to go somewhere when the element that had it goes away. Without a <C>focus</C>, deleting
-                  a row from the keyboard drops the focus to the start of the page:
+                  a row from the keyboard leaves the focus on the page itself: a screen reader loses its place, and where
+                  the next Tab goes depends on the browser.
                 </P>
                 <CodeBlock
                   lang="python"
@@ -1367,6 +1368,10 @@ def Settings():
                   Tests can find elements the way a screen reader does, by role and accessible name:{" "}
                   <C>screen.find(role=&quot;tab&quot;, name=&quot;Billing&quot;)</C>. See{" "}
                   <A href="/docs/testing">Testing</A>.
+                </P>
+                <P>
+                  The tutorial&apos;s <A href="/docs/learn/accessibility">Ids and keyboard focus</A> chapter builds
+                  keyboard tabs and fields step by step, running live.
                 </P>
       </>
     ),

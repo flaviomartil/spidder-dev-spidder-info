@@ -1,0 +1,5 @@
+error: `unique_id()` goes on a line of its own in a component's body, `field = unique_id("field")`, where it runs once for each copy of the component. Then use the name: `input(id=field)`, `f"{field}-error"`
+  --> unique_id_in_view.py:6:25
+  |
+6 |     return div(input(id=unique_id("field"), aria_label=name))
+  |                         ^

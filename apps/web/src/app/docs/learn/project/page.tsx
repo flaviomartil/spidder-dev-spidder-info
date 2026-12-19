@@ -182,17 +182,17 @@ export default async function Page() {
         <Table
           head={["Wire", "What it is", "Chapter"]}
           rows={[
-            [<><C key="a">title</C>, <C key="b">subtitle</C> → text</>, "Props, written into the panel", <Ch key="c" slug="props">9</Ch>],
-            [<><C key="a">habits</C> → prop <C key="b">subtitle</C></>, "A computed value passed as a prop: the summary", <Ch key="c" slug="live-values">3</Ch>],
-            [<><C key="a">days</C> → text, <C key="b">done</C> → class</>, "A text wire and an attribute wire", <Ch key="c" slug="attributes">8</Ch>],
-            [<><C key="a">show_all</C> → text in &lt;button&gt;</>, "A conditional expression as text: \"Show remaining\" or \"Show all\"", <Ch key="c" slug="wires">4</Ch>],
-            [<><C key="a">habit</C> → class and text of the name</>, "One prop feeding two targets", <Ch key="c" slug="wires">4</Ch>],
-            [<><C key="a">habit</C> → <C key="b">disabled</C></>, "A boolean attribute following state", <Ch key="c" slug="attributes">8</Ch>],
-            [<><C key="a">habit</C> → props of <C key="b">Streak</C></>, "A wire continuing into a child component", <Ch key="c" slug="props">9</Ch>],
-            [<><C key="a">habits</C>, <C key="b">show_all</C> → which rows</>, "The list's rows: changed by updates and by the filter", <Ch key="c" slug="lists">7</Ch>],
-            [<><C key="a">h</C> → prop <C key="b">habit</C> (in each row)</>, "A row item, passed into a row component", <Ch key="c" slug="lists">7</Ch>],
-            [<><C key="a">habits</C> → whether &lt;p&gt; or nothing shows</>, "A branch", <Ch key="c" slug="conditionals">6</Ch>],
-            [<>(inside Panel&apos;s children)</>, "Elements written by Habits, placed by Panel", <Ch key="c" slug="children-callbacks">10</Ch>],
+            [<><C key="a">title</C>, <C key="b">subtitle</C> → text</>, "Props, written into the panel", <Ch key="c" slug="props">{chapterIndex("props") + 1}</Ch>],
+            [<><C key="a">habits</C> → prop <C key="b">subtitle</C></>, "A computed value passed as a prop: the summary", <Ch key="c" slug="live-values">{chapterIndex("live-values") + 1}</Ch>],
+            [<><C key="a">days</C> → text, <C key="b">done</C> → class</>, "A text wire and an attribute wire", <Ch key="c" slug="attributes">{chapterIndex("attributes") + 1}</Ch>],
+            [<><C key="a">show_all</C> → text in &lt;button&gt;</>, "A conditional expression as text: \"Show remaining\" or \"Show all\"", <Ch key="c" slug="wires">{chapterIndex("wires") + 1}</Ch>],
+            [<><C key="a">habit</C> → class and text of the name</>, "One prop feeding two targets", <Ch key="c" slug="wires">{chapterIndex("wires") + 1}</Ch>],
+            [<><C key="a">habit</C> → <C key="b">disabled</C></>, "A boolean attribute following state", <Ch key="c" slug="attributes">{chapterIndex("attributes") + 1}</Ch>],
+            [<><C key="a">habit</C> → props of <C key="b">Streak</C></>, "A wire continuing into a child component", <Ch key="c" slug="props">{chapterIndex("props") + 1}</Ch>],
+            [<><C key="a">habits</C>, <C key="b">show_all</C> → which rows</>, "The list's rows: changed by updates and by the filter", <Ch key="c" slug="lists">{chapterIndex("lists") + 1}</Ch>],
+            [<><C key="a">h</C> → prop <C key="b">habit</C> (in each row)</>, "A row item, passed into a row component", <Ch key="c" slug="lists">{chapterIndex("lists") + 1}</Ch>],
+            [<><C key="a">habits</C> → whether &lt;p&gt; or nothing shows</>, "A branch", <Ch key="c" slug="conditionals">{chapterIndex("conditionals") + 1}</Ch>],
+            [<>(inside Panel&apos;s children)</>, "Elements written by Habits, placed by Panel", <Ch key="c" slug="children-callbacks">{chapterIndex("children-callbacks") + 1}</Ch>],
           ]}
         />
         <P>

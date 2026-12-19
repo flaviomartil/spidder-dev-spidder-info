@@ -120,6 +120,13 @@ export const chapters = [
     minutes: 12,
   },
   {
+    slug: "accessibility",
+    title: "Ids and keyboard focus",
+    summary: "Make components that keyboards and screen readers can use: an id for each copy, and moving the focus.",
+    concepts: ["accessible name", "keyboard focus", "unique_id", "focus"],
+    minutes: 15,
+  },
+  {
     slug: "project",
     title: "Project: a habit tracker",
     summary: "Put every concept together in one small app, then read its wires end to end.",

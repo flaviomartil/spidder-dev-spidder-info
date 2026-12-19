@@ -1,0 +1,5 @@
+error: `unique_id()` takes nothing, or a string to start the id with: `unique_id()` gives `sp3`, `unique_id("field")` gives `field-sp3`
+  --> unique_id_prefix.py:6:23
+  |
+6 |     field = unique_id(f"field-{name}")
+  |                       ^

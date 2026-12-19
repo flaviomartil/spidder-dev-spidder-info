@@ -1,0 +1,5 @@
+error: `focus()` moves the keyboard focus when something happens, so it goes in an event handler: `on_keydown=lambda key: focus(next_id) if key == "ArrowDown" else None`
+  --> focus_in_view.py:11:9
+   |
+11 |         focus(box) if open else None,
+   |         ^
