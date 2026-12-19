@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { AsyncView, Badge, Button, Card, Stack } from "./spidder/ui.js";
 
 export function Clock() {
-  const seconds = __rt.signal(0);
+  const seconds = __rt.devState("Clock.seconds", 0);
   const set_seconds = (v) => seconds.set(v);
   __rt.every(() => 1, () => set_seconds((seconds.get() + 1)));
 
@@ -37,7 +37,7 @@ export function Team() {
   const team = __rt.signal(null);
   const loading = __rt.signal(true);
   const error = __rt.signal(null);
-  const picked = __rt.signal(0);
+  const picked = __rt.devState("Team.picked", 0);
   const set_picked = (v) => picked.set(v);
   const reload = __rt.fetchJson(() => "/team.json", team, loading, error);
 

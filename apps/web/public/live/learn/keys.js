@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 
 export function Keys() {
-  const text = __rt.signal("");
+  const text = __rt.devState("Keys.text", "");
   const set_text = (v) => text.set(v);
-  const last = __rt.signal("none yet");
+  const last = __rt.devState("Keys.last", "none yet");
   const set_last = (v) => last.set(v);
 
   const __el1 = document.createElement("div");

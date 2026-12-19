@@ -2,7 +2,7 @@
 import * as __rt from "./runtime.js";
 
 export function Avatar() {
-  const photo = __rt.signal(null);
+  const photo = __rt.devState("Avatar.photo", null);
   const set_photo = (v) => photo.set(v);
   const uploading = __rt.signal(false);
   const error = __rt.signal(null);

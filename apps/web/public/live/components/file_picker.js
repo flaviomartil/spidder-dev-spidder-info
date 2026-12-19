@@ -3,19 +3,19 @@ import * as __rt from "./runtime.js";
 import { Button, FilePicker, FileThumbnail, MultiFilePicker, Stack } from "./spidder/ui.js";
 
 export function FilePickerDemo() {
-  const photo = __rt.signal(null);
+  const photo = __rt.devState("FilePickerDemo.photo", null);
   const set_photo = (v) => photo.set(v);
-  const contract = __rt.signal(null);
+  const contract = __rt.devState("FilePickerDemo.contract", null);
   const set_contract = (v) => contract.set(v);
-  const attachments = __rt.signal([]);
+  const attachments = __rt.devState("FilePickerDemo.attachments", []);
   const set_attachments = (v) => attachments.set(v);
-  const photos = __rt.signal([]);
+  const photos = __rt.devState("FilePickerDemo.photos", []);
   const set_photos = (v) => photos.set(v);
-  const uploading = __rt.signal(false);
+  const uploading = __rt.devState("FilePickerDemo.uploading", false);
   const set_uploading = (v) => uploading.set(v);
-  const progress = __rt.signal(0);
+  const progress = __rt.devState("FilePickerDemo.progress", 0);
   const set_progress = (v) => progress.set(v);
-  const sent = __rt.signal("");
+  const sent = __rt.devState("FilePickerDemo.sent", "");
   const set_sent = (v) => sent.set(v);
   const count = __rt.computed(() => ((__rt.truthy(photo.get()) ? 1 : 0) + __rt.len(photos.get())));
   const files_text = __rt.computed(() => ((count.get() === 1) ? "1 file" : (__rt.str(count.get()) + " files")));
@@ -57,7 +57,7 @@ export function FilePickerDemo() {
   const __show14 = __rt.when(() => __rt.truthy(__rt.or(attachments.get(), () => photos.get())), () => {
     const __el15 = document.createElement("div");
     __el15.className = "flex flex-wrap gap-2";
-    const __list16 = __rt.each(() => [...attachments.get(), ...photos.get()], (f) => (f["name"] + __rt.str(f["size"])), (f) => {
+    const __list16 = __rt.each(() => [...attachments.get(), ...photos.get()], (f) => __rt.pyAdd(f["name"], __rt.str(f["size"])), (f) => {
       const __c17 = FileThumbnail({ file: () => f.get() });
       return __c17;
     });

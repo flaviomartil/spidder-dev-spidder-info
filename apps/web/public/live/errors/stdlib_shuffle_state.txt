@@ -1,0 +1,5 @@
+error: `shuffle()` changes a list in place, so here it would change a value without the page knowing. For a shuffled copy, use `sample(items, len(items))`; to shuffle a list in place, do it in a helper, on a list the helper made, as a line of its own
+  --> stdlib_shuffle_state.py:10:44
+   |
+10 |         button("Shuffle", on_click=lambda: random.shuffle(cards)),
+   |                                            ^

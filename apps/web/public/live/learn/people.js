@@ -49,7 +49,7 @@ export function People() {
   const people = __rt.signal(null);
   const loading = __rt.signal(true);
   const error = __rt.signal(null);
-  const picked = __rt.signal(0);
+  const picked = __rt.devState("People.picked", 0);
   const set_picked = (v) => picked.set(v);
   __rt.fetchJson(() => "/learn-data/people.json", people, loading, error);
 

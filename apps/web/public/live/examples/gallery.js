@@ -3,21 +3,21 @@ import * as __rt from "./runtime.js";
 import { Badge, Button, Card, Checkbox, Select, Stack, Switch, Tabs, TextField, Toast } from "./spidder/ui.js";
 
 export function Gallery() {
-  const tab = __rt.signal("Profile");
+  const tab = __rt.devState("Gallery.tab", "Profile");
   const set_tab = (v) => tab.set(v);
-  const name = __rt.signal("Ada");
+  const name = __rt.devState("Gallery.name", "Ada");
   const set_name = (v) => name.set(v);
-  const email = __rt.signal("");
+  const email = __rt.devState("Gallery.email", "");
   const set_email = (v) => email.set(v);
-  const newsletter = __rt.signal(true);
+  const newsletter = __rt.devState("Gallery.newsletter", true);
   const set_newsletter = (v) => newsletter.set(v);
-  const alerts = __rt.signal(false);
+  const alerts = __rt.devState("Gallery.alerts", false);
   const set_alerts = (v) => alerts.set(v);
-  const theme = __rt.signal("System");
+  const theme = __rt.devState("Gallery.theme", "System");
   const set_theme = (v) => theme.set(v);
-  const saved = __rt.signal(false);
+  const saved = __rt.devState("Gallery.saved", false);
   const set_saved = (v) => saved.set(v);
-  const toast = __rt.signal(false);
+  const toast = __rt.devState("Gallery.toast", false);
   const set_toast = (v) => toast.set(v);
 
   const __el1 = document.createElement("div");

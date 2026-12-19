@@ -51,7 +51,7 @@ export function Scoreboard(__props = {}) {
 }
 
 export function Game() {
-  const players = __rt.signal(PLAYERS);
+  const players = __rt.devState("Game.players", PLAYERS);
   const set_players = (v) => players.set(v);
 
   const __el1 = document.createElement("div");
@@ -66,7 +66,7 @@ export function Game() {
       __el5.className = "flex gap-2";
       const __el6 = document.createElement("button");
       __el6.className = "rounded-md bg-red-600 px-2.5 py-1 text-sm text-white";
-      __el6.addEventListener("click", () => set_players(players.get().map((x) => (__rt.eq(x["id"], player.get()["id"]) ? ({...x, "score": (x["score"] + 1)}) : x))));
+      __el6.addEventListener("click", () => set_players(players.get().map((x) => (__rt.eq(x["id"], player.get()["id"]) ? ({...x, "score": __rt.pyAdd(x["score"], 1)}) : x))));
       const __txt7 = document.createTextNode("+1");
       __el6.appendChild(__txt7);
       __el5.appendChild(__el6);

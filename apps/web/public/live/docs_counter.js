@@ -2,7 +2,7 @@
 import * as __rt from "./runtime.js";
 
 export function Counter() {
-  const count = __rt.signal(0);
+  const count = __rt.devState("Counter.count", 0);
   const set_count = (v) => count.set(v);
 
   const __el1 = document.createElement("div");

@@ -3,11 +3,11 @@ import * as __rt from "./runtime.js";
 import { Button, Stack, Toast } from "./spidder/ui.js";
 
 export function ToastDemo() {
-  const message = __rt.signal("");
+  const message = __rt.devState("ToastDemo.message", "");
   const set_message = (v) => message.set(v);
-  const title = __rt.signal("");
+  const title = __rt.devState("ToastDemo.title", "");
   const set_title = (v) => title.set(v);
-  const tone = __rt.signal("info");
+  const tone = __rt.devState("ToastDemo.tone", "info");
   const set_tone = (v) => tone.set(v);
 
   const __el1 = document.createElement("div");

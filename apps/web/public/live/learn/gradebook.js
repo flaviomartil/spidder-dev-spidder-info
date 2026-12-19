@@ -31,7 +31,7 @@ export function grades_given(students) {
       continue;
     }
     letter = grade(__rt.pyDiv(__rt.pySum(__rt.pyAttr(student, "scores")), __rt.len(__rt.pyAttr(student, "scores"))));
-    __rt.pySetAt(counts, letter, (__rt.pyGet(counts, letter, 0) + 1));
+    __rt.pySetAt(counts, letter, __rt.pyAdd(__rt.pyGet(counts, letter, 0), 1));
   }
   parts = [];
   for (letter of __rt.sorted(counts)) {
@@ -62,9 +62,9 @@ export function add_score(students, name, score) {
 }
 
 export function Gradebook() {
-  const students = __rt.signal([__rt.make(Student, ({"name": "Ada", "scores": [92, 88]})), __rt.make(Student, ({"name": "Grace", "scores": [71]})), __rt.make(Student, ({"name": "Alan", "scores": []}))]);
+  const students = __rt.devState("Gradebook.students", [__rt.make(Student, ({"name": "Ada", "scores": [92, 88]})), __rt.make(Student, ({"name": "Grace", "scores": [71]})), __rt.make(Student, ({"name": "Alan", "scores": []}))]);
   const set_students = (v) => students.set(v);
-  const typed = __rt.signal("");
+  const typed = __rt.devState("Gradebook.typed", "");
   const set_typed = (v) => typed.set(v);
   const score = __rt.computed(() => parse_score(typed.get()));
 

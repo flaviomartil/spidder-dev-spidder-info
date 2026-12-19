@@ -35,7 +35,7 @@ export function Swatch(__props = {}) {
 }
 
 export function Studio() {
-  const color = __rt.signal("red");
+  const color = __rt.devState("Studio.color", "red");
   const set_color = (v) => color.set(v);
 
   const __c1 = Card({ title: () => "Pick a colour", children: () => {

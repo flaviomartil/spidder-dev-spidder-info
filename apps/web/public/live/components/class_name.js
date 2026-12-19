@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Badge, Button, Card, Stack, TextField } from "./spidder/ui.js";
 
 export function ClassNameDemo() {
-  const email = __rt.signal("");
+  const email = __rt.devState("ClassNameDemo.email", "");
   const set_email = (v) => email.set(v);
 
   const __el1 = document.createElement("div");

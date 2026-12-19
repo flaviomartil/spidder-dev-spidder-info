@@ -37,27 +37,123 @@ let flushing = false;
 /** How many effects and computed values have been made: each node's `order`. */
 let CREATED = 0;
 
+/**
+ * A reactive value. A class, not a closure, so that a debugger shows what it
+ * holds: `count` in a paused component reads `Signal {value: 3, ...}`.
+ */
+class Signal {
+  constructor(value) {
+    this.value = value;
+    this.subscribers = new Set();
+  }
+
+  get() {
+    // Reading inside an effect is what wires the dependency. This is why
+    // there are no dependency arrays.
+    if (CURRENT) {
+      this.subscribers.add(CURRENT);
+      CURRENT.sources.add(this.subscribers);
+    }
+    return this.value;
+  }
+
+  set(next) {
+    if (Object.is(this.value, next)) return; // Equal values change nothing.
+    this.value = next;
+    for (const sub of this.subscribers) schedule(sub);
+  }
+}
+
 /** Create a reactive value. */
 export function signal(initial) {
-  let value = initial;
-  const subscribers = new Set();
+  return new Signal(initial);
+}
 
-  return {
-    get() {
-      // Reading inside an effect is what wires the dependency. This is why
-      // there are no dependency arrays.
-      if (CURRENT) {
-        subscribers.add(CURRENT);
-        CURRENT.sources.add(subscribers);
-      }
-      return value;
-    },
-    set(next) {
-      if (Object.is(value, next)) return; // Equal values change nothing.
-      value = next;
-      for (const sub of subscribers) schedule(sub);
-    },
-  };
+// --- Keeping state over a reload (spidder dev) ----------------------------
+
+/** Each `state()` of a development build that is still on the page, in the
+ * order made: `{ key, sig, initial }`. */
+const DEV_STATES = new Set();
+/** What `saveDevState` saved before the page reloaded: key → a list, in the
+ * order made, of `[value, initial]` as JSON, or null for one it could not
+ * keep. Read once, when the first `state()` is made. */
+let DEV_STATE_BEFORE = null;
+
+/**
+ * `state()` in a development build: a signal that keeps its value when
+ * `spidder dev` reloads the page after a save. The n-th `Counter.count`
+ * made after the reload takes the value of the n-th one that was on the
+ * page, if the code still starts it at the same value, and both are plain
+ * data: numbers, text, booleans, None, and lists and dicts of them. A
+ * release build calls `signal` instead, so none of this ships.
+ */
+export function devState(key, initial) {
+  if (DEV_STATE_BEFORE === null) {
+    DEV_STATE_BEFORE = new Map();
+    try {
+      const saved = sessionStorage.getItem("spidder-kept");
+      sessionStorage.removeItem("spidder-kept");
+      if (saved) DEV_STATE_BEFORE = new Map(Object.entries(JSON.parse(saved)));
+    } catch {
+      // No storage (a sandboxed frame), or not ours: start afresh.
+    }
+    // Only what the page builds as it loads takes a value back: a row that
+    // appears later is new.
+    setTimeout(() => DEV_STATE_BEFORE.clear());
+  }
+  let value = initial;
+  const was = DEV_STATE_BEFORE.get(key)?.shift();
+  if (was && was[1] === devJson(initial)) value = JSON.parse(was[0]);
+  const sig = new Signal(value);
+  const entry = { key, sig, initial };
+  DEV_STATES.add(entry);
+  if (OWNER) OWNER.push(() => DEV_STATES.delete(entry));
+  return sig;
+}
+
+/** Save every `state()` on the page for `devState` to take after a reload:
+ * the `spidder dev` page calls it just before it reloads. */
+export function saveDevState() {
+  const saved = {};
+  for (const { key, sig, initial } of DEV_STATES) {
+    const value = devJson(sig.value);
+    const from = devJson(initial);
+    (saved[key] ??= []).push(value === undefined || from === undefined ? null : [value, from]);
+  }
+  try {
+    sessionStorage.setItem("spidder-kept", JSON.stringify(saved));
+  } catch {
+    // Too big, or no storage: the reload starts afresh.
+  }
+}
+
+/** `value` as JSON if it is plain data that JSON gives back as it was, else undefined. */
+function devJson(value) {
+  const plain = (v) =>
+    v === null ||
+    typeof v === "string" ||
+    typeof v === "boolean" ||
+    (typeof v === "number" && Number.isFinite(v)) ||
+    (Array.isArray(v) && !isTuple(v) && v.every(plain)) ||
+    (typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(plain));
+  return plain(value) ? JSON.stringify(value) : undefined;
+}
+
+/**
+ * A computed value as its readers see it: a signal that the calculation
+ * sets, and that raises the calculation's error, if it failed, when read.
+ */
+class Computed extends Signal {
+  constructor() {
+    super(undefined);
+    this.failure = null;
+  }
+
+  get() {
+    const current = super.get();
+    if (this.failure) throw this.failure;
+    return current;
+  }
 }
 
 /** Run `fn` now, and again whenever a signal it read changes. */
@@ -80,23 +176,22 @@ export function effect(fn) {
  * as `undefined` or `NaN`. It recovers when a later calculation succeeds.
  */
 export function computed(fn) {
-  const value = signal(undefined);
+  const value = new Computed();
   let last;
   let first = true;
-  let failure = null;
   const node = {
     fn() {
       let next;
       try {
         next = fn();
       } catch (error) {
-        failure = error;
+        value.failure = error;
         first = true;
         // A new object each time, so whatever reads the value runs, and fails too.
         value.set({});
         throw error;
       }
-      failure = null;
+      value.failure = null;
       // A list or dict that comes out equal changes nothing either.
       if (first || !eq(last, next)) value.set(next);
       first = false;
@@ -109,13 +204,7 @@ export function computed(fn) {
   };
   if (OWNER) OWNER.push(() => dispose(node));
   run(node);
-  return {
-    get() {
-      const current = value.get();
-      if (failure) throw failure;
-      return current;
-    },
-  };
+  return value;
 }
 
 /** Run `fn` without subscribing the current effect to anything it reads. */
@@ -279,7 +368,16 @@ export function each(source, keyOf, buildRow) {
 
     // Fast path: everything removed.
     if (items.length === 0) {
-      for (const row of rows) removeRow(row);
+      // A list that is all its parent holds (a table's body, say) empties
+      // it in one write, as hand-written code does, rather than taking the
+      // rows out one by one.
+      if (rows.length > 1 && parent.childNodes.length === rows.length + 1) {
+        for (const row of rows) row.dispose();
+        parent.textContent = "";
+        parent.appendChild(anchor);
+      } else {
+        for (const row of rows) removeRow(row);
+      }
       return [];
     }
 
@@ -424,13 +522,13 @@ function urlSignals() {
 
 /** `path, query = location()`: the first name. */
 export function urlPath() {
-  return { get: urlSignals().get };
+  return urlSignals();
 }
 
 /** `path, query = location()`: the second name. */
 export function urlQuery() {
   urlSignals();
-  return { get: QUERY.get };
+  return QUERY;
 }
 
 /**
@@ -625,6 +723,67 @@ function goTo(target, replace) {
  * the page for it afresh. An error in an event handler is not the page's:
  * it is reported, and the page stays.
  */
+/** The pages of a release split by page, by URL: the module once it has
+ * loaded, or the promise of it while it loads. */
+const PAGES = new Map();
+
+/**
+ * A page in a file of its own (`spidder build --split`): `build(module)`
+ * builds it from the file at `url`, loaded the first time it shows, and
+ * at once after that. Until it arrives the page shows nothing; if it
+ * cannot load, that is reported as an error in the page.
+ */
+export function lazy(url, build) {
+  const known = PAGES.get(url);
+  if (known && !(known instanceof Promise)) return build(known);
+  const anchor = document.createComment("");
+  const fragment = document.createDocumentFragment();
+  fragment.appendChild(anchor);
+  const catcher = CATCHER;
+  let gone = false;
+  let nodes = [];
+  let disposeBuilt = null;
+  if (OWNER) {
+    OWNER.push(() => {
+      gone = true;
+      if (disposeBuilt) disposeBuilt();
+      for (const node of nodes) node.remove();
+      anchor.remove();
+    });
+  }
+  let loading = known;
+  if (!loading) {
+    loading = import(url).then((module) => (PAGES.set(url, module), module));
+    PAGES.set(url, loading);
+    // Not kept: going to the page again tries again.
+    loading.catch(() => PAGES.delete(url));
+  }
+  loading.then(
+    (module) => {
+      if (gone || !anchor.parentNode) return;
+      const previous = CATCHER;
+      CATCHER = catcher;
+      try {
+        const [node, dispose] = scope(() => untrack(() => build(module)));
+        disposeBuilt = dispose;
+        nodes = node.nodeType === 11 ? [...node.childNodes] : [node];
+        anchor.parentNode.insertBefore(node, anchor);
+      } catch (error) {
+        report(error);
+        catcher?.(error);
+      } finally {
+        CATCHER = previous;
+      }
+    },
+    (error) => {
+      if (gone) return;
+      report(error);
+      catcher?.(error);
+    },
+  );
+  return fragment;
+}
+
 export function router(routes, notFound, failed = null) {
   const table = routes.map(([pattern, build]) => [
     pattern.split("/").filter(Boolean).map((part) => (part.startsWith("<") ? { param: part.slice(1, -1) } : part)),
@@ -1459,6 +1618,12 @@ const isDict = (value) =>
 // An instance prints as Python's (`Todo(id=1, text='milk')`), equals another
 // of its class with equal fields, is always true, cannot go in a set, and
 // is never changed in place: `replace` makes a new one.
+//
+// A record of the standard library, such as a `datetime.date`, may have
+// hooks beside its fields, which the functions below call where Python
+// would call its methods: `text` for `str()` and `repr()`, `bool`, `eq`,
+// `compare`, `hash`, `operate` for `+ - * / // %` and `-x`, `format` for
+// a format spec, and `methods`, by name.
 
 const RECORD = Symbol("record");
 const isRecord = (value) => value !== null && typeof value === "object" && value[RECORD] !== undefined;
@@ -1498,14 +1663,14 @@ export function pyAttr(value, name) {
 
 /** `dataclasses.replace(record, **changes)`: a new record, with these fields changed. */
 export function pyDataclassReplace(value, changes) {
-  if (!isRecord(value)) throw pyError("TypeError", "replace() should be called on dataclass instances");
+  if (!isRecord(value) || value[RECORD].short) throw pyError("TypeError", "replace() should be called on dataclass instances");
   const fields = Object.fromEntries(value[RECORD].fields.map((field) => [field, value[field]]));
   return make(Object.getPrototypeOf(value).constructor, { ...fields, ...changes });
 }
 
 /** `dataclasses.asdict(record)`: its fields as a dict, records inside it too. */
 export function pyAsdict(value) {
-  if (!isRecord(value)) throw pyError("TypeError", "asdict() should be called on dataclass instances");
+  if (!isRecord(value) || value[RECORD].short) throw pyError("TypeError", "asdict() should be called on dataclass instances");
   const plain = (item) =>
     isRecord(item)
       ? Object.fromEntries(item[RECORD].fields.map((field) => [field, plain(item[field])]))
@@ -1554,6 +1719,7 @@ function hashKey(value) {
   if (typeof value === "boolean" || typeof value === "number") return "n:" + Number(value);
   if (typeof value === "string") return "s:" + value;
   if (isTuple(value)) return "t:" + JSON.stringify(value.map(hashKey));
+  if (isRecord(value) && value[RECORD].hash) return "r:" + value[RECORD].hash(value); // record hook
   throw pyError("TypeError", `unhashable type: '${typeOf(value)}'`);
 }
 
@@ -1594,6 +1760,7 @@ const typeName = (value) =>
       ? "set"
       : isRecord(value)
       ? Object.getPrototypeOf(value).constructor.name
+      : value[COLLECTION] ? value[COLLECTION].name // record hook
       : isDict(value)
         ? "dict"
         : { string: "str", number: "int", boolean: "bool" }[typeof value] ?? typeof value;
@@ -1602,6 +1769,7 @@ const typeName = (value) =>
 export function truthy(value) {
   if (Array.isArray(value) || typeof value === "string") return value.length > 0;
   if (isSet(value)) return value.size > 0;
+  if (isRecord(value) && value[RECORD].bool) return value[RECORD].bool(value); // record hook
   if (isRecord(value)) return true;
   if (isDict(value)) return Object.keys(value).length > 0;
   return Boolean(value);
@@ -1625,12 +1793,14 @@ export function eq(a, b) {
   }
   // Records are equal when they are of one class with equal fields.
   if (isRecord(a)) {
+    if (a[RECORD].eq) return a[RECORD].eq(a, b); // record hook
     return isRecord(b) && Object.getPrototypeOf(a) === Object.getPrototypeOf(b) &&
       a[RECORD].fields.every((field) => eq(a[field], b[field]));
   }
   // Sets are equal with the same items, whatever their order.
   if (isSet(a)) return isSet(b) && a.size === b.size && a.values().every((item) => b.has(item));
   if (isDict(a)) {
+    if (a[COLLECTION]?.eq?.(a, b) !== undefined) return a[COLLECTION].eq(a, b); // record hook
     if (!isDict(b) || a[FILE] !== b[FILE]) return false;
     const keys = Object.keys(a);
     return keys.length === Object.keys(b).length &&
@@ -1698,7 +1868,14 @@ export function str(value) {
   if (value === true) return "True";
   if (value === false) return "False";
   if (value === null || value === undefined) return "None";
+  if (isRecord(value) && value[RECORD].text) return value[RECORD].text(value, true); // record hook
   if (Array.isArray(value) || isDict(value) || isSet(value) || isRecord(value)) return repr(value);
+  if (typeof value === "number") {
+    // `inf` and `nan`, as Python writes them, not `Infinity` and `NaN`.
+    if (!Number.isFinite(value)) return value > 0 ? "inf" : value < 0 ? "-inf" : "nan";
+    // Below 1e-4, an exponent of two digits or more: `1e-05`, not `0.00001`.
+    if (value % 1 && Math.abs(value) < 1e-4) return value.toExponential().replace(/e-(\d)$/, "e-0$1");
+  }
   return String(value);
 }
 
@@ -1720,6 +1897,7 @@ function repr(value) {
   if (isTuple(value)) return "(" + value.map(repr).join(", ") + (value.length === 1 ? ",)" : ")");
   // `Todo(id=1, text='milk')`.
   if (isRecord(value)) {
+    if (value[RECORD].text) return value[RECORD].text(value, false); // record hook
     const fields = value[RECORD].fields.map((field) => `${field}=${repr(value[field])}`);
     return `${typeOf(value)}(${fields.join(", ")})`;
   }
@@ -1727,6 +1905,7 @@ function repr(value) {
   if (isSet(value)) return value.size === 0 ? "set()" : "{" + value.values().map(repr).join(", ") + "}";
   if (Array.isArray(value)) return "[" + value.map(repr).join(", ") + "]";
   if (isDict(value)) {
+    if (value[COLLECTION]) return value[COLLECTION].text(value); // record hook
     return "{" + Object.entries(value).map(([k, v]) => `${repr(k)}: ${repr(v)}`).join(", ") + "}";
   }
   return str(value);
@@ -1775,18 +1954,35 @@ export function pyAdd(a, b) {
     const kind = typeOf(a);
     throw pyError("TypeError", `can only concatenate ${kind} (not "${typeOf(b)}") to ${kind}`);
   }
+  if (hooked(a) || hooked(b)) return operate("+", a, b); // record hook
   throw pyError("TypeError", `unsupported operand type(s) for +: '${typeOf(a)}' and '${typeOf(b)}'`);
+}
+
+/**
+ * Python's `a op b` where a library record takes part, as Python tries
+ * `a.__add__(b)`, then `b.__radd__(a)`; and `-a` and `abs(a)`. Else
+ * Python's TypeError.
+ */
+function operate(symbol, a, b) {
+  const result = libraryHooks(a)?.operate?.(symbol, a, b, false) ?? libraryHooks(b)?.operate?.(symbol, b, a, true);
+  if (result !== undefined) return result;
+  if (symbol === "neg" || symbol === "pos" || symbol === "abs") {
+    throw pyError("TypeError", `bad operand type for ${symbol === "abs" ? "abs()" : symbol === "neg" ? "unary -" : "unary +"}: '${typeOf(a)}'`);
+  }
+  throw pyError("TypeError", `unsupported operand type(s) for ${symbol}: '${typeOf(a)}' and '${typeOf(b)}'`);
 }
 
 /** Python `a | b`: the union of two sets, or two integers' bits. */
 export function pyBitOr(a, b) {
   if (isSet(a) && isSet(b)) return new PySet([...a.values(), ...b.values()]);
+  if (hooked(a) || hooked(b)) return operate("|", a, b); // record hook
   return bits("|", a, b, (x, y) => x | y);
 }
 
 /** Python `a & b`: the items in both sets, or two integers' bits. */
 export function pyBitAnd(a, b) {
   if (isSet(a) && isSet(b)) return new PySet(a.values().filter((item) => b.has(item)));
+  if (hooked(a) || hooked(b)) return operate("&", a, b); // record hook
   return bits("&", a, b, (x, y) => x & y);
 }
 
@@ -1810,6 +2006,7 @@ function bits(symbol, a, b, op) {
 export function pySub(a, b) {
   // The items of one set not in the other.
   if (isSet(a) && isSet(b)) return new PySet(a.values().filter((item) => !b.has(item)));
+  if (hooked(a) || hooked(b)) return operate("-", a, b); // record hook
   const [x, y] = operands("-", a, b);
   return x - y;
 }
@@ -1817,6 +2014,7 @@ export function pySub(a, b) {
 /** Python `a * b`: numbers multiply, and a string or list repeats. */
 export function pyMul(a, b) {
   if (isNum(a) && isNum(b)) return Number(a) * Number(b);
+  if (hooked(a) || hooked(b)) return operate("*", a, b); // record hook
   const [sequence, times] = isNum(a) ? [b, a] : [a, b];
   if (typeof sequence === "string" || Array.isArray(sequence)) {
     if (!isInt(times)) {
@@ -1836,6 +2034,7 @@ export function pyMul(a, b) {
 
 /** Python `a / b`: always true division, and dividing by zero raises. */
 export function pyDiv(a, b) {
+  if (hooked(a) || hooked(b)) return operate("/", a, b); // record hook
   const [x, y] = operands("/", a, b);
   if (y === 0) throw pyError("ZeroDivisionError", "division by zero");
   return x / y;
@@ -1843,6 +2042,7 @@ export function pyDiv(a, b) {
 
 /** Python `a // b`: rounds toward negative infinity, so `-7 // 2` is `-4`. */
 export function pyFloordiv(a, b) {
+  if (hooked(a) || hooked(b)) return operate("//", a, b); // record hook
   const [x, y] = operands("//", a, b);
   if (y === 0) {
     const message = isInt(a) && isInt(b)
@@ -1858,6 +2058,7 @@ export function pyMod(a, b) {
   if (typeof a === "string") {
     throw pyError("TypeError", "`%` formatting of strings is not supported: use an f-string");
   }
+  if (hooked(a) || hooked(b)) return operate("%", a, b); // record hook
   const [x, y] = operands("%", a, b);
   if (y === 0) {
     const message = isInt(a) && isInt(b) ? "integer modulo by zero" : "float modulo";
@@ -1886,11 +2087,13 @@ function unary(symbol, value) {
 
 /** Python `-x`. */
 export function pyNeg(value) {
+  if (hooked(value)) return operate("neg", value); // record hook
   return -unary("-", value);
 }
 
 /** Python `+x`. */
 export function pyPos(value) {
+  if (hooked(value)) return operate("pos", value); // record hook
   return unary("+", value);
 }
 
@@ -1936,6 +2139,7 @@ function compare(a, b) {
     }
     return a.length - b.length;
   }
+  if (isRecord(a) && a[RECORD].compare?.(a, b) !== undefined) return a[RECORD].compare(a, b); // record hook
   throw pyError(
     "TypeError",
     `'<' not supported between instances of '${typeOf(a)}' and '${typeOf(b)}'`,
@@ -2041,6 +2245,7 @@ export function pySum(iterable, start = 0) {
 
 /** Python `abs()`. */
 export function pyAbs(value) {
+  if (isRecord(value)) return operate("abs", value); // record hook
   if (!isNum(value)) throw pyError("TypeError", `bad operand type for abs(): '${typeOf(value)}'`);
   return Math.abs(Number(value));
 }
@@ -2216,6 +2421,8 @@ export function pyTitle(text) {
 
 /** `str.split()`: on whitespace by default, dropping empty parts. */
 export function pySplit(text, separator = null, limit = -1) {
+  // `pattern.split(text)`: a compiled pattern's split.
+  if (isRecord(text)) return pyMethod(text, "split", [...arguments].slice(1), {}); // record hook
   receiver(text, "str", "split");
   limit = integer(limit);
   if (separator === null || separator === undefined) {
@@ -2260,6 +2467,8 @@ export function pyJoin(separator, iterable) {
 
 /** `str.replace()`, optionally only the first `count` times. */
 export function pyReplace(text, old, replacement, count = -1) {
+  // `day.replace(2025, 6)`: a date's replace, given by position.
+  if (isRecord(text)) return pyMethod(text, "replace", [...arguments].slice(1), {}); // record hook
   receiver(text, "str", "replace");
   strArg(old, "replace");
   strArg(replacement, "replace");
@@ -2439,6 +2648,3042 @@ export function pyUrlencode(query, doseq = false, safe = "") {
   return out.join("&");
 }
 
+// --- math --------------------------------------------------------------------
+//
+// `import math`, as CPython's mathmodule.c does it: the same answers, and the
+// same errors with the same messages. Numbers are JavaScript's: whole floats
+// are indistinguishable from ints, and ints past 2**53 are not exact.
+
+/** A float as Python's `repr()` writes it, for messages: `-1.0`, `1e-05`, `inf`. */
+function mathFloatText(x) {
+  if (Number.isNaN(x)) return "nan";
+  if (!Number.isFinite(x)) return x > 0 ? "inf" : "-inf";
+  if (x === 0) return Object.is(x, -0) ? "-0.0" : "0.0";
+  const [mantissa, power] = x.toExponential().split("e");
+  const exponent = Number(power);
+  if (exponent < -4 || exponent >= 16) {
+    return `${mantissa}e${exponent < 0 ? "-" : "+"}${String(Math.abs(exponent)).padStart(2, "0")}`;
+  }
+  const text = String(x);
+  return text.includes(".") ? text : text + ".0";
+}
+
+/** A math function's number: an int, float or bool, else Python's TypeError. */
+function mathReal(value) {
+  if (!isNum(value)) throw pyError("TypeError", `must be real number, not ${typeOf(value)}`);
+  return Number(value);
+}
+
+/** A whole number from a float, as `floor()` and friends give one. */
+function mathWhole(x) {
+  if (Number.isNaN(x)) throw pyError("ValueError", "cannot convert float NaN to integer");
+  if (!Number.isFinite(x)) throw pyError("OverflowError", "cannot convert float infinity to integer");
+  return x || 0;
+}
+
+/** A result that overflowed from finite arguments: Python's OverflowError. */
+function mathRanged(result, ...args) {
+  if (!Number.isFinite(result) && !Number.isNaN(result) && args.every(Number.isFinite)) {
+    throw pyError("OverflowError", "math range error");
+  }
+  return result;
+}
+
+const mathDomain = () => pyError("ValueError", "math domain error");
+
+/** `math.ceil()`. */
+export function pyMathCeil(x) {
+  return mathWhole(Math.ceil(mathReal(x)));
+}
+
+/** `math.floor()`. */
+export function pyMathFloor(x) {
+  return mathWhole(Math.floor(mathReal(x)));
+}
+
+/** `math.trunc()`. */
+export function pyMathTrunc(x) {
+  if (!isNum(x)) throw pyError("TypeError", `type ${typeOf(x)} doesn't define __trunc__ method`);
+  return mathWhole(Math.trunc(Number(x)));
+}
+
+/** `math.fabs()`. */
+export function pyMathFabs(x) {
+  return Math.abs(mathReal(x));
+}
+
+/** `math.copysign()`. */
+export function pyMathCopysign(x, y) {
+  const [magnitude, sign] = [Math.abs(mathReal(x)), mathReal(y)];
+  return sign < 0 || Object.is(sign, -0) ? -magnitude : magnitude;
+}
+
+/** `math.fmod()`: C's remainder, with the sign of `x`, unlike `%`. */
+export function pyMathFmod(x, y) {
+  [x, y] = [mathReal(x), mathReal(y)];
+  if ((!Number.isFinite(x) && !Number.isNaN(x) && Number.isFinite(y)) || (y === 0 && !Number.isNaN(x))) {
+    throw mathDomain();
+  }
+  return x % y;
+}
+
+/** `math.isfinite()`, `math.isinf()`, `math.isnan()`. */
+export function pyMathIsfinite(x) {
+  return Number.isFinite(mathReal(x));
+}
+export function pyMathIsinf(x) {
+  x = mathReal(x);
+  return !Number.isFinite(x) && !Number.isNaN(x);
+}
+export function pyMathIsnan(x) {
+  return Number.isNaN(mathReal(x));
+}
+
+/** `math.isclose(a, b, *, rel_tol=1e-09, abs_tol=0.0)`. */
+export function pyMathIsclose(a, b, relTol = 1e-9, absTol = 0) {
+  [a, b, relTol, absTol] = [mathReal(a), mathReal(b), mathReal(relTol), mathReal(absTol)];
+  if (relTol < 0 || absTol < 0) throw pyError("ValueError", "tolerances must be non-negative");
+  if (a === b) return true;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const diff = Math.abs(b - a);
+  return diff <= Math.abs(relTol * b) || diff <= Math.abs(relTol * a) || diff <= absTol;
+}
+
+/** `math.gcd(*integers)`. */
+export function pyMathGcd(...numbers) {
+  let result = 0;
+  for (const number of numbers) {
+    let [a, b] = [Math.abs(result), Math.abs(integer(number))];
+    while (b) [a, b] = [b, a % b];
+    result = a;
+  }
+  return result;
+}
+
+/** `math.lcm(*integers)`. */
+export function pyMathLcm(...numbers) {
+  let result = 1;
+  for (const number of numbers) {
+    const n = Math.abs(integer(number));
+    result = result === 0 || n === 0 ? 0 : (result / pyMathGcd(result, n)) * n;
+  }
+  return result;
+}
+
+/** `math.factorial()`. */
+export function pyMathFactorial(n) {
+  n = integer(n);
+  if (n < 0) throw pyError("ValueError", "factorial() not defined for negative values");
+  let result = 1;
+  for (let i = 2; i <= n; i++) result *= i;
+  return result;
+}
+
+/** `math.comb()`. */
+export function pyMathComb(n, k) {
+  [n, k] = [integer(n), integer(k)];
+  if (n < 0) throw pyError("ValueError", "n must be a non-negative integer");
+  if (k < 0) throw pyError("ValueError", "k must be a non-negative integer");
+  if (k > n) return 0;
+  k = Math.min(k, n - k);
+  let result = 1;
+  // Each step's result is itself a binomial coefficient, so the division is exact.
+  for (let i = 1; i <= k; i++) result = (result * (n - k + i)) / i;
+  return result;
+}
+
+/** `math.perm(n, k=None)`. */
+export function pyMathPerm(n, k = null) {
+  if (k === null) return pyMathFactorial(n);
+  [n, k] = [integer(n), integer(k)];
+  if (n < 0) throw pyError("ValueError", "n must be a non-negative integer");
+  if (k < 0) throw pyError("ValueError", "k must be a non-negative integer");
+  if (k > n) return 0;
+  let result = 1;
+  for (let i = n - k + 1; i <= n; i++) result *= i;
+  return result;
+}
+
+/** `math.isqrt()`: the largest whole number whose square is at most `n`. */
+export function pyMathIsqrt(n) {
+  n = integer(n);
+  if (n < 0) throw pyError("ValueError", "isqrt() argument must be nonnegative");
+  let root = Math.floor(Math.sqrt(n));
+  while (root * root > n) root--;
+  while ((root + 1) * (root + 1) <= n) root++;
+  return root;
+}
+
+/** `math.prod(iterable, *, start=1)`: Python's `*` along it. */
+export function pyMathProd(iterable, start = 1) {
+  let result = start;
+  for (const item of toList(iterable)) result = pyMul(result, item);
+  return result;
+}
+
+/** `math.hypot(*coordinates)`. */
+export function pyMathHypot(...coordinates) {
+  const values = coordinates.map(mathReal);
+  if (values.some((x) => !Number.isFinite(x) && !Number.isNaN(x))) return Infinity;
+  return Math.hypot(...values);
+}
+
+/** `math.dist(p, q)`: the distance between two points. */
+export function pyMathDist(p, q) {
+  const [a, b] = [[...toList(p)], [...toList(q)]];
+  if (a.length !== b.length) {
+    throw pyError("ValueError", "both points must have the same number of dimensions");
+  }
+  return pyMathHypot(...a.map((x, i) => mathReal(x) - mathReal(b[i])));
+}
+
+/** `math.sqrt()`. */
+export function pyMathSqrt(x) {
+  x = mathReal(x);
+  if (x < 0) throw pyError("ValueError", `expected a nonnegative input, got ${mathFloatText(x)}`);
+  return Math.sqrt(x);
+}
+
+/** `math.cbrt()`. */
+export function pyMathCbrt(x) {
+  return Math.cbrt(mathReal(x));
+}
+
+/** `math.exp()`, `math.exp2()`, `math.expm1()`. */
+export function pyMathExp(x) {
+  x = mathReal(x);
+  return mathRanged(Math.exp(x), x);
+}
+export function pyMathExp2(x) {
+  x = mathReal(x);
+  return mathRanged(2 ** x, x);
+}
+export function pyMathExpm1(x) {
+  x = mathReal(x);
+  return mathRanged(Math.expm1(x), x);
+}
+
+/** A logarithm's argument: positive, else Python's ValueError. */
+function mathPositive(x) {
+  x = mathReal(x);
+  if (x <= 0) throw pyError("ValueError", "expected a positive input");
+  return x;
+}
+
+/** `math.log(x, base=e)`. */
+export function pyMathLog(x, base = null) {
+  const number = Math.log(mathPositive(x));
+  if (base === null) return number;
+  const divisor = Math.log(mathPositive(base));
+  if (divisor === 0) throw pyError("ZeroDivisionError", "division by zero");
+  return number / divisor;
+}
+
+/** `math.log2()`, `math.log10()`, `math.log1p()`. */
+export function pyMathLog2(x) {
+  return Math.log2(mathPositive(x));
+}
+export function pyMathLog10(x) {
+  return Math.log10(mathPositive(x));
+}
+export function pyMathLog1p(x) {
+  x = mathReal(x);
+  if (x <= -1) throw pyError("ValueError", `expected argument value > -1, got ${mathFloatText(x)}`);
+  return Math.log1p(x);
+}
+
+/** `math.pow()`: always a float, with C's special cases, unlike `**`. */
+export function pyMathPow(x, y) {
+  [x, y] = [mathReal(x), mathReal(y)];
+  if (y === 0 || x === 1 || (x === -1 && !Number.isFinite(y) && !Number.isNaN(y))) return 1;
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    if ((x === 0 && y < 0) || (x < 0 && !Number.isInteger(y))) throw mathDomain();
+  }
+  return mathRanged(x ** y, x, y);
+}
+
+/** A trigonometric function's argument: finite, else Python's ValueError. */
+function mathFinite(x) {
+  x = mathReal(x);
+  if (!Number.isFinite(x) && !Number.isNaN(x)) {
+    throw pyError("ValueError", `expected a finite input, got ${mathFloatText(x)}`);
+  }
+  return x;
+}
+
+/** An inverse sine or cosine's argument: from -1 to 1. */
+function mathUnit(x) {
+  x = mathReal(x);
+  if (Math.abs(x) > 1) {
+    throw pyError("ValueError", `expected a number in range from -1 up to 1, got ${mathFloatText(x)}`);
+  }
+  return x;
+}
+
+/** `math.sin()` and the rest of the trigonometric and hyperbolic functions. */
+export function pyMathSin(x) {
+  return Math.sin(mathFinite(x));
+}
+export function pyMathCos(x) {
+  return Math.cos(mathFinite(x));
+}
+export function pyMathTan(x) {
+  return Math.tan(mathFinite(x));
+}
+export function pyMathAsin(x) {
+  return Math.asin(mathUnit(x));
+}
+export function pyMathAcos(x) {
+  return Math.acos(mathUnit(x));
+}
+export function pyMathAtan(x) {
+  return Math.atan(mathReal(x));
+}
+export function pyMathAtan2(y, x) {
+  return Math.atan2(mathReal(y), mathReal(x));
+}
+export function pyMathSinh(x) {
+  x = mathReal(x);
+  return mathRanged(Math.sinh(x), x);
+}
+export function pyMathCosh(x) {
+  x = mathReal(x);
+  return mathRanged(Math.cosh(x), x);
+}
+export function pyMathTanh(x) {
+  return Math.tanh(mathReal(x));
+}
+export function pyMathAsinh(x) {
+  return Math.asinh(mathReal(x));
+}
+export function pyMathAcosh(x) {
+  x = mathReal(x);
+  if (x < 1) throw pyError("ValueError", `expected argument value not less than 1, got ${mathFloatText(x)}`);
+  return Math.acosh(x);
+}
+export function pyMathAtanh(x) {
+  x = mathReal(x);
+  if (Math.abs(x) >= 1) throw pyError("ValueError", `expected a number between -1 and 1, got ${mathFloatText(x)}`);
+  return Math.atanh(x);
+}
+
+/** `math.degrees()` and `math.radians()`, with CPython's constants. */
+export function pyMathDegrees(x) {
+  return mathReal(x) * (180 / Math.PI);
+}
+export function pyMathRadians(x) {
+  return mathReal(x) * (Math.PI / 180);
+}
+
+// --- random ------------------------------------------------------------------
+//
+// `import random`, as CPython does it: the same Mersenne Twister, seeded the
+// same way, and the same algorithms on top of it, so `random.seed(42)` then
+// `random.randint(1, 6)` gives what CPython gives. Unseeded, it starts from
+// the browser's crypto randomness, as CPython starts from the system's.
+
+/** The generator's 624 words, and the next one to use; made on first use. */
+let randomState = null;
+let randomNext = 624;
+
+/** CPython's `init_genrand` and `init_by_array`: the state from a key of 32-bit words. */
+function randomInit(key) {
+  const mt = new Uint32Array(624);
+  mt[0] = 19650218;
+  for (let i = 1; i < 624; i++) mt[i] = Math.imul(1812433253, mt[i - 1] ^ (mt[i - 1] >>> 30)) + i;
+  let [i, j] = [1, 0];
+  for (let k = Math.max(624, key.length); k; k--) {
+    mt[i] = (mt[i] ^ Math.imul(mt[i - 1] ^ (mt[i - 1] >>> 30), 1664525)) + key[j] + j;
+    i++;
+    j++;
+    if (i >= 624) [mt[0], i] = [mt[623], 1];
+    if (j >= key.length) j = 0;
+  }
+  for (let k = 623; k; k--) {
+    mt[i] = (mt[i] ^ Math.imul(mt[i - 1] ^ (mt[i - 1] >>> 30), 1566083941)) - i;
+    i++;
+    if (i >= 624) [mt[0], i] = [mt[623], 1];
+  }
+  mt[0] = 0x80000000;
+  randomState = mt;
+  randomNext = 624;
+}
+
+/** The next 32 random bits: CPython's `genrand_uint32`. */
+function randomWord() {
+  if (!randomState) randomInit(crypto.getRandomValues(new Uint32Array(624)));
+  const mt = randomState;
+  if (randomNext >= 624) {
+    for (let k = 0; k < 624; k++) {
+      const y = (mt[k] & 0x80000000) | (mt[(k + 1) % 624] & 0x7fffffff);
+      mt[k] = mt[(k + 397) % 624] ^ (y >>> 1) ^ (y & 1 ? 0x9908b0df : 0);
+    }
+    randomNext = 0;
+  }
+  let y = mt[randomNext++];
+  y ^= y >>> 11;
+  y ^= (y << 7) & 0x9d2c5680;
+  y ^= (y << 15) & 0xefc60000;
+  y ^= y >>> 18;
+  return y >>> 0;
+}
+
+/** `random.seed(a=None)`: an int, all of its bits, or the browser's randomness. */
+export function pyRandomSeed(a = null) {
+  if (a === null || a === undefined) {
+    randomInit(crypto.getRandomValues(new Uint32Array(624)));
+    return null;
+  }
+  if (!isInt(a)) {
+    throw pyError("TypeError", `spidder's random.seed() takes an int or None, not ${typeOf(a)}`);
+  }
+  const n = Math.abs(Number(a));
+  const high = Math.floor(n / 4294967296);
+  randomInit(high ? [n % 4294967296, high] : [n]);
+  return null;
+}
+
+/** `random.getrandbits(k)`: a whole number of `k` random bits, low word first. */
+export function pyRandomGetrandbits(k) {
+  k = integer(k);
+  if (k < 0) throw pyError("ValueError", "Cannot convert negative int");
+  let [result, scale] = [0, 1];
+  for (; k > 0; k -= 32) {
+    result += (k < 32 ? randomWord() >>> (32 - k) : randomWord()) * scale;
+    scale *= 4294967296;
+  }
+  return result;
+}
+
+/** CPython's `_randbelow`: a random whole number from 0 up to `n`. */
+function randomBelow(n) {
+  const k = n.toString(2).length;
+  let r = pyRandomGetrandbits(k);
+  while (r >= n) r = pyRandomGetrandbits(k);
+  return r;
+}
+
+/** `random.random()`: a float from 0 up to 1, from 53 random bits. */
+export function pyRandomRandom() {
+  const a = randomWord() >>> 5;
+  const b = randomWord() >>> 6;
+  return (a * 67108864 + b) / 9007199254740992;
+}
+
+/** `random.uniform(a, b)`. */
+export function pyRandomUniform(a, b) {
+  return pyAdd(a, pyMul(pySub(b, a), pyRandomRandom()));
+}
+
+/** `random.randint(a, b)`: both ends included. */
+export function pyRandomRandint(a, b) {
+  [a, b] = [integer(a), integer(b)];
+  if (b < a) throw pyError("ValueError", `empty range in randint(${a}, ${b})`);
+  return a + randomBelow(b - a + 1);
+}
+
+/** `random.randrange(start, stop=None, step=1)`, as `range()` takes them. */
+export function pyRandomRandrange(start, stop = null, step = null) {
+  const first = integer(start);
+  if (stop === null) {
+    if (step !== null) throw pyError("TypeError", "Missing a non-None stop argument");
+    if (first > 0) return randomBelow(first);
+    throw pyError("ValueError", "empty range for randrange()");
+  }
+  const width = integer(stop) - first;
+  const by = step === null ? 1 : integer(step);
+  if (by === 1) {
+    if (width > 0) return first + randomBelow(width);
+    throw pyError("ValueError", `empty range in randrange(${str(start)}, ${str(stop)})`);
+  }
+  if (by === 0) throw pyError("ValueError", "zero step for randrange()");
+  const n = Math.floor((by > 0 ? width + by - 1 : width + by + 1) / by);
+  if (n <= 0) throw pyError("ValueError", `empty range in randrange(${str(start)}, ${str(stop)}, ${str(step)})`);
+  return first + by * randomBelow(n);
+}
+
+/** `random.choice(seq)`. */
+export function pyRandomChoice(seq) {
+  const n = len(seq);
+  if (!n) throw pyError("IndexError", "Cannot choose from an empty sequence");
+  return pyAt(seq, randomBelow(n));
+}
+
+/** `random.shuffle(x)`: the list itself, in place. */
+export function pyRandomShuffle(x) {
+  for (let i = len(x) - 1; i > 0; i--) {
+    const j = randomBelow(i + 1);
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return null;
+}
+
+/** `random.sample(population, k, *, counts=None)`: `k` different picks, in order picked. */
+export function pyRandomSample(population, k, counts = null) {
+  if (!(Array.isArray(population) || typeof population === "string")) {
+    throw pyError("TypeError", "Population must be a sequence.  For dicts or sets, use sorted(d).");
+  }
+  const n = len(population);
+  if (counts === null) return randomSampleOf(n, k, (j) => pyAt(population, j));
+  const totals = [];
+  let total = 0;
+  for (const count of toList(counts)) totals.push((total = pyAdd(total, count)));
+  if (totals.length !== n) throw pyError("ValueError", "The number of counts does not match the population");
+  totals.pop();
+  if (!isInt(total)) throw pyError("TypeError", "Counts must be integers");
+  if (total < 0) throw pyError("ValueError", "Counts must be non-negative");
+  // CPython samples `range(total)`; positions stand in for it, without making the list.
+  return randomSampleOf(total, k, (pick) => pyAt(population, randomBisect(totals, pick, 0, totals.length)));
+}
+
+/** CPython's sampling of `k` of positions `0..n`, each turned into an item by `item`. */
+function randomSampleOf(n, k, item) {
+  if (!isNum(k)) {
+    throw pyError("TypeError", `'<=' not supported between instances of 'int' and '${typeOf(k)}'`);
+  }
+  if (!(0 <= k && k <= n)) throw pyError("ValueError", "Sample larger than population or is negative");
+  // CPython goes on to make `[None] * k`.
+  if (!isInt(k)) throw pyError("TypeError", `can't multiply sequence by non-int of type '${typeOf(k)}'`);
+  k = Number(k);
+  const result = [];
+  let setsize = 21;
+  if (k > 5) setsize += 4 ** Math.ceil(Math.log(k * 3) / Math.log(4));
+  if (n <= setsize) {
+    const pool = Array.from({ length: n }, (_, i) => i);
+    for (let i = 0; i < k; i++) {
+      const j = randomBelow(n - i);
+      result.push(item(pool[j]));
+      pool[j] = pool[n - i - 1];
+    }
+  } else {
+    const selected = new Set();
+    for (let i = 0; i < k; i++) {
+      let j = randomBelow(n);
+      while (selected.has(j)) j = randomBelow(n);
+      selected.add(j);
+      result.push(item(j));
+    }
+  }
+  return result;
+}
+
+/** Python's `bisect.bisect_right` on numbers. */
+function randomBisect(sorted, x, low, high) {
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (x < sorted[middle]) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
+/** `random.choices(population, weights=None, *, cum_weights=None, k=1)`: `k` picks, with repeats. */
+export function pyRandomChoices(population, weights = null, cumWeights = null, k = 1) {
+  const n = len(population);
+  if (cumWeights === null) {
+    if (weights === null) {
+      return Array.from({ length: integer(k) }, () => pyAt(population, Math.floor(pyRandomRandom() * n)));
+    }
+    if (isInt(weights) && typeof weights !== "boolean") {
+      throw pyError("TypeError", `The number of choices must be a keyword argument: k=${weights}`);
+    }
+    let total = 0;
+    cumWeights = toList(weights).map((weight) => (total = pyAdd(total, weight)));
+  } else if (weights !== null) {
+    throw pyError("TypeError", "Cannot specify both weights and cumulative weights");
+  } else {
+    cumWeights = [...toList(cumWeights)];
+  }
+  if (cumWeights.length !== n) throw pyError("ValueError", "The number of weights does not match the population");
+  if (!n) throw pyError("IndexError", "list index out of range");
+  const total = mathReal(cumWeights[n - 1]);
+  if (total <= 0) throw pyError("ValueError", "Total of weights must be greater than zero");
+  if (!Number.isFinite(total)) throw pyError("ValueError", "Total of weights must be finite");
+  return Array.from({ length: integer(k) }, () =>
+    pyAt(population, randomBisect(cumWeights, pyRandomRandom() * total, 0, n - 1)),
+  );
+}
+
+// --- json --------------------------------------------------------------------
+//
+// `import json`, as CPython's json package does it: `dumps` writes what
+// CPython writes, to the space, escape and digit, and `loads` reads what
+// CPython reads, with CPython's errors, line, column and character included.
+// JavaScript's JSON is not used: its spacing, escapes and errors differ.
+
+/** A JSON string, escaped as CPython escapes it: with `ensure_ascii`, all but printable ASCII. */
+function jsonString(text, ascii) {
+  let out = '"';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const code = text.charCodeAt(i);
+    if (char === '"' || char === "\\") out += "\\" + char;
+    else if (code === 10) out += "\\n";
+    else if (code === 13) out += "\\r";
+    else if (code === 9) out += "\\t";
+    else if (code === 8) out += "\\b";
+    else if (code === 12) out += "\\f";
+    // A character past U+FFFF is two UTF-16 units, each written as CPython writes the pair.
+    else if (code < 0x20 || (ascii && code > 0x7e)) out += "\\u" + code.toString(16).padStart(4, "0");
+    else out += char;
+  }
+  return out + '"';
+}
+
+/** A number as CPython's json writes it: an int's digits, or a float's `repr()`. */
+function jsonNumber(x, allowNan) {
+  if (!Number.isFinite(x)) {
+    if (!allowNan) {
+      throw pyError("ValueError", `Out of range float values are not JSON compliant: ${mathFloatText(x)}`);
+    }
+    return Number.isNaN(x) ? "NaN" : x > 0 ? "Infinity" : "-Infinity";
+  }
+  // Past 1e16, a whole number is a float approximation here; CPython writes floats so from there.
+  if (Number.isInteger(x) && Math.abs(x) < 1e16) return String(x);
+  return mathFloatText(x);
+}
+
+/** `json.dumps(obj, *, skipkeys=False, ensure_ascii=True, allow_nan=True, indent=None, separators=None, sort_keys=False)`. */
+export function pyJsonDumps(obj, skipkeys = false, ensureAscii = true, allowNan = true, indent = null, separators = null, sortKeys = false) {
+  if (indent !== null && !isNum(indent) && typeof indent !== "string") {
+    throw pyError("TypeError", `can't multiply sequence by non-int of type '${typeOf(indent)}'`);
+  }
+  if (isNum(indent) && !isInt(indent)) {
+    throw pyError("TypeError", `can't multiply sequence by non-int of type '${typeOf(indent)}'`);
+  }
+  const step = indent === null ? null : typeof indent === "string" ? indent : " ".repeat(Math.max(0, Number(indent)));
+  let [itemSeparator, keySeparator] = step === null ? [", ", ": "] : [",", ": "];
+  if (separators !== null) [itemSeparator, keySeparator] = [...toList(separators)];
+  const ascii = truthy(ensureAscii);
+  const nan = truthy(allowNan);
+  const open = new Set();
+  const write = (value, level) => {
+    if (typeof value === "string") return jsonString(value, ascii);
+    if (value === null || value === undefined) return "null";
+    if (value === true) return "true";
+    if (value === false) return "false";
+    if (typeof value === "number") return jsonNumber(value, nan);
+    const list = Array.isArray(value);
+    if (!list && !isDict(value)) {
+      throw pyError("TypeError", `Object of type ${isRecord(value) ? value[RECORD].short ?? typeOf(value) : typeOf(value)} is not JSON serializable`);
+    }
+    let entries = list ? value : Object.entries(value);
+    if (!entries.length) return list ? "[]" : "{}";
+    if (open.has(value)) throw pyError("ValueError", "Circular reference detected");
+    open.add(value);
+    if (!list && truthy(sortKeys)) entries = sorted(entries, (entry) => entry[0]);
+    const inner = step === null ? "" : "\n" + step.repeat(level + 1);
+    const parts = entries.map((entry) =>
+      list ? write(entry, level + 1) : jsonString(entry[0], ascii) + keySeparator + write(entry[1], level + 1),
+    );
+    open.delete(value);
+    const close = step === null ? "" : "\n" + step.repeat(level);
+    return (list ? "[" : "{") + inner + parts.join(itemSeparator + inner) + close + (list ? "]" : "}");
+  };
+  // `skipkeys`: every dict key is already a str in spidder, so there is never one to skip.
+  void skipkeys;
+  return write(obj, 0);
+}
+
+/** CPython's `JSONDecodeError`: a `ValueError` that says where, in characters, not UTF-16 units. */
+function jsonError(message, doc, at) {
+  const before = [...doc.slice(0, at)];
+  const pos = before.length;
+  const line = before.filter((char) => char === "\n").length + 1;
+  const column = pos - before.lastIndexOf("\n");
+  return pyError("JSONDecodeError", `${message}: line ${line} column ${column} (char ${pos})`);
+}
+
+const JSON_SPACE = " \t\n\r";
+const JSON_ESCAPES = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+const JSON_NUMBER = /(-?(?:0|[1-9][0-9]*))(\.[0-9]+)?([eE][-+]?[0-9]+)?/y;
+
+/** `json.loads(s)`: a JSON document as dicts, lists, strs, ints, floats, bools and None. */
+export function pyJsonLoads(doc) {
+  if (typeof doc !== "string") {
+    throw pyError("TypeError", `the JSON object must be str, bytes or bytearray, not ${typeOf(doc)}`);
+  }
+  if (doc.startsWith("﻿")) throw jsonError("Unexpected UTF-8 BOM (decode using utf-8-sig)", doc, 0);
+  const space = (at) => {
+    while (at < doc.length && JSON_SPACE.includes(doc[at])) at++;
+    return at;
+  };
+  const hex = (at) => {
+    const digits = doc.slice(at + 1, at + 5);
+    if (!/^[0-9A-Fa-f]{4}$/.test(digits)) throw jsonError("Invalid \\uXXXX escape", doc, at);
+    return parseInt(digits, 16);
+  };
+  const string = (end) => {
+    const begin = end - 1;
+    let out = "";
+    for (;;) {
+      let at = end;
+      while (at < doc.length && doc[at] !== '"' && doc[at] !== "\\" && doc.charCodeAt(at) >= 0x20) at++;
+      if (at >= doc.length) throw jsonError("Unterminated string starting at", doc, begin);
+      out += doc.slice(end, at);
+      const terminator = doc[at];
+      end = at + 1;
+      if (terminator === '"') return [out, end];
+      // CPython's C scanner, which it runs, words these two without the character.
+      if (terminator !== "\\") throw jsonError("Invalid control character at", doc, at);
+      if (end >= doc.length) throw jsonError("Unterminated string starting at", doc, begin);
+      const escape = doc[end];
+      if (escape !== "u") {
+        if (!Object.hasOwn(JSON_ESCAPES, escape)) throw jsonError("Invalid \\escape", doc, end - 1);
+        out += JSON_ESCAPES[escape];
+        end += 1;
+        continue;
+      }
+      let code = hex(end);
+      end += 5;
+      if (code >= 0xd800 && code <= 0xdbff && doc.slice(end, end + 2) === "\\u") {
+        const low = hex(end + 1);
+        if (low >= 0xdc00 && low <= 0xdfff) {
+          code = 0x10000 + (((code - 0xd800) << 10) | (low - 0xdc00));
+          end += 6;
+        }
+      }
+      out += String.fromCodePoint(code);
+    }
+  };
+  const expected = (at) => jsonError("Expecting value", doc, at);
+  const value = (at) => {
+    const char = doc[at];
+    if (char === undefined) throw expected(at);
+    if (char === '"') return string(at + 1);
+    if (char === "{") return object(at + 1);
+    if (char === "[") return array(at + 1);
+    if (doc.startsWith("null", at)) return [null, at + 4];
+    if (doc.startsWith("true", at)) return [true, at + 4];
+    if (doc.startsWith("false", at)) return [false, at + 5];
+    JSON_NUMBER.lastIndex = at;
+    const number = JSON_NUMBER.exec(doc);
+    if (number) return [Number(number[0]), JSON_NUMBER.lastIndex];
+    if (doc.startsWith("NaN", at)) return [NaN, at + 3];
+    if (doc.startsWith("Infinity", at)) return [Infinity, at + 8];
+    if (doc.startsWith("-Infinity", at)) return [-Infinity, at + 9];
+    throw expected(at);
+  };
+  const object = (end) => {
+    const dict = {};
+    let next = doc[end];
+    if (next !== '"') {
+      end = space(end);
+      next = doc[end];
+      if (next === "}") return [dict, end + 1];
+      if (next !== '"') throw jsonError("Expecting property name enclosed in double quotes", doc, end);
+    }
+    end += 1;
+    for (;;) {
+      let key;
+      [key, end] = string(end);
+      if (doc[end] !== ":") {
+        end = space(end);
+        if (doc[end] !== ":") throw jsonError("Expecting ':' delimiter", doc, end);
+      }
+      end = space(end + 1);
+      let item;
+      [item, end] = value(end);
+      // A key of `__proto__` is a key like any other, as in Python.
+      Object.defineProperty(dict, key, { value: item, writable: true, enumerable: true, configurable: true });
+      end = space(end);
+      next = doc[end] ?? "";
+      end += 1;
+      if (next === "}") return [dict, end];
+      if (next !== ",") throw jsonError("Expecting ',' delimiter", doc, end - 1);
+      const comma = end - 1;
+      end = space(end);
+      next = doc[end] ?? "";
+      end += 1;
+      if (next !== '"') {
+        if (next === "}") throw jsonError("Illegal trailing comma before end of object", doc, comma);
+        throw jsonError("Expecting property name enclosed in double quotes", doc, end - 1);
+      }
+    }
+  };
+  const array = (end) => {
+    const list = [];
+    end = space(end);
+    if (doc[end] === "]") return [list, end + 1];
+    for (;;) {
+      let item;
+      [item, end] = value(end);
+      list.push(item);
+      end = space(end);
+      const next = doc[end] ?? "";
+      end += 1;
+      if (next === "]") return [list, end];
+      if (next !== ",") throw jsonError("Expecting ',' delimiter", doc, end - 1);
+      const comma = end - 1;
+      end = space(end);
+      if (doc[end] === "]") throw jsonError("Illegal trailing comma before end of array", doc, comma);
+    }
+  };
+  const [result, end] = value(space(0));
+  const rest = space(end);
+  if (rest !== doc.length) throw jsonError("Extra data", doc, rest);
+  return result;
+}
+
+// --- datetime ----------------------------------------------------------------
+//
+// `import datetime`, as CPython's datetime module does it: `date`,
+// `datetime`, `time`, `timedelta` and `timezone`, with the same calendar
+// (proleptic Gregorian, years 1 to 9999), the same arithmetic and rounding,
+// the same `str()`, `repr()`, `isoformat()` and `strftime()`, and the same
+// errors. Each is a record of its fields, so `.year` and `==` work as for a
+// `@dataclass`; the record's hooks give it Python's operators, ordering,
+// hashing and format specs. A time of day is kept as whole microseconds, a
+// moment as its day and its microsecond of the day, so both stay exact.
+// Local time is the browser's.
+
+const DT_DAY = 86400000000; // microseconds
+const DT_MONTH_DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const DT_DAYS_BEFORE = [-1, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const DT_DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DT_MONTH_NAMES = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+const dtLeap = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+const dtMonthDays = (year, month) => (month === 2 && dtLeap(year) ? 29 : DT_MONTH_DAYS[month]);
+const dtPad = (n, width = 2) => String(n).padStart(width, "0");
+
+/** CPython's `_ymd2ord`: days since 0001-01-01, which is day 1. */
+function dtOrdinal(year, month, day) {
+  const y = year - 1;
+  return y * 365 + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) +
+    DT_DAYS_BEFORE[month] + (month > 2 && dtLeap(year) ? 1 : 0) + day;
+}
+
+/** CPython's `_ord2ymd`. */
+function dtFromOrdinal(n) {
+  n -= 1;
+  const n400 = Math.floor(n / 146097);
+  n %= 146097;
+  const n100 = Math.floor(n / 36524);
+  n %= 36524;
+  const n4 = Math.floor(n / 1461);
+  n %= 1461;
+  const n1 = Math.floor(n / 365);
+  n %= 365;
+  const year = n400 * 400 + 1 + n100 * 100 + n4 * 4 + n1;
+  if (n1 === 4 || n100 === 4) return [year - 1, 12, 31];
+  const leap = n1 === 3 && (n4 !== 24 || n100 === 3);
+  let month = (n + 50) >> 5;
+  let before = DT_DAYS_BEFORE[month] + (month > 2 && leap ? 1 : 0);
+  if (before > n) {
+    month -= 1;
+    before -= DT_MONTH_DAYS[month] + (month === 2 && leap ? 1 : 0);
+  }
+  return [year, month, n - before + 1];
+}
+
+/** A whole number argument, as CPython's datetime takes one. */
+const dtInt = (value) => integer(value);
+
+function dtCheckDate(year, month, day) {
+  [year, month, day] = [dtInt(year), dtInt(month), dtInt(day)];
+  if (year < 1 || year > 9999) throw pyError("ValueError", `year must be in 1..9999, not ${year}`);
+  if (month < 1 || month > 12) throw pyError("ValueError", `month must be in 1..12, not ${month}`);
+  const last = dtMonthDays(year, month);
+  if (day < 1 || day > last) {
+    throw pyError("ValueError", `day ${day} must be in range 1..${last} for month ${month} in year ${year}`);
+  }
+  return [year, month, day];
+}
+
+function dtCheckTime(hour, minute, second, microsecond, tzinfo) {
+  const parts = [["hour", hour, 23], ["minute", minute, 59], ["second", second, 59], ["microsecond", microsecond, 999999]];
+  const values = parts.map(([name, value, most]) => {
+    value = dtInt(value);
+    if (value < 0 || value > most) throw pyError("ValueError", `${name} must be in 0..${most}, not ${value}`);
+    return value;
+  });
+  if (tzinfo !== null && !(tzinfo instanceof DtTimezone)) {
+    throw pyError("TypeError", `tzinfo argument must be None or of a tzinfo subclass, not type '${typeOf(tzinfo)}'`);
+  }
+  return values;
+}
+
+/** A class of records with Python's name, `datetime.date`, and its hooks. */
+function dtClass(name, fields, hooks) {
+  const made = class {};
+  Object.defineProperty(made, "name", { value: `datetime.${name}` });
+  made.prototype[RECORD] = { fields, short: name, ...hooks };
+  return made;
+}
+
+const dtNew = (cls, values) => Object.freeze(Object.assign(new cls(), values));
+
+// --- timedelta: whole microseconds, kept as days, seconds and microseconds.
+
+/** A float or int as an exact fraction of BigInts, for CPython's exact rounding. */
+function dtRatio(x) {
+  if (Number.isInteger(x)) return [BigInt(x), 1n];
+  if (!Number.isFinite(x)) throw pyError("ValueError", "cannot convert float NaN to integer");
+  let [mantissa, scale] = [x, 1n];
+  while (!Number.isInteger(mantissa)) {
+    mantissa *= 2;
+    scale *= 2n;
+  }
+  return [BigInt(mantissa), scale];
+}
+
+/** `num / den`, rounded half to even, as CPython rounds microseconds. */
+function dtRound(num, den) {
+  if (den < 0n) [num, den] = [-num, -den];
+  let q = num / den;
+  let r = num % den;
+  if (r < 0n) [q, r] = [q - 1n, r + den];
+  if (2n * r > den || (2n * r === den && q % 2n !== 0n)) q += 1n;
+  return q;
+}
+
+function dtDelta(micros) {
+  const days = micros >= 0n ? micros / 86400000000n : -((-micros + 86399999999n) / 86400000000n);
+  const rest = Number(micros - days * 86400000000n);
+  if (days > 999999999n || days < -999999999n) {
+    throw pyError("OverflowError", `days=${days}; must have magnitude <= 999999999`);
+  }
+  return dtNew(DtTimedelta, { days: Number(days), seconds: Math.floor(rest / 1000000), microseconds: rest % 1000000 });
+}
+
+const dtMicros = (delta) => BigInt(delta.days) * 86400000000n + BigInt(delta.seconds * 1000000 + delta.microseconds);
+
+/** `a / b` of two BigInts, as close as a float gets: its whole part, then the rest. */
+const dtQuotient = (a, b) => Number(a / b) + Number(a % b) / Number(b);
+const isDtDelta = (value) => value instanceof DtTimedelta;
+
+/** `timedelta(days=0, seconds=0, microseconds=0, milliseconds=0, minutes=0, hours=0, weeks=0)`. */
+export function pyDtTimedelta(days = 0, seconds = 0, microseconds = 0, milliseconds = 0, minutes = 0, hours = 0, weeks = 0) {
+  const parts = [[days, 86400000000n, "days"], [seconds, 1000000n, "seconds"], [microseconds, 1n, "microseconds"],
+    [milliseconds, 1000n, "milliseconds"], [minutes, 60000000n, "minutes"], [hours, 3600000000n, "hours"], [weeks, 604800000000n, "weeks"]];
+  let [num, den] = [0n, 1n];
+  for (const [value, unit, name] of parts) {
+    if (!isNum(value)) throw pyError("TypeError", `unsupported type for timedelta ${name} component: ${typeOf(value)}`);
+    const [n, d] = dtRatio(Number(value));
+    [num, den] = [num * d + n * unit * den, den * d];
+  }
+  return dtDelta(dtRound(num, den));
+}
+
+function dtDeltaText(delta, forStr) {
+  if (!forStr) {
+    const shown = [["days", delta.days], ["seconds", delta.seconds], ["microseconds", delta.microseconds]]
+      .filter(([, value]) => value).map(([name, value]) => `${name}=${value}`);
+    return `datetime.timedelta(${shown.join(", ") || "0"})`;
+  }
+  const clock = `${Math.floor(delta.seconds / 3600)}:${dtPad(Math.floor(delta.seconds / 60) % 60)}:${dtPad(delta.seconds % 60)}`;
+  const fraction = delta.microseconds ? "." + dtPad(delta.microseconds, 6) : "";
+  const days = delta.days ? `${delta.days} day${Math.abs(delta.days) === 1 ? "" : "s"}, ` : "";
+  return days + clock + fraction;
+}
+
+/** Python's operators on two timedeltas, or a timedelta and a number. */
+function dtDeltaOperate(symbol, delta, other, reflected) {
+  const micros = dtMicros(delta);
+  const zero = () => pyError("ZeroDivisionError", "division by zero");
+  if (symbol === "neg") return dtDelta(-micros);
+  if (symbol === "abs") return micros < 0n ? dtDelta(-micros) : delta;
+  if (isDtDelta(other)) {
+    const theirs = dtMicros(other);
+    const [a, b] = reflected ? [theirs, micros] : [micros, theirs];
+    if (symbol === "+") return dtDelta(a + b);
+    if (symbol === "-") return dtDelta(a - b);
+    if (b === 0n && (symbol === "/" || symbol === "//" || symbol === "%")) throw zero();
+    if (symbol === "/") return dtQuotient(a, b);
+    if (symbol === "//") return Number(a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n));
+    if (symbol === "%") return dtDelta(((a % b) + b) % b);
+    return undefined;
+  }
+  if (symbol === "*" && (typeof other === "string" || Array.isArray(other))) {
+    throw pyError("TypeError", `can't multiply sequence by non-int of type 'datetime.timedelta'`);
+  }
+  if (!isNum(other)) return undefined;
+  if (symbol === "*") {
+    const [n, d] = dtRatio(Number(other));
+    return dtDelta(dtRound(micros * n, d));
+  }
+  if (reflected) return undefined;
+  if (symbol === "/" || (symbol === "//" && isInt(other))) {
+    if (Number(other) === 0) throw zero();
+    const [n, d] = dtRatio(Number(other));
+    if (symbol === "/") return dtDelta(dtRound(micros * d, n));
+    const q = micros / n;
+    return dtDelta(q - (micros % n !== 0n && (micros < 0n) !== (n < 0n) ? 1n : 0n));
+  }
+  return undefined;
+}
+
+const DtTimedelta = dtClass("timedelta", ["days", "seconds", "microseconds"], {
+  text: dtDeltaText,
+  bool: (delta) => Boolean(delta.days || delta.seconds || delta.microseconds),
+  compare: (a, b) => (isDtDelta(b) ? Number(dtMicros(a) - dtMicros(b)) : undefined),
+  hash: (delta) => String(dtMicros(delta)),
+  operate: dtDeltaOperate,
+  format: (delta, spec) => (spec === "" ? dtDeltaText(delta, true) : undefined),
+  methods: {
+    total_seconds: (delta) => dtQuotient(dtMicros(delta), 1000000n),
+  },
+});
+
+// --- timezone: a fixed offset from UTC, in microseconds.
+
+function dtZone(offset, name) {
+  return dtNew(DtTimezone, { offset, name });
+}
+
+/** `UTC+05:30`, as CPython names a timezone without a name. */
+function dtOffsetText(micros, colon = ":", utcName = false) {
+  if (utcName && micros === 0) return "UTC";
+  const sign = micros < 0 ? "-" : "+";
+  let rest = Math.abs(micros);
+  const hours = Math.floor(rest / 3600e6);
+  rest -= hours * 3600e6;
+  const minutes = Math.floor(rest / 60e6);
+  rest -= minutes * 60e6;
+  const seconds = Math.floor(rest / 1e6);
+  const fraction = rest - seconds * 1e6;
+  let text = sign + dtPad(hours) + colon + dtPad(minutes);
+  if (seconds || fraction) text += colon + dtPad(seconds);
+  if (fraction) text += "." + dtPad(fraction, 6);
+  return (utcName ? "UTC" : "") + text;
+}
+
+const DtTimezone = dtClass("timezone", [], {
+  text: (zone, forStr) => {
+    if (forStr) return zone.name ?? dtOffsetText(zone.offset, ":", true);
+    if (zone.offset === 0 && zone.name === null) return "datetime.timezone.utc";
+    const delta = dtDeltaText(dtDelta(BigInt(zone.offset)), false);
+    return `datetime.timezone(${delta}${zone.name === null ? "" : ", " + repr(zone.name)})`;
+  },
+  eq: (a, b) => b instanceof DtTimezone && a.offset === b.offset,
+  hash: (zone) => String(zone.offset),
+  methods: {
+    utcoffset: (zone) => dtDelta(BigInt(zone.offset)),
+    tzname: (zone) => zone.name ?? dtOffsetText(zone.offset, ":", true),
+    dst: () => null,
+  },
+});
+
+const DT_UTC = dtZone(0, null);
+
+/** `timezone.utc`. */
+export function pyDtUtc() {
+  return DT_UTC;
+}
+
+/** `timezone(offset, name=None)`. */
+export function pyDtTimezone(offset, name = null) {
+  if (!isDtDelta(offset)) {
+    throw pyError("TypeError", `timezone() argument 1 must be datetime.timedelta, not ${typeOf(offset)}`);
+  }
+  if (name !== null && typeof name !== "string") {
+    throw pyError("TypeError", `timezone() argument 2 must be str, not ${typeOf(name)}`);
+  }
+  const micros = Number(dtMicros(offset));
+  if (Math.abs(micros) >= DT_DAY) {
+    throw pyError(
+      "ValueError",
+      `offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not ${dtDeltaText(offset, false)}`,
+    );
+  }
+  return micros === 0 && name === null ? DT_UTC : dtZone(micros, name);
+}
+
+// --- date, datetime and time.
+
+const isDtDate = (value) => value instanceof DtDate;
+const isDtDatetime = (value) => value instanceof DtDatetime;
+const isDtTime = (value) => value instanceof DtTime;
+
+/** A date's or datetime's day, as an ordinal, and a datetime's microsecond of that day. */
+const dtDayOf = (value) => dtOrdinal(value.year, value.month, value.day);
+const dtClockOf = (value) => ((value.hour * 60 + value.minute) * 60 + value.second) * 1e6 + value.microsecond;
+
+function dtDateFrom(ordinal) {
+  if (ordinal < 1 || ordinal > 3652059) throw pyError("OverflowError", "date value out of range");
+  const [year, month, day] = dtFromOrdinal(ordinal);
+  return dtNew(DtDate, { year, month, day });
+}
+
+/** A datetime `micros` after the start of day `ordinal`, carried into whole days. */
+function dtMoment(ordinal, micros, tzinfo) {
+  const days = Math.floor(micros / DT_DAY);
+  ordinal += days;
+  micros -= days * DT_DAY;
+  if (ordinal < 1 || ordinal > 3652059) throw pyError("OverflowError", "date value out of range");
+  const [year, month, day] = dtFromOrdinal(ordinal);
+  const second = Math.floor(micros / 1e6);
+  return dtNew(DtDatetime, {
+    year, month, day,
+    hour: Math.floor(second / 3600), minute: Math.floor(second / 60) % 60, second: second % 60,
+    microsecond: micros % 1e6, tzinfo,
+  });
+}
+
+/** An aware datetime's moment in UTC, as [day, microsecond of day]; a naive one's as written. */
+function dtUtc(value) {
+  const micros = dtClockOf(value) - (value.tzinfo ? value.tzinfo.offset : 0);
+  const days = Math.floor(micros / DT_DAY);
+  return [dtDayOf(value) + days, micros - days * DT_DAY];
+}
+
+function dtDatetimeCompare(a, b) {
+  if (!isDtDatetime(b)) return undefined;
+  if (!a.tzinfo !== !b.tzinfo) throw pyError("TypeError", "can't compare offset-naive and offset-aware datetimes");
+  const [x, y] = [dtUtc(a), dtUtc(b)];
+  return x[0] - y[0] || x[1] - y[1];
+}
+
+function dtTimeCompare(a, b) {
+  if (!isDtTime(b)) return undefined;
+  if (!a.tzinfo !== !b.tzinfo) throw pyError("TypeError", "can't compare offset-naive and offset-aware times");
+  return dtClockOf(a) - (a.tzinfo?.offset ?? 0) - (dtClockOf(b) - (b.tzinfo?.offset ?? 0));
+}
+
+/** `HH:MM:SS.ffffff+05:30`, cut to `timespec`, as CPython's isoformat writes a time. */
+function dtClockText(value, timespec = "auto") {
+  if (typeof timespec !== "string") throw pyError("TypeError", `isoformat() argument 'timespec' must be str, not ${typeOf(timespec)}`);
+  const spec = timespec === "auto" ? (value.microsecond ? "microseconds" : "seconds") : timespec;
+  const parts = { hours: 1, minutes: 2, seconds: 3, milliseconds: 4, microseconds: 5 }[spec];
+  if (!parts) throw pyError("ValueError", "Unknown timespec value");
+  let text = dtPad(value.hour);
+  if (parts > 1) text += ":" + dtPad(value.minute);
+  if (parts > 2) text += ":" + dtPad(value.second);
+  if (parts === 4) text += "." + dtPad(Math.floor(value.microsecond / 1000), 3);
+  if (parts === 5) text += "." + dtPad(value.microsecond, 6);
+  return text + (value.tzinfo ? dtOffsetText(value.tzinfo.offset) : "");
+}
+
+const dtDateText = (value) => `${dtPad(value.year, 4)}-${dtPad(value.month)}-${dtPad(value.day)}`;
+
+/** CPython's repr of a time or datetime: trailing zero microsecond and second left out. */
+function dtReprTail(value, head) {
+  const parts = [...head, value.hour, value.minute, value.second, value.microsecond];
+  if (parts.at(-1) === 0) parts.pop();
+  if (parts.at(-1) === 0) parts.pop();
+  return parts.join(", ") + (value.tzinfo ? `, tzinfo=${repr(value.tzinfo)}` : "");
+}
+
+/** The ISO calendar: [ISO year, week, weekday], as CPython's isocalendar works it out. */
+function dtIso(value) {
+  let year = value.year;
+  const firstMonday = (y) => {
+    const first = dtOrdinal(y, 1, 1);
+    const weekday = (first + 6) % 7;
+    let monday = first - weekday;
+    if (weekday > 3) monday += 7;
+    return monday;
+  };
+  const today = dtDayOf(value);
+  let week1 = firstMonday(year);
+  let [week, day] = [Math.floor((today - week1) / 7), (today - week1) % 7];
+  if (today < week1) {
+    year -= 1;
+    week1 = firstMonday(year);
+    [week, day] = [Math.floor((today - week1) / 7), (today - week1) % 7];
+  } else if (week >= 52 && today >= firstMonday(year + 1)) {
+    year += 1;
+    week = 0;
+  }
+  return [year, week + 1, ((today + 6) % 7) + 1];
+}
+
+/** `strftime(format)`, as glibc's in the C locale, with CPython's %f, %z, %:z and %Z. */
+function dtStrftime(value, format) {
+  if (typeof format !== "string") throw pyError("TypeError", `strftime() argument 1 must be str, not ${typeOf(format)}`);
+  const date = isDtTime(value) ? { year: 1900, month: 1, day: 1 } : value;
+  const clock = isDtDate(value) ? { hour: 0, minute: 0, second: 0, microsecond: 0, tzinfo: null } : value;
+  const ordinal = dtOrdinal(date.year, date.month, date.day);
+  const weekday = (ordinal + 6) % 7;
+  const yday = ordinal - dtOrdinal(date.year, 1, 1);
+  const hour12 = clock.hour % 12 || 12;
+  const iso = () => dtIso(date);
+  const zone = clock.tzinfo;
+  const codes = {
+    a: () => DT_DAY_NAMES[weekday].slice(0, 3),
+    A: () => DT_DAY_NAMES[weekday],
+    w: () => String((weekday + 1) % 7),
+    u: () => String(weekday + 1),
+    d: () => dtPad(date.day),
+    e: () => String(date.day).padStart(2, " "),
+    b: () => DT_MONTH_NAMES[date.month].slice(0, 3),
+    h: () => DT_MONTH_NAMES[date.month].slice(0, 3),
+    B: () => DT_MONTH_NAMES[date.month],
+    m: () => dtPad(date.month),
+    y: () => dtPad(date.year % 100),
+    Y: () => dtPad(date.year, 4),
+    C: () => dtPad(Math.floor(date.year / 100)),
+    G: () => dtPad(iso()[0], 4),
+    g: () => dtPad(iso()[0] % 100),
+    V: () => dtPad(iso()[1]),
+    j: () => dtPad(yday + 1, 3),
+    U: () => dtPad(Math.floor((yday + 7 - ((weekday + 1) % 7)) / 7)),
+    W: () => dtPad(Math.floor((yday + 7 - weekday) / 7)),
+    H: () => dtPad(clock.hour),
+    k: () => String(clock.hour).padStart(2, " "),
+    I: () => dtPad(hour12),
+    l: () => String(hour12).padStart(2, " "),
+    p: () => (clock.hour < 12 ? "AM" : "PM"),
+    M: () => dtPad(clock.minute),
+    S: () => dtPad(clock.second),
+    f: () => dtPad(clock.microsecond, 6),
+    z: () => (zone ? dtOffsetText(zone.offset, "") : ""),
+    Z: () => (zone ? zone.name ?? dtOffsetText(zone.offset, ":", true) : ""),
+    // glibc writes the year in %c as it is; CPython pads only its own %Y.
+    c: () => run("%a %b %e %H:%M:%S ") + date.year,
+    x: () => run("%m/%d/%y"),
+    D: () => run("%m/%d/%y"),
+    X: () => run("%H:%M:%S"),
+    T: () => run("%H:%M:%S"),
+    F: () => run("%Y-%m-%d"),
+    R: () => run("%H:%M"),
+    r: () => run("%I:%M:%S %p"),
+    n: () => "\n",
+    t: () => "\t",
+    "%": () => "%",
+  };
+  const run = (text) =>
+    text.replace(/%(:z|.)/gs, (whole, code) =>
+      code === ":z" ? (zone ? dtOffsetText(zone.offset) : "") : Object.hasOwn(codes, code) ? codes[code]() : whole,
+    );
+  return run(format);
+}
+
+/** `datetime.strptime(text, format)`, as CPython's _strptime reads it. */
+function dtStrptime(text, format) {
+  for (const [value, which] of [[text, 1], [format, 2]]) {
+    if (typeof value !== "string") throw pyError("TypeError", `strptime() argument ${which} must be str, not ${typeOf(value)}`);
+  }
+  const names = (list) => list.filter(Boolean).map((name) => name.toLowerCase()).sort((a, b) => b.length - a.length).join("|");
+  const patterns = {
+    d: "(?<d>3[01]|[12]\\d|0[1-9]|[1-9]| [1-9])",
+    f: "(?<f>\\d{1,6})",
+    H: "(?<H>2[0-3]|[0-1]\\d|\\d)",
+    I: "(?<I>1[0-2]|0[1-9]|[1-9]| [1-9])",
+    j: "(?<j>36[0-6]|3[0-5]\\d|[12]\\d\\d|0[1-9]\\d|00[1-9]|[1-9]\\d|0[1-9]|[1-9])",
+    m: "(?<m>1[0-2]|0[1-9]|[1-9])",
+    M: "(?<M>[0-5]\\d|\\d)",
+    S: "(?<S>6[0-1]|[0-5]\\d|\\d)",
+    w: "(?<w>[0-6])",
+    u: "(?<u>[1-7])",
+    y: "(?<y>\\d\\d)",
+    Y: "(?<Y>\\d\\d\\d\\d)",
+    z: "(?<z>[+-]\\d\\d:?[0-5]\\d(:?[0-5]\\d(\\.\\d{1,6})?)?|(?-i:Z))",
+    A: `(?<A>${names(DT_DAY_NAMES)})`,
+    a: `(?<a>${names(DT_DAY_NAMES.map((name) => name.slice(0, 3)))})`,
+    B: `(?<B>${names(DT_MONTH_NAMES)})`,
+    b: `(?<b>${names(DT_MONTH_NAMES.map((name) => name.slice(0, 3)))})`,
+    p: "(?<p>am|pm)",
+    Z: "(?<Z>utc|gmt)",
+    "%": "%",
+  };
+  const composite = { c: "%a %b %d %H:%M:%S %Y", x: "%m/%d/%y", X: "%H:%M:%S" };
+  const seen = new Set();
+  const build = (pattern) => {
+    let out = "";
+    for (let i = 0; i < pattern.length; i++) {
+      const char = pattern[i];
+      if (char !== "%") {
+        out += /\s/.test(char) ? "\\s+" : char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        if (/\s/.test(char)) while (/\s/.test(pattern[i + 1] ?? "")) i++;
+        continue;
+      }
+      const code = pattern[++i];
+      if (code === undefined) throw pyError("ValueError", `stray % in format '${format}'`);
+      if (Object.hasOwn(composite, code)) {
+        out += build(composite[code]);
+        continue;
+      }
+      if (!Object.hasOwn(patterns, code)) {
+        throw pyError("ValueError", `'${code}' is a bad directive in format '${format}'`);
+      }
+      if (code !== "%" && seen.has(code)) {
+        throw pyError("ValueError", `redefinition of group name '${code}' as group ${seen.size + 1}; was group ${[...seen].indexOf(code) + 1}`);
+      }
+      if (code !== "%") seen.add(code);
+      out += patterns[code];
+    }
+    return out;
+  };
+  const found = new RegExp(build(format), "iy").exec(text);
+  if (!found) throw pyError("ValueError", `time data ${repr(text)} does not match format ${repr(format)}`);
+  if (found[0].length !== text.length) {
+    throw pyError("ValueError", `unconverted data remains: ${text.slice(found[0].length)}`);
+  }
+  const g = found.groups ?? {};
+  let year = g.Y !== undefined ? Number(g.Y) : g.y !== undefined ? Number(g.y) + (Number(g.y) < 69 ? 2000 : 1900) : 1900;
+  let month = 1;
+  if (g.m !== undefined) month = Number(g.m);
+  else if (g.B !== undefined) month = DT_MONTH_NAMES.findIndex((name) => name.toLowerCase() === g.B.toLowerCase());
+  else if (g.b !== undefined) month = DT_MONTH_NAMES.findIndex((name) => name.slice(0, 3).toLowerCase() === g.b.toLowerCase());
+  let day = g.d !== undefined ? Number(g.d) : 1;
+  let hour = g.H !== undefined ? Number(g.H) : 0;
+  if (g.I !== undefined) {
+    hour = Number(g.I) % 12;
+    if (g.p !== undefined && g.p.toLowerCase() === "pm") hour += 12;
+  }
+  const minute = g.M !== undefined ? Number(g.M) : 0;
+  const second = g.S !== undefined ? Number(g.S) : 0;
+  const microsecond = g.f !== undefined ? Number(g.f.padEnd(6, "0")) : 0;
+  let tzinfo = null;
+  if (g.z !== undefined) {
+    if (g.z.toUpperCase() === "Z") tzinfo = DT_UTC;
+    else {
+      const z = g.z.replace(/:/g, "");
+      const sign = z[0] === "-" ? -1 : 1;
+      const micros = ((Number(z.slice(1, 3)) * 60 + Number(z.slice(3, 5))) * 60 + Number(z.slice(5, 7) || 0)) * 1e6 +
+        Number((z.slice(8) || "").padEnd(6, "0") || 0);
+      tzinfo = micros === 0 ? DT_UTC : dtZone(sign * micros, null);
+    }
+  }
+  if (g.j !== undefined && g.m === undefined && g.d === undefined && g.b === undefined && g.B === undefined) {
+    [year, month, day] = dtFromOrdinal(dtOrdinal(year, 1, 1) + Number(g.j) - 1);
+  }
+  return pyDtDatetime(year, month, day, hour, minute, second, microsecond, tzinfo);
+}
+
+/** The local time the browser keeps, at `millis` since 1970, as a naive datetime. */
+function dtLocal(millis, micros = 0) {
+  const at = new Date(millis);
+  const date = dtCheckDate(at.getFullYear(), at.getMonth() + 1, at.getDate());
+  return pyDtDatetime(...date, at.getHours(), at.getMinutes(), at.getSeconds(), at.getMilliseconds() * 1000 + micros, null);
+}
+
+/** A moment `micros` after 1970 in UTC, in `zone`, or in local time when there is none. */
+function dtAt(micros, zone) {
+  if (zone === null) return dtLocal(Math.floor(micros / 1000), ((micros % 1000) + 1000) % 1000);
+  if (!(zone instanceof DtTimezone)) {
+    throw pyError("TypeError", `tzinfo argument must be None or of a tzinfo subclass, not type '${typeOf(zone)}'`);
+  }
+  return dtMoment(719163, micros + zone.offset, zone);
+}
+
+/** Microseconds since 1970 in UTC, for a datetime: a naive one is taken as local time. */
+function dtEpoch(value) {
+  if (value.tzinfo) {
+    const [day, micros] = dtUtc(value);
+    return (day - 719163) * DT_DAY + micros;
+  }
+  const local = new Date(2000, 0, 1);
+  local.setFullYear(value.year, value.month - 1, value.day);
+  local.setHours(value.hour, value.minute, value.second, Math.floor(value.microsecond / 1000));
+  return local.getTime() * 1000 + (value.microsecond % 1000);
+}
+
+/** A local timezone at a moment: its offset, as the browser has it then, with no name. */
+const dtLocalZone = (millis) => {
+  const offset = -new Date(millis).getTimezoneOffset() * 60e6;
+  return offset === 0 ? DT_UTC : dtZone(offset, null);
+};
+
+/** `replace(**changes)` for a date, datetime or time: a new one, checked as a new one is. */
+function dtReplace(value, args, named, fields, make) {
+  if (args.length > fields.length) {
+    throw pyError("TypeError", `replace() takes at most ${fields.length} arguments (${args.length} given)`);
+  }
+  for (const key of Object.keys(named)) {
+    if (!fields.includes(key)) throw pyError("TypeError", `replace() got an unexpected keyword argument '${key}'`);
+  }
+  return make(...fields.map((field, i) => (i < args.length ? args[i] : Object.hasOwn(named, field) ? named[field] : value[field])));
+}
+
+/** A method's arguments, by position then name, with defaults: `params` is [[name, default], ...]. */
+function dtArgs(name, args, named, params) {
+  if (args.length > params.length) {
+    throw pyError("TypeError", `${name}() takes at most ${params.length} argument${params.length === 1 ? "" : "s"} (${args.length} given)`);
+  }
+  return params.map(([param, fallback], i) => {
+    if (i < args.length) {
+      if (Object.hasOwn(named, param)) throw pyError("TypeError", `argument for ${name}() given by name ('${param}') and position (${i + 1})`);
+      return args[i];
+    }
+    if (Object.hasOwn(named, param)) return named[param];
+    if (fallback === undefined) throw pyError("TypeError", `${name}() missing required argument '${param}' (pos ${i + 1})`);
+    return fallback;
+  });
+}
+
+const DT_DATE_FIELDS = ["year", "month", "day"];
+const DT_TIME_FIELDS = ["hour", "minute", "second", "microsecond", "tzinfo"];
+
+const DtDate = dtClass("date", DT_DATE_FIELDS, {
+  text: (value, forStr) => (forStr ? dtDateText(value) : `datetime.date(${value.year}, ${value.month}, ${value.day})`),
+  compare: (a, b) => (isDtDate(b) ? dtDayOf(a) - dtDayOf(b) : undefined),
+  hash: (value) => "d" + dtDayOf(value),
+  operate: (symbol, value, other, reflected) => {
+    if (isDtDelta(other) && (symbol === "+" || (symbol === "-" && !reflected))) {
+      return dtDateFrom(dtDayOf(value) + (symbol === "+" ? other.days : -other.days));
+    }
+    if (symbol === "-" && isDtDate(other) && !reflected) return pyDtTimedelta(dtDayOf(value) - dtDayOf(other));
+    return undefined;
+  },
+  format: (value, spec) => (spec === "" ? dtDateText(value) : dtStrftime(value, spec)),
+  methods: {
+    isoformat: (value, args, named) => (dtArgs("isoformat", args, named, []), dtDateText(value)),
+    strftime: (value, args, named) => dtStrftime(value, ...dtArgs("strftime", args, named, [["format"]])),
+    weekday: (value) => (dtDayOf(value) + 6) % 7,
+    isoweekday: (value) => ((dtDayOf(value) + 6) % 7) + 1,
+    toordinal: (value) => dtDayOf(value),
+    ctime: (value) => dtStrftime(value, "%a %b %e %H:%M:%S %Y"),
+    replace: (value, args, named) => dtReplace(value, args, named, DT_DATE_FIELDS, pyDtDate),
+  },
+});
+
+const DtDatetime = dtClass("datetime", [...DT_DATE_FIELDS, ...DT_TIME_FIELDS], {
+  text: (value, forStr) =>
+    forStr
+      ? `${dtDateText(value)} ${dtClockText(value)}`
+      : `datetime.datetime(${dtReprTail(value, [value.year, value.month, value.day])})`,
+  compare: dtDatetimeCompare,
+  eq: (a, b) => isDtDatetime(b) && !a.tzinfo === !b.tzinfo && dtDatetimeCompare(a, b) === 0,
+  hash: (value) => "t" + dtUtc(value).join(":"),
+  operate: (symbol, value, other, reflected) => {
+    if (isDtDelta(other) && (symbol === "+" || (symbol === "-" && !reflected))) {
+      const micros = Number(dtMicros(other)) * (symbol === "+" ? 1 : -1);
+      return dtMoment(dtDayOf(value), dtClockOf(value) + micros, value.tzinfo);
+    }
+    if (symbol === "-" && isDtDatetime(other) && !reflected) {
+      if (!value.tzinfo !== !other.tzinfo) throw pyError("TypeError", "can't subtract offset-naive and offset-aware datetimes");
+      const [a, b] = [dtUtc(value), dtUtc(other)];
+      return dtDelta(BigInt(a[0] - b[0]) * 86400000000n + BigInt(a[1] - b[1]));
+    }
+    return undefined;
+  },
+  format: (value, spec) => (spec === "" ? `${dtDateText(value)} ${dtClockText(value)}` : dtStrftime(value, spec)),
+  methods: {
+    isoformat: (value, args, named) => {
+      const [sep, timespec] = dtArgs("isoformat", args, named, [["sep", "T"], ["timespec", "auto"]]);
+      if (typeof sep !== "string" || [...sep].length !== 1) {
+        throw pyError("TypeError", `isoformat() argument 1 must be a unicode character, not ${typeOf(sep)}`);
+      }
+      return dtDateText(value) + sep + dtClockText(value, timespec);
+    },
+    strftime: (value, args, named) => dtStrftime(value, ...dtArgs("strftime", args, named, [["format"]])),
+    date: (value) => dtNew(DtDate, { year: value.year, month: value.month, day: value.day }),
+    time: (value) => pyDtTime(value.hour, value.minute, value.second, value.microsecond, null),
+    timetz: (value) => pyDtTime(value.hour, value.minute, value.second, value.microsecond, value.tzinfo),
+    weekday: (value) => (dtDayOf(value) + 6) % 7,
+    isoweekday: (value) => ((dtDayOf(value) + 6) % 7) + 1,
+    toordinal: (value) => dtDayOf(value),
+    timestamp: (value) => dtEpoch(value) / 1e6,
+    utcoffset: (value) => (value.tzinfo ? dtDelta(BigInt(value.tzinfo.offset)) : null),
+    tzname: (value) => (value.tzinfo ? value.tzinfo.name ?? dtOffsetText(value.tzinfo.offset, ":", true) : null),
+    ctime: (value) => dtStrftime(value, "%a %b %e %H:%M:%S %Y"),
+    astimezone: (value, args, named) => {
+      const [zone] = dtArgs("astimezone", args, named, [["tz", null]]);
+      const micros = dtEpoch(value);
+      return dtAt(micros, zone ?? dtLocalZone(Math.floor(micros / 1000)));
+    },
+    replace: (value, args, named) => dtReplace(value, args, named, [...DT_DATE_FIELDS, ...DT_TIME_FIELDS], pyDtDatetime),
+  },
+});
+
+const DtTime = dtClass("time", DT_TIME_FIELDS, {
+  text: (value, forStr) => (forStr ? dtClockText(value) : `datetime.time(${dtReprTail(value, [])})`),
+  compare: dtTimeCompare,
+  eq: (a, b) => isDtTime(b) && !a.tzinfo === !b.tzinfo && dtTimeCompare(a, b) === 0,
+  hash: (value) => "c" + (dtClockOf(value) - (value.tzinfo?.offset ?? 0)),
+  format: (value, spec) => (spec === "" ? dtClockText(value) : dtStrftime(value, spec)),
+  methods: {
+    isoformat: (value, args, named) => dtClockText(value, ...dtArgs("isoformat", args, named, [["timespec", "auto"]])),
+    strftime: (value, args, named) => dtStrftime(value, ...dtArgs("strftime", args, named, [["format"]])),
+    utcoffset: (value) => (value.tzinfo ? dtDelta(BigInt(value.tzinfo.offset)) : null),
+    tzname: (value) => (value.tzinfo ? value.tzinfo.name ?? dtOffsetText(value.tzinfo.offset, ":", true) : null),
+    replace: (value, args, named) => dtReplace(value, args, named, DT_TIME_FIELDS, pyDtTime),
+  },
+});
+
+/** `date(year, month, day)`. */
+export function pyDtDate(year, month, day) {
+  [year, month, day] = dtCheckDate(year, month, day);
+  return dtNew(DtDate, { year, month, day });
+}
+
+/** `datetime(year, month, day, hour=0, minute=0, second=0, microsecond=0, tzinfo=None)`. */
+export function pyDtDatetime(year, month, day, hour = 0, minute = 0, second = 0, microsecond = 0, tzinfo = null) {
+  [year, month, day] = dtCheckDate(year, month, day);
+  [hour, minute, second, microsecond] = dtCheckTime(hour, minute, second, microsecond, tzinfo);
+  return dtNew(DtDatetime, { year, month, day, hour, minute, second, microsecond, tzinfo });
+}
+
+/** `time(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)`. */
+export function pyDtTime(hour = 0, minute = 0, second = 0, microsecond = 0, tzinfo = null) {
+  [hour, minute, second, microsecond] = dtCheckTime(hour, minute, second, microsecond, tzinfo);
+  return dtNew(DtTime, { hour, minute, second, microsecond, tzinfo });
+}
+
+/** `date.today()`: the browser's local date. */
+export function pyDtToday() {
+  return pyDtDateOf(dtLocal(Date.now()));
+}
+
+/** `datetime.now(tz=None)`: the browser's local time, or the time in `tz`. */
+export function pyDtNow(tz = null) {
+  return dtAt(Date.now() * 1000, tz);
+}
+
+/** `datetime.today()`: the browser's local time. */
+export function pyDtDatetimeToday() {
+  return dtAt(Date.now() * 1000, null);
+}
+
+const pyDtDateOf = (value) => dtNew(DtDate, { year: value.year, month: value.month, day: value.day });
+
+/** `date.fromtimestamp(ts)` and `datetime.fromtimestamp(ts, tz=None)`. */
+export function pyDtDateFromtimestamp(timestamp) {
+  return pyDtDateOf(pyDtFromtimestamp(timestamp));
+}
+export function pyDtFromtimestamp(timestamp, tz = null) {
+  if (!isNum(timestamp)) throw pyError("TypeError", `'${typeOf(timestamp)}' object cannot be interpreted as an integer`);
+  const [n, d] = dtRatio(Number(timestamp));
+  return dtAt(Number(dtRound(n * 1000000n, d)), tz);
+}
+
+/** `date.fromordinal(n)`. */
+export function pyDtFromordinal(n) {
+  n = dtInt(n);
+  if (n < 1 || n > 3652059) throw pyError("ValueError", `ordinal must be >= 1`);
+  return dtDateFrom(n);
+}
+
+/** `date.fromisoformat(text)`: `2024-01-31`, `20240131`, `2024-W05-3`. */
+export function pyDtDateFromisoformat(text) {
+  if (typeof text !== "string") throw pyError("TypeError", `fromisoformat: argument must be str`);
+  return dtIsoDate(text) ?? dtBadIso(text);
+}
+
+const dtBadIso = (text) => {
+  throw pyError("ValueError", `Invalid isoformat string: ${repr(text)}`);
+};
+
+/** A date written as ISO 8601 says: extended or basic, by month and day or by week. */
+function dtIsoDate(text) {
+  let found = /^(\d{4})-?W(\d\d)(?:-?([1-7]))?$/.exec(text);
+  if (found) {
+    const [year, week, day] = [Number(found[1]), Number(found[2]), Number(found[3] ?? 1)];
+    const first = dtOrdinal(year, 1, 1);
+    const weekday = (first + 6) % 7;
+    const monday = first - weekday + (weekday > 3 ? 7 : 0);
+    const lastWeek = dtIso({ year, month: 12, day: 28 })[1];
+    if (week < 1 || week > lastWeek) throw pyError("ValueError", `Invalid week: ${week}`);
+    return dtDateFrom(monday + (week - 1) * 7 + day - 1);
+  }
+  found = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text) ?? /^(\d{4})(\d\d)(\d\d)$/.exec(text);
+  return found ? pyDtDate(Number(found[1]), Number(found[2]), Number(found[3])) : null;
+}
+
+/** `datetime.fromisoformat(text)`: an ISO date, then any one character, then a time and offset. */
+export function pyDtFromisoformat(text) {
+  if (typeof text !== "string") throw pyError("TypeError", `fromisoformat: argument must be str`);
+  const dateLength = /^\d{4}-/.test(text) ? (text[5] === "W" ? (text[8] === "-" ? 10 : 8) : 10) : text[4] === "W" ? (/^\d{4}W\d\d\d/.test(text) ? 8 : 7) : 8;
+  const date = dtIsoDate(text.slice(0, dateLength));
+  if (!date) dtBadIso(text);
+  if (text.length === dateLength) return pyDtDatetime(date.year, date.month, date.day);
+  const rest = text.slice(dateLength + 1);
+  const found = /^(\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d{1,6})\d*)?)?)?(?:(Z)|([+-])(\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d{1,6}))?)?)?)?$/.exec(rest);
+  if (!found || [...text.slice(dateLength, dateLength + 1)].length !== 1) dtBadIso(text);
+  const [, hour, minute = "0", second = "0", fraction = "", zulu, sign, zh, zm = "0", zs = "0", zf = ""] = found;
+  let tzinfo = null;
+  if (zulu) tzinfo = DT_UTC;
+  else if (sign) {
+    const micros = ((Number(zh) * 60 + Number(zm)) * 60 + Number(zs)) * 1e6 + Number(zf.padEnd(6, "0") || 0);
+    tzinfo = micros === 0 ? DT_UTC : pyDtTimezone(pyDtTimedelta(0, 0, (sign === "-" ? -1 : 1) * micros));
+  }
+  if (hour === "24") {
+    if (minute !== "0" && Number(minute) || Number(second) || fraction && Number(fraction)) dtBadIso(text);
+    return dtMoment(dtDayOf(date) + 1, 0, tzinfo);
+  }
+  return pyDtDatetime(date.year, date.month, date.day, Number(hour), Number(minute), Number(second),
+    Number(fraction.padEnd(6, "0") || 0), tzinfo);
+}
+
+/** `time.fromisoformat(text)`. */
+export function pyDtTimeFromisoformat(text) {
+  if (typeof text !== "string") throw pyError("TypeError", `fromisoformat: argument must be str`);
+  const moment = (() => {
+    try {
+      return pyDtFromisoformat("2000-01-01T" + text.replace(/^T/, ""));
+    } catch (error) {
+      // A time that is not ISO says so in its own words; an hour of 25 says what Python says.
+      return error.message.startsWith("Invalid isoformat") ? dtBadIso(text) : (() => { throw error; })();
+    }
+  })();
+  return pyDtTime(moment.hour, moment.minute, moment.second, moment.microsecond, moment.tzinfo);
+}
+
+/** `datetime.strptime(text, format)`. */
+export function pyDtStrptime(text, format) {
+  return dtStrptime(text, format);
+}
+
+/** `datetime.combine(date, time, tzinfo=time.tzinfo)`. */
+export function pyDtCombine(date, time, tzinfo) {
+  if (!isDtDate(date) && !isDtDatetime(date)) throw pyError("TypeError", `combine() argument 1 must be datetime.date, not ${typeOf(date)}`);
+  if (!isDtTime(time)) throw pyError("TypeError", `combine() argument 2 must be datetime.time, not ${typeOf(time)}`);
+  return pyDtDatetime(date.year, date.month, date.day, time.hour, time.minute, time.second, time.microsecond,
+    tzinfo === undefined ? time.tzinfo : tzinfo);
+}
+
+/** A library record's own format spec, or Python's TypeError when it has none for this one. */
+function dtRecordFormat(value, spec) {
+  const own = value[RECORD].format(value, spec);
+  if (own !== undefined) return own;
+  throw pyError("TypeError", `unsupported format string passed to ${typeOf(value)}.__format__`);
+}
+
+/** `value.name(...)`: a method of a library value, such as a date's `strftime` or a Counter's `most_common`. */
+export function pyMethod(value, name, args, named = {}) {
+  const method = libraryHooks(value)?.methods?.[name];
+  if (!method) throw pyError("AttributeError", `'${typeOf(value)}' object has no attribute '${name}'`);
+  return method(value, args, named);
+}
+
+// --- collections -------------------------------------------------------------
+//
+// `from collections import Counter, defaultdict`, as CPython's are: each is
+// a dict, so everything a dict does it does, wrapped so that reading a key
+// it lacks gives what Python gives: a Counter's 0, or a defaultdict's new
+// value. What else each does (a Counter's `most_common()` and arithmetic,
+// both reprs) is in its hooks, which the runtime's core functions reach
+// through lines marked `// record hook`, as for a date.
+
+const COLLECTION = Symbol("collection");
+
+/** A dict with `kind`'s hooks, whose missing keys go to `kind.missing`. */
+function colDict(kind) {
+  const target = {};
+  Object.defineProperty(target, COLLECTION, { value: kind });
+  return new Proxy(target, {
+    get(dict, key, receiver) {
+      // Only a key of the dict's own: not a symbol, nor a name every object has, nor what `await` asks.
+      if (typeof key !== "string" || Object.hasOwn(dict, key) || key in Object.prototype || key === "then" || key === "toJSON") {
+        return Reflect.get(dict, key, receiver);
+      }
+      return kind.missing(receiver, key);
+    },
+  });
+}
+
+/** A library value's hooks: a record's, such as a date's, or a collection's, such as a Counter's. */
+const libraryHooks = (value) => (isRecord(value) ? value[RECORD] : value?.[COLLECTION]);
+const hooked = (value) => libraryHooks(value) !== undefined;
+
+/** `counter` plus (or, with `sign` -1, minus) what `from` counts: a dict's counts, or each item of a list or str once. */
+function counterAdd(counter, from, sign) {
+  if (from === null || from === undefined) return null;
+  if (isDict(from)) {
+    for (const [key, count] of Object.entries(from)) counter[key] = sign > 0 ? pyAdd(counter[key], count) : pySub(counter[key], count);
+  } else {
+    for (const item of toList(from)) {
+      hashKey(item);
+      counter[item] = pyAdd(counter[item], sign);
+    }
+  }
+  return null;
+}
+
+/** `most_common()`'s order: by count, highest first, ties in the order first counted. */
+const counterOrder = (counter) => sorted(Object.entries(counter), (entry) => entry[1], true).map(tuple);
+
+/** A Counter's operator, as CPython's Counter keeps only the counts above zero. */
+function counterOperate(symbol, counter, other, reflected) {
+  const result = pyColCounter();
+  if (symbol === "pos" || symbol === "neg") {
+    for (const [key, count] of Object.entries(counter)) {
+      const value = symbol === "pos" ? count : pySub(0, count);
+      if (pyGt(value, 0)) result[key] = value;
+    }
+    return result;
+  }
+  if (!other?.[COLLECTION]?.counter) return undefined;
+  const [a, b] = reflected ? [other, counter] : [counter, other];
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
+  const pick = { "+": (x, y) => pyAdd(x, y), "-": (x, y) => pySub(x, y), "|": (x, y) => (pyLt(x, y) ? y : x), "&": (x, y) => (pyLt(x, y) ? x : y) }[symbol];
+  if (!pick) return undefined;
+  for (const key of keys) {
+    const value = pick(a[key], b[key]);
+    if (pyGt(value, 0)) result[key] = value;
+  }
+  return result;
+}
+
+const COUNTER = {
+  name: "Counter",
+  counter: true,
+  missing: () => 0,
+  // Written from the ordered pairs: a JavaScript object would put keys like "3" first.
+  text: (counter) => {
+    const pairs = counterOrder(counter).map(([key, count]) => `${repr(key)}: ${repr(count)}`);
+    return pairs.length ? `Counter({${pairs.join(", ")}})` : "Counter()";
+  },
+  eq: (a, b) =>
+    b?.[COLLECTION]?.counter ? [...Object.keys(a), ...Object.keys(b)].every((key) => eq(a[key], b[key])) : undefined,
+  update: (counter, other) => counterAdd(counter, other, 1),
+  operate: counterOperate,
+  methods: {
+    most_common: (counter, args) => {
+      const n = args[0] ?? null;
+      const order = counterOrder(counter);
+      return n === null ? order : order.slice(0, Math.max(0, integer(n)));
+    },
+    total: (counter) => Object.values(counter).reduce((sum, count) => pyAdd(sum, count), 0),
+    elements: (counter) => Object.entries(counter).flatMap(([key, count]) => Array(Math.max(0, integer(count))).fill(key)),
+    update: (counter, args) => counterAdd(counter, args[0], 1),
+    subtract: (counter, args) => counterAdd(counter, args[0], -1),
+  },
+};
+
+/** `Counter(iterable)`: how many times each item comes, as a dict. */
+export function pyColCounter(iterable = null) {
+  const counter = colDict(COUNTER);
+  if (iterable !== null && !isDict(iterable) && !Array.isArray(iterable) && typeof iterable !== "string" && !isSet(iterable)) {
+    throw pyError("TypeError", `'${typeOf(iterable)}' object is not iterable`);
+  }
+  counterAdd(counter, iterable, 1);
+  return counter;
+}
+
+/** A defaultdict's factories, by the type that names them: `defaultdict(list)`. */
+const DEFAULTS = {
+  int: () => 0,
+  float: () => 0,
+  str: () => "",
+  bool: () => false,
+  list: () => [],
+  dict: () => ({}),
+  set: () => new PySet(),
+  tuple: () => tuple([]),
+};
+
+/** `defaultdict(default_factory, mapping)`: a dict whose missing key gets a new value. */
+export function pyColDefaultdict(factory = null, initial = null) {
+  if (factory !== null && !Object.hasOwn(DEFAULTS, factory)) {
+    throw pyError("TypeError", "first argument must be callable or None");
+  }
+  const dict = colDict({
+    name: "collections.defaultdict",
+    missing: (self, key) => {
+      if (factory === null) throw pyError("KeyError", repr(key));
+      self[key] = DEFAULTS[factory]();
+      return self[key];
+    },
+    text: (self) => `defaultdict(${factory === null ? "None" : `<class '${factory}'>`}, ${repr({ ...self })})`,
+  });
+  if (initial !== null) pyUpdate(dict, initial);
+  return dict;
+}
+// --- itertools and functools.reduce -----------------------------------------
+//
+// `import itertools`, as CPython's itertools does it, each giving a list
+// where CPython gives an iterator, as `map` and `filter` do here: the same
+// items, in the same order, with CPython's errors. A function argument
+// arrives as a JavaScript function. The endless ones, `count` and `cycle`,
+// are not compiled: no list holds them.
+
+const itItems = (iterable) => [...toList(iterable)];
+
+/** `chain(*iterables)`, and `chain.from_iterable(iterable)`. */
+export function pyItChain(...iterables) {
+  return iterables.flatMap(itItems);
+}
+export function pyItChainFromIterable(iterables) {
+  return itItems(iterables).flatMap(itItems);
+}
+
+/** `accumulate(iterable, func=None, *, initial=None)`: running totals, or running `func`. */
+export function pyItAccumulate(iterable, func = null, initial = null) {
+  const out = initial === null ? [] : [initial];
+  let total = initial;
+  let first = initial === null;
+  for (const item of toList(iterable)) {
+    total = first ? item : func === null ? pyAdd(total, item) : func(total, item);
+    first = false;
+    out.push(total);
+  }
+  return out;
+}
+
+/** `groupby(iterable, key=None)`: each run of items with equal keys, as (key, items). */
+export function pyItGroupby(iterable, key = null) {
+  const out = [];
+  for (const item of toList(iterable)) {
+    const value = key === null ? item : key(item);
+    const last = out.at(-1);
+    if (last && eq(last[0], value)) last[1].push(item);
+    else out.push([value, [item]]);
+  }
+  return out.map(tuple);
+}
+
+/** `r`, checked as CPython checks it. */
+function itCount(r) {
+  r = integer(r);
+  if (r < 0) throw pyError("ValueError", "r must be non-negative");
+  return r;
+}
+
+/** CPython's index walk for combinations: every `r` positions, in order. */
+function itPositions(n, r, again) {
+  const out = [];
+  const at = Array(r).fill(0).map((_, i) => (again ? 0 : i));
+  if (r > n && !again) return out;
+  if (n === 0 && r > 0) return out;
+  for (;;) {
+    out.push([...at]);
+    let i = r - 1;
+    while (i >= 0 && at[i] === (again ? n - 1 : i + n - r)) i--;
+    if (i < 0) return out;
+    at[i]++;
+    for (let j = i + 1; j < r; j++) at[j] = again ? at[i] : at[j - 1] + 1;
+  }
+}
+
+/** `combinations(iterable, r)` and `combinations_with_replacement(iterable, r)`. */
+export function pyItCombinations(iterable, r) {
+  const items = itItems(iterable);
+  return itPositions(items.length, itCount(r), false).map((at) => tuple(at.map((i) => items[i])));
+}
+export function pyItCombinationsWithReplacement(iterable, r) {
+  const items = itItems(iterable);
+  return itPositions(items.length, itCount(r), true).map((at) => tuple(at.map((i) => items[i])));
+}
+
+/** `permutations(iterable, r=None)`, in CPython's order. */
+export function pyItPermutations(iterable, r = null) {
+  const items = itItems(iterable);
+  const size = r === null ? items.length : itCount(r);
+  const out = [];
+  const walk = (chosen, left) => {
+    if (chosen.length === size) {
+      out.push(tuple(chosen.map((i) => items[i])));
+      return;
+    }
+    for (const i of left) walk([...chosen, i], left.filter((j) => j !== i));
+  };
+  if (size <= items.length) walk([], items.map((_, i) => i));
+  return out;
+}
+
+/** `product(*iterables, repeat=1)`: every pick of one from each, the last changing fastest. */
+export function pyItProduct(repeat, ...iterables) {
+  repeat = integer(repeat);
+  if (repeat < 0) throw pyError("ValueError", "repeat argument cannot be negative");
+  const pools = Array.from({ length: repeat }, () => iterables.map(itItems)).flat();
+  let out = [[]];
+  for (const pool of pools) out = out.flatMap((head) => pool.map((item) => [...head, item]));
+  return out.map(tuple);
+}
+
+/** `islice(iterable, stop)` or `islice(iterable, start, stop[, step])`. */
+export function pyItIslice(iterable, start, stop, step = null) {
+  if (stop === undefined) [start, stop] = [null, start];
+  const index = (value, what) => {
+    if (value === null) return null;
+    if (!isInt(value) || value < 0) {
+      throw pyError("ValueError", `${what} for islice() must be None or an integer: 0 <= x <= sys.maxsize.`);
+    }
+    return Number(value);
+  };
+  const [first, last] = [index(start, "Indices") ?? 0, index(stop, "Stop argument")];
+  if (step !== null && (!isInt(step) || step < 1)) {
+    throw pyError("ValueError", "Step for islice() must be a positive integer or None.");
+  }
+  const by = step === null ? 1 : Number(step);
+  const items = itItems(iterable);
+  const out = [];
+  for (let i = first; i < items.length && (last === null || i < last); i += by) out.push(items[i]);
+  return out;
+}
+
+/** `zip_longest(*iterables, fillvalue=None)`. */
+export function pyItZipLongest(fillvalue, ...iterables) {
+  const lists = iterables.map(itItems);
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, i) => tuple(lists.map((list) => (i < list.length ? list[i] : fillvalue))));
+}
+
+/** `pairwise(iterable)`: each item with the next. */
+export function pyItPairwise(iterable) {
+  const items = itItems(iterable);
+  return items.slice(1).map((item, i) => tuple([items[i], item]));
+}
+
+/** `batched(iterable, n, *, strict=False)`: tuples of `n`, the last perhaps shorter. */
+export function pyItBatched(iterable, n, strict = false) {
+  n = integer(n);
+  if (n < 1) throw pyError("ValueError", "n must be at least one");
+  const items = itItems(iterable);
+  const out = [];
+  for (let i = 0; i < items.length; i += n) {
+    const batch = items.slice(i, i + n);
+    if (truthy(strict) && batch.length < n) throw pyError("ValueError", "batched(): incomplete batch");
+    out.push(tuple(batch));
+  }
+  return out;
+}
+
+/** `compress(data, selectors)`: the items whose selector is true. */
+export function pyItCompress(data, selectors) {
+  const keep = itItems(selectors);
+  return itItems(data).filter((_, i) => i < keep.length && truthy(keep[i]));
+}
+
+/** `takewhile(predicate, iterable)`, `dropwhile(...)` and `filterfalse(...)`. */
+export function pyItTakewhile(predicate, iterable) {
+  const items = itItems(iterable);
+  const stop = items.findIndex((item) => !truthy(predicate(item)));
+  return stop < 0 ? items : items.slice(0, stop);
+}
+export function pyItDropwhile(predicate, iterable) {
+  const items = itItems(iterable);
+  const start = items.findIndex((item) => !truthy(predicate(item)));
+  return start < 0 ? [] : items.slice(start);
+}
+export function pyItFilterfalse(predicate, iterable) {
+  return itItems(iterable).filter((item) => !truthy(predicate === null ? item : predicate(item)));
+}
+
+/** `repeat(object, times)`. */
+export function pyItRepeat(object, times) {
+  return Array(Math.max(0, integer(times))).fill(object);
+}
+
+/** `functools.reduce(function, iterable[, initial])`. */
+export function pyFtReduce(func, iterable, initial) {
+  const items = itItems(iterable);
+  if (initial === undefined) {
+    if (!items.length) throw pyError("TypeError", "reduce() of empty iterable with no initial value");
+    initial = items.shift();
+  }
+  return items.reduce((total, item) => func(total, item), initial);
+}
+// --- statistics and string ---------------------------------------------------
+//
+// `import statistics`, as CPython's: sums, means and variances are worked
+// out in exact fractions (BigInts here) and rounded once, so they give
+// CPython's answer to the last digit, and `stdev` is the correctly rounded
+// square root of an exact fraction, as CPython's is. Errors are its
+// StatisticsError, a ValueError, with its messages.
+
+const statBits = (n) => (n === 0n ? 0 : n.toString(2).length);
+
+/** A number as an exact fraction [numerator, denominator]: CPython's `as_integer_ratio()`. */
+function statRatio(x) {
+  if (typeof x === "boolean") x = Number(x);
+  if (typeof x !== "number") throw pyError("TypeError", `can't convert type '${typeOf(x)}' to numerator/denominator`);
+  if (Number.isInteger(x)) return [BigInt(x), 1n];
+  let [m, d] = [x, 1n];
+  while (!Number.isInteger(m)) [m, d] = [m * 2, d * 2n];
+  return [BigInt(m), d];
+}
+
+/** `num / den` as the nearest float, ties to even: CPython's int / int, and `float(Fraction)`. */
+function statFloat(num, den) {
+  if (den < 0n) [num, den] = [-num, -den];
+  if (num === 0n) return 0;
+  const negative = num < 0n;
+  if (negative) num = -num;
+  // A quotient of at least 55 bits, with a sticky last bit for what is left,
+  // rounds once, correctly, when it becomes a float.
+  const shift = 55 - (statBits(num) - statBits(den));
+  let [q, r] = shift >= 0 ? [(num << BigInt(shift)) / den, (num << BigInt(shift)) % den] : [num / (den << BigInt(-shift)), num % (den << BigInt(-shift))];
+  if (r !== 0n) q |= 1n;
+  const result = Number(q) * 2 ** (-shift >> 1) * 2 ** (-shift - (-shift >> 1));
+  return negative ? -result : result;
+}
+
+/** The exact sum of numbers: [numerator, denominator, count], or the float sum of the infinite ones and NaNs, as `special`. */
+function statSum(values) {
+  let [num, den, count, special] = [0n, 1n, 0, null];
+  for (const x of values) {
+    count++;
+    if (typeof x === "number" && !Number.isFinite(x)) {
+      special = (special ?? 0) + x;
+      continue;
+    }
+    const [n, d] = statRatio(x);
+    if (d > den) [num, den] = [num * (d / den), d];
+    num += n * (den / d);
+  }
+  return { num, den, count, special };
+}
+
+const statError = (message) => pyError("StatisticsError", message);
+const statList = (data) => [...toList(data)];
+
+/** `math.fsum(iterable)`: the exact sum of the floats, rounded once. */
+export function pyMathFsum(iterable) {
+  const items = statList(iterable).map(mathReal);
+  if (items.some(Number.isNaN)) return NaN;
+  const [up, down] = [items.includes(Infinity), items.includes(-Infinity)];
+  if (up && down) throw pyError("ValueError", "-inf + inf in fsum");
+  if (up || down) return up ? Infinity : -Infinity;
+  const { num, den } = statSum(items);
+  const total = statFloat(num, den);
+  if (!Number.isFinite(total)) throw pyError("OverflowError", "intermediate overflow in fsum");
+  return total;
+}
+
+/** `math.sumprod(p, q)`, exactly, then rounded once. */
+function statSumprod(p, q) {
+  if (p.length !== q.length) throw pyError("ValueError", "Inputs are not the same length");
+  let [num, den, special] = [0n, 1n, null];
+  for (let i = 0; i < p.length; i++) {
+    const [a, b] = [mathReal(p[i]), mathReal(q[i])];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      special = (special ?? 0) + a * b;
+      continue;
+    }
+    const [[n1, d1], [n2, d2]] = [statRatio(a), statRatio(b)];
+    const [n, d] = [n1 * n2, d1 * d2];
+    if (d > den) [num, den] = [num * (d / den), d];
+    num += n * (den / d);
+  }
+  return special ?? statFloat(num, den);
+}
+
+/** The integer square root of a BigInt. */
+function statIsqrt(n) {
+  if (n < 2n) return n;
+  let x = 1n << BigInt(Math.ceil(statBits(n) / 2));
+  for (;;) {
+    const y = (x + n / x) >> 1n;
+    if (y >= x) return x;
+    x = y;
+  }
+}
+
+/** CPython's `_float_sqrt_of_frac`: the square root of n/m, correctly rounded. */
+function statSqrtOfFrac(n, m) {
+  const rto = (a, b) => {
+    const root = statIsqrt(a / b);
+    return root | (root * root * b !== a ? 1n : 0n);
+  };
+  const q = Math.floor((statBits(n) - statBits(m) - 109) / 2);
+  return q >= 0 ? statFloat(rto(n, m << BigInt(2 * q)) << BigInt(q), 1n) : statFloat(rto(n << BigInt(-2 * q), m), 1n << BigInt(-q));
+}
+
+/** `mean(data)`. */
+export function pyStatMean(data) {
+  const { num, den, count, special } = statSum(statList(data));
+  if (count < 1) throw statError("mean requires at least one data point");
+  return special !== null ? special / count : statFloat(num, den * BigInt(count));
+}
+
+/** `fmean(data, weights=None)`. */
+export function pyStatFmean(data, weights = null) {
+  const items = statList(data);
+  if (weights === null) {
+    if (!items.length) throw statError("fmean requires at least one data point");
+    return pyMathFsum(items) / items.length;
+  }
+  const given = statList(weights);
+  if (given.length !== items.length) throw statError("data and weights must be the same length");
+  const num = statSumprod(items, given);
+  const den = pyMathFsum(given);
+  if (!den) throw statError("sum of weights must be non-zero");
+  return num / den;
+}
+
+/** `geometric_mean(data)`. */
+export function pyStatGeometricMean(data) {
+  let [n, zero] = [0, false];
+  const logs = [];
+  for (const x of toList(data)) {
+    n++;
+    if (pyGt(x, 0) || Number.isNaN(x)) logs.push(Math.log(mathReal(x)));
+    else if (eq(x, 0)) zero = true;
+    else throw statError(`('No negative inputs allowed', ${repr(x)})`);
+  }
+  const total = pyMathFsum(logs);
+  if (!n) throw statError("Must have a non-empty dataset");
+  if (Number.isNaN(total)) return NaN;
+  if (zero) return total === Infinity ? NaN : 0;
+  return Math.exp(total / n);
+}
+
+/** `harmonic_mean(data, weights=None)`. */
+export function pyStatHarmonicMean(data, weights = null) {
+  const items = statList(data);
+  const message = "harmonic mean does not support negative values";
+  const n = items.length;
+  if (n < 1) throw statError("harmonic_mean requires at least one data point");
+  if (n === 1 && weights === null) {
+    if (!isNum(items[0])) throw pyError("TypeError", "unsupported type");
+    if (items[0] < 0) throw statError(message);
+    return items[0];
+  }
+  let given;
+  let sumWeights;
+  if (weights === null) {
+    given = Array(n).fill(1);
+    sumWeights = [BigInt(n), 1n];
+  } else {
+    given = statList(weights);
+    if (given.length !== n) throw statError("Number of weights does not match data size");
+    for (const w of given) if (pyLt(w, 0)) throw statError(message);
+    const sum = statSum(given);
+    sumWeights = [sum.num, sum.den];
+  }
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    if (pyLt(items[i], 0)) throw statError(message);
+    if (!truthy(given[i])) parts.push(0);
+    else if (eq(items[i], 0)) return 0;
+    else parts.push(pyDiv(given[i], items[i]));
+  }
+  const total = statSum(parts);
+  if (total.special !== null ? total.special <= 0 : total.num <= 0n) throw statError("Weighted sum must be positive");
+  if (total.special !== null) return statFloat(sumWeights[0], sumWeights[1]) / total.special;
+  return statFloat(sumWeights[0] * total.den, sumWeights[1] * total.num);
+}
+
+/** `median(data)`, `median_low(data)` and `median_high(data)`. */
+export function pyStatMedian(data) {
+  const items = sorted(data);
+  const n = items.length;
+  if (!n) throw statError("no median for empty data");
+  if (n % 2) return items[(n - 1) / 2];
+  return pyDiv(pyAdd(items[n / 2 - 1], items[n / 2]), 2);
+}
+export function pyStatMedianLow(data) {
+  const items = sorted(data);
+  if (!items.length) throw statError("no median for empty data");
+  return items[items.length % 2 ? (items.length - 1) / 2 : items.length / 2 - 1];
+}
+export function pyStatMedianHigh(data) {
+  const items = sorted(data);
+  if (!items.length) throw statError("no median for empty data");
+  return items[Math.floor(items.length / 2)];
+}
+
+/** `median_grouped(data, interval=1.0)`. */
+export function pyStatMedianGrouped(data, interval = 1) {
+  const items = sorted(data);
+  const n = items.length;
+  if (!n) throw statError("no median for empty data");
+  let x = items[Math.floor(n / 2)];
+  let i = 0;
+  while (i < n && compare(items[i], x) < 0) i++;
+  let j = i;
+  while (j < n && compare(items[j], x) <= 0) j++;
+  try {
+    [interval, x] = [pyFloat(interval), pyFloat(x)];
+  } catch (error) {
+    if (error.name === "ValueError") throw pyError("TypeError", "Value cannot be converted to a float");
+    throw error;
+  }
+  return x - interval / 2 + (interval * (n / 2 - i)) / (j - i);
+}
+
+/** The items and how often each comes, in the order first seen. */
+function statCounts(data) {
+  const counts = new Map();
+  for (const item of toList(data)) {
+    const key = hashKey(item);
+    const known = counts.get(key);
+    if (known) known[1]++;
+    else counts.set(key, [item, 1]);
+  }
+  return [...counts.values()];
+}
+
+/** `mode(data)` and `multimode(data)`. */
+export function pyStatMode(data) {
+  const counts = statCounts(data);
+  if (!counts.length) throw statError("no mode for empty data");
+  return counts.reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
+}
+export function pyStatMultimode(data) {
+  const counts = statCounts(data);
+  const most = Math.max(0, ...counts.map((entry) => entry[1]));
+  return counts.filter((entry) => entry[1] === most).map((entry) => entry[0]);
+}
+
+/** CPython's `_ss`: the exact sum of squared deviations, as [numerator, denominator], or a float when it is not finite. */
+function statSs(data, c) {
+  const items = statList(data);
+  if (c !== null) {
+    const { num, den, count, special } = statSum(items.map((x) => {
+      const d = pySub(x, c);
+      return pyMul(d, d);
+    }));
+    return { num, den, count, special };
+  }
+  let [sx, sxx, den, special] = [0n, 0n, 1n, null];
+  for (const x of items) {
+    if (typeof x === "number" && !Number.isFinite(x)) {
+      special = (special ?? 0) + x;
+      continue;
+    }
+    const [n, d] = statRatio(x);
+    if (d > den) [sx, sxx, den] = [sx * (d / den), sxx * (d / den) * (d / den), d];
+    sx += n * (den / d);
+    sxx += n * n * (den / d) * (den / d);
+  }
+  const count = BigInt(items.length);
+  if (special !== null) return { special, count: items.length };
+  if (!items.length) return { num: 0n, den: 1n, count: 0, special: null };
+  return { num: count * sxx - sx * sx, den: den * den * count, count: items.length, special: null };
+}
+
+/** `variance(data, xbar=None)` and `pvariance(data, mu=None)`. */
+export function pyStatVariance(data, xbar = null) {
+  const ss = statSs(data, xbar);
+  if (ss.count < 2) throw statError("variance requires at least two data points");
+  return ss.special !== null ? ss.special / (ss.count - 1) : statFloat(ss.num, ss.den * BigInt(ss.count - 1));
+}
+export function pyStatPvariance(data, mu = null) {
+  const ss = statSs(data, mu);
+  if (ss.count < 1) throw statError("pvariance requires at least one data point");
+  return ss.special !== null ? ss.special / ss.count : statFloat(ss.num, ss.den * BigInt(ss.count));
+}
+
+/** `stdev(data, xbar=None)` and `pstdev(data, mu=None)`: correctly rounded square roots. */
+export function pyStatStdev(data, xbar = null) {
+  const ss = statSs(data, xbar);
+  if (ss.count < 2) throw statError("stdev requires at least two data points");
+  if (ss.special !== null) throw pyError("ValueError", "inf or nan encountered in data");
+  return statSqrtOfFrac(ss.num, ss.den * BigInt(ss.count - 1));
+}
+export function pyStatPstdev(data, mu = null) {
+  const ss = statSs(data, mu);
+  if (ss.count < 1) throw statError("pstdev requires at least one data point");
+  if (ss.special !== null) throw pyError("ValueError", "inf or nan encountered in data");
+  return statSqrtOfFrac(ss.num, ss.den * BigInt(ss.count));
+}
+
+/** Two equal-length inputs of at least two points, as CPython checks them. */
+function statPair(x, y, what) {
+  const [a, b] = [statList(x), statList(y)];
+  if (a.length !== b.length) throw statError(`${what} requires that both inputs have same number of data points`);
+  if (a.length < 2) throw statError(`${what} requires at least two data points`);
+  return [a, b];
+}
+
+/** `covariance(x, y)`. */
+export function pyStatCovariance(x, y) {
+  const [a, b] = statPair(x, y, "covariance");
+  const [abar, bbar] = [pyMathFsum(a) / a.length, pyMathFsum(b) / b.length];
+  return statSumprod(a.map((v) => v - abar), b.map((v) => v - bbar)) / (a.length - 1);
+}
+
+/** CPython's `_sqrtprod`: sqrt(x * y), more accurately. */
+function statSqrtprod(x, y) {
+  const h = Math.sqrt(x * y);
+  if (!Number.isFinite(h)) {
+    if (h === Infinity && Number.isFinite(x) && Number.isFinite(y)) return statSqrtprod(2 ** -512 * x, 2 ** -512 * y) / 2 ** -512;
+    return h;
+  }
+  if (!h) return x && y ? statSqrtprod(2 ** 537 * x, 2 ** 537 * y) / 2 ** 537 : h;
+  return h + statSumprod([x, h], [y, -h]) / (2 * h);
+}
+
+/** CPython's `_rank`: ranks from `start`, ties given their average. */
+function statRank(data, start) {
+  const order = data.map((value, i) => [value, i]);
+  const by = sorted(order, (pair) => pair[0]);
+  const ranks = Array(data.length).fill(0);
+  let i = start - 1;
+  for (let k = 0; k < by.length; ) {
+    let end = k;
+    while (end < by.length && eq(by[end][0], by[k][0])) end++;
+    const rank = i + (end - k + 1) / 2;
+    for (let m = k; m < end; m++) ranks[by[m][1]] = rank;
+    i += end - k;
+    k = end;
+  }
+  return ranks;
+}
+
+/** `correlation(x, y, *, method='linear')`: Pearson's, or Spearman's with `method='ranked'`. */
+export function pyStatCorrelation(x, y, method = "linear") {
+  let [a, b] = statPair(x, y, "correlation");
+  if (method !== "linear" && method !== "ranked") throw pyError("ValueError", `Unknown method: ${repr(method)}`);
+  if (method === "ranked") {
+    const start = (a.length - 1) / -2;
+    [a, b] = [statRank(a, start), statRank(b, start)];
+  } else {
+    const [abar, bbar] = [pyMathFsum(a) / a.length, pyMathFsum(b) / b.length];
+    [a, b] = [a.map((v) => v - abar), b.map((v) => v - bbar)];
+  }
+  const [sxy, sxx, syy] = [statSumprod(a, b), statSumprod(a, a), statSumprod(b, b)];
+  const root = statSqrtprod(sxx, syy);
+  if (root === 0) throw statError("at least one of the inputs is constant");
+  return sxy / root;
+}
+
+/** `linear_regression(x, y, *, proportional=False)`: (slope, intercept). */
+export function pyStatLinearRegression(x, y, proportional = false) {
+  let [a, b] = statPair(x, y, "linear regression");
+  let [abar, bbar] = [0, 0];
+  if (!truthy(proportional)) {
+    [abar, bbar] = [pyMathFsum(a) / a.length, pyMathFsum(b) / b.length];
+    [a, b] = [a.map((v) => v - abar), b.map((v) => v - bbar)];
+  }
+  const [sxy, sxx] = [statSumprod(a, b), statSumprod(a, a)];
+  if (sxx === 0) throw statError("x is constant");
+  const slope = sxy / sxx;
+  return tuple([slope, truthy(proportional) ? 0 : bbar - slope * abar]);
+}
+
+/** `quantiles(data, *, n=4, method='exclusive')`. */
+export function pyStatQuantiles(data, n = 4, method = "exclusive") {
+  n = integer(n);
+  if (n < 1) throw statError("n must be at least 1");
+  const items = sorted(data);
+  const ld = items.length;
+  if (ld < 2) {
+    if (ld === 1) return Array(n - 1).fill(items[0]);
+    throw statError("must have at least one data point");
+  }
+  const at = (j, delta) => pyDiv(pyAdd(pyMul(items[j], n - delta), pyMul(items[j + 1], delta)), n);
+  if (method === "inclusive") {
+    return Array.from({ length: n - 1 }, (_, k) => at(Math.floor(((k + 1) * (ld - 1)) / n), ((k + 1) * (ld - 1)) % n));
+  }
+  if (method === "exclusive") {
+    return Array.from({ length: n - 1 }, (_, k) => {
+      const m = ld + 1;
+      let j = Math.floor(((k + 1) * m) / n);
+      j = j < 1 ? 1 : j > ld - 1 ? ld - 1 : j;
+      return at(j - 1, (k + 1) * m - j * n);
+    });
+  }
+  throw pyError("ValueError", `Unknown method: ${repr(method)}`);
+}
+
+/** `string.capwords(s, sep=None)`. */
+export function pyStringCapwords(s, sep = null) {
+  return pyJoin(sep === null ? " " : sep, pySplit(s, sep).map((word) => pyCapitalize(word)));
+}
+// --- re ----------------------------------------------------------------------
+//
+// `import re`, as CPython's re: a Python pattern is read as CPython's parser
+// reads it, with its errors at their positions, and written as a JavaScript
+// regex that matches what Python's matches. Nothing passes through as it is
+// where the two differ: `\d`, `\w`, `\s` and `\b` are Unicode's, as Python's
+// are; `$` also matches before a last newline; `.` matches `\r`; `{` may be a
+// plain character; positions count characters, not UTF-16 units. What
+// JavaScript cannot match (atomic groups, possessive repeats, a scoped
+// IGNORECASE, conditionals) is an error that says so. `match`, `search`,
+// `findall`, `sub`, `split` and the rest follow CPython's, empty matches
+// included.
+
+const RE_FLAGS = { i: 2, L: 4, m: 8, s: 16, u: 32, x: 64, a: 256 };
+const RE_NAMES = [[2, "IGNORECASE"], [4, "LOCALE"], [8, "MULTILINE"], [16, "DOTALL"], [64, "VERBOSE"], [256, "ASCII"]];
+const RE_SPACE = " \\t\\n\\r\\f\\v\\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+const reError = (message, at) => pyError("PatternError", at === undefined ? message : `${message} at position ${at}`);
+
+/** A code point as a JavaScript regex writes it, safely, in or out of a class. */
+const reChar = (char) => (/[A-Za-z0-9_ ]/.test(char) ? char : `\\u{${char.codePointAt(0).toString(16)}}`);
+
+/** Python's pattern, as JavaScript's: { source, flags, groups, names }. */
+function reTranslate(pattern, flags) {
+  const chars = [...pattern];
+  let at = 0;
+  let groups = 0;
+  const names = {};
+  const open = new Set();
+  let global = flags;
+  const ascii = () => global & RE_FLAGS.a;
+  const word = () => (ascii() ? "A-Za-z0-9_" : "\\p{L}\\p{N}_");
+  const digit = () => (ascii() ? "0-9" : "\\p{Nd}");
+  const space = () => (ascii() ? " \\t\\n\\r\\f\\v" : RE_SPACE);
+  const peek = (k = 0) => chars[at + k];
+  const isName = (name) => /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name);
+  // What the pattern ignores between items: `(?#...)` comments, and with VERBOSE, spaces and `#` comments.
+  const skipVerbose = (verbose) => {
+    for (;;) {
+      if (peek() === "(" && peek(1) === "?" && peek(2) === "#") {
+        const start = at;
+        while (at < chars.length && peek() !== ")") at++;
+        if (peek() !== ")") throw reError("missing ), unterminated comment", start);
+        at++;
+        continue;
+      }
+      if (!verbose) return;
+      while (at < chars.length && /\s/.test(peek())) at++;
+      if (peek() !== "#") return;
+      while (at < chars.length && peek() !== "\n") at++;
+    }
+  };
+  // Whether the pattern at `at` is a repeat in braces, `{2}`, `{,3}`, `{,}`: not `{}` or `{3`.
+  const braces = () => {
+    const found = /^\{(\d*)(,\d*)?\}/.exec(chars.slice(at, at + 40).join(""));
+    return Boolean(found) && !(found[1] === "" && found[2] === undefined);
+  };
+  // An escape, `\` at `start`: a code point, or a set or an assertion by name.
+  const escape = (start, inClass) => {
+    at++;
+    const c = peek();
+    if (c === undefined) throw reError("bad escape (end of pattern)", start);
+    at++;
+    const simple = { a: "\x07", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", "\\": "\\" };
+    if (Object.hasOwn(simple, c)) return { char: simple[c] };
+    if (inClass && c === "b") return { char: "\b" };
+    if ("dDsSwW".includes(c)) return { set: c };
+    if (!inClass && "AZbB".includes(c)) return { assert: c };
+    if (c === "x" || c === "u" || c === "U") {
+      const size = { x: 2, u: 4, U: 8 }[c];
+      const hex = chars.slice(at, at + size).join("");
+      if (!new RegExp(`^[0-9a-fA-F]{${size}}$`).test(hex)) throw reError(`incomplete escape \\${c}${hex.match(/^[0-9a-fA-F]*/)[0]}`, start);
+      at += size;
+      const code = parseInt(hex, 16);
+      if (code > 0x10ffff) throw reError(`bad escape \\${c}${hex}`, start);
+      return { char: String.fromCodePoint(code) };
+    }
+    if (c === "N") throw reError("spidder does not compile \\N{...} names: write the character itself", start);
+    if (c === "0" || (/[0-7]/.test(c) && /[0-7]/.test(peek() ?? "") && /[0-7]/.test(peek(1) ?? "")) || (inClass && /[0-7]/.test(c))) {
+      let digits = c;
+      while (digits.length < 3 && /[0-7]/.test(peek() ?? "")) digits += chars[at++];
+      const code = parseInt(digits, 8);
+      if (code > 0o377) throw reError(`octal escape value \\${digits} outside of range 0-0o377`, start);
+      return { char: String.fromCodePoint(code) };
+    }
+    if (/[0-9]/.test(c)) {
+      if (inClass) throw reError(`bad escape \\${c}`, start);
+      let digits = c;
+      if (/[0-9]/.test(peek() ?? "")) digits += chars[at++];
+      const group = Number(digits);
+      if (group > groups || group === 0) throw reError(`invalid group reference ${group}`, start + 1);
+      if (open.has(group)) throw reError("cannot refer to an open group", start);
+      return { ref: group };
+    }
+    if (/[A-Za-z]/.test(c)) throw reError(`bad escape \\${c}`, start);
+    return { char: c };
+  };
+  // The JavaScript for a set by its letter, as a class's contents (`positive`), or whole.
+  const setBody = (letter) => ({ d: digit(), s: space(), w: word() })[letter.toLowerCase()];
+  const assertion = (letter) => {
+    const w = `[${word()}]`;
+    return {
+      A: "(?<![\\s\\S])",
+      Z: "(?![\\s\\S])",
+      b: `(?:(?<=${w})(?!${w})|(?<!${w})(?=${w}))`,
+      B: `(?:(?<=${w})(?=${w})|(?<!${w})(?!${w}))`,
+    }[letter];
+  };
+  const charClass = (start) => {
+    at++;
+    let negated = false;
+    if (peek() === "^") {
+      negated = true;
+      at++;
+    }
+    let positive = "";
+    const negative = [];
+    let first = true;
+    for (;;) {
+      if (at >= chars.length) throw reError("unterminated character set", start);
+      if (peek() === "]" && !first) {
+        at++;
+        break;
+      }
+      first = false;
+      const itemAt = at;
+      const item = peek() === "\\" ? escape(at, true) : { char: chars[at++] };
+      if (item.set) {
+        if (peek() === "-" && peek(1) !== "]" && peek(1) !== undefined) {
+          at++;
+          if (peek() === "\\") escape(at, true);
+          else at++;
+          throw reError(`bad character range ${chars.slice(itemAt, at).join("")}`, itemAt);
+        }
+        if (item.set === item.set.toLowerCase()) positive += setBody(item.set);
+        else negative.push(setBody(item.set));
+        continue;
+      }
+      if (peek() === "-" && peek(1) !== "]" && peek(1) !== undefined) {
+        at++;
+        const endAt = at;
+        const end = peek() === "\\" ? escape(at, true) : { char: chars[at++] };
+        if (end.set) throw reError(`bad character range ${chars.slice(itemAt, at).join("")}`, itemAt);
+        if (end.char.codePointAt(0) < item.char.codePointAt(0)) {
+          throw reError(`bad character range ${chars.slice(itemAt, at).join("")}`, itemAt);
+        }
+        void endAt;
+        positive += `${reChar(item.char)}-${reChar(end.char)}`;
+      } else {
+        positive += reChar(item.char);
+      }
+    }
+    if (!negative.length) return negated ? (positive ? `[^${positive}]` : "[\\s\\S]") : positive ? `[${positive}]` : "[^\\s\\S]";
+    if (!negated) return `(?:${[positive && `[${positive}]`, ...negative.map((set) => `[^${set}]`)].filter(Boolean).join("|")})`;
+    return `${positive ? `(?![${positive}])` : ""}${negative.slice(0, -1).map((set) => `(?=[${set}])`).join("")}[${negative.at(-1)}]`;
+  };
+  // A repeat after an item at `itemAt`, if there is one: `*`, `+`, `?`, `{m,n}`, lazy or not.
+  const repeat = () => {
+    const c = peek();
+    if (c === "*" || c === "+" || c === "?") {
+      at++;
+      return c;
+    }
+    if (c !== "{") return null;
+    const found = /^\{(\d*)(?:(,)(\d*))?\}/.exec(chars.slice(at, at + 40).join(""));
+    if (!found || (found[1] === "" && found[2] === undefined)) return null;
+    const [whole, low, comma, high] = found;
+    if (low !== "" && high !== undefined && high !== "" && Number(high) < Number(low)) {
+      throw reError("min repeat greater than max repeat", at + 1);
+    }
+    at += [...whole].length;
+    return `{${low || 0}${comma ? "," : ""}${high ?? ""}}`;
+  };
+  const sequence = (local) => {
+    let out = "";
+    for (;;) {
+      skipVerbose(local & RE_FLAGS.x);
+      const c = peek();
+      if (c === undefined || c === "|" || c === ")") return out;
+      const itemAt = at;
+      let item;
+      let repeatable = true;
+      if (c === "*" || c === "+" || c === "?" || (c === "{" && braces())) {
+        throw reError("nothing to repeat", itemAt);
+      }
+      if (c === "(") item = group(local);
+      else if (c === "[") item = charClass(at);
+      else if (c === ".") {
+        at++;
+        item = local & RE_FLAGS.s ? "[\\s\\S]" : "[^\\n]";
+      } else if (c === "^") {
+        at++;
+        item = local & RE_FLAGS.m ? "(?<![^\\n])" : "(?<![\\s\\S])";
+        repeatable = false;
+      } else if (c === "$") {
+        at++;
+        item = local & RE_FLAGS.m ? "(?=\\n|(?![\\s\\S]))" : "(?=\\n?(?![\\s\\S]))";
+        repeatable = false;
+      } else if (c === "\\") {
+        const found = escape(at, false);
+        if (found.assert) {
+          item = assertion(found.assert);
+          repeatable = false;
+        } else if (found.set) {
+          const body = setBody(found.set);
+          item = found.set === found.set.toLowerCase() ? `[${body}]` : `[^${body}]`;
+        } else if (found.ref) item = `(?:\\${found.ref})`;
+        else item = reChar(found.char);
+      } else {
+        at++;
+        item = reChar(c);
+      }
+      if (item.lookaround) item = item.lookaround;
+      skipVerbose(local & RE_FLAGS.x);
+      const repeatAt = at;
+      const times = repeat();
+      if (times !== null) {
+        if (!repeatable) throw reError("nothing to repeat", repeatAt);
+        let lazy = "";
+        if (peek() === "?") {
+          at++;
+          lazy = "?";
+        } else if (peek() === "+") {
+          throw reError("spidder does not compile possessive repeats such as `a*+`", at);
+        }
+        skipVerbose(local & RE_FLAGS.x);
+        if (peek() === "*" || peek() === "+" || peek() === "?" || (peek() === "{" && braces())) {
+          throw reError("multiple repeat", at);
+        }
+        item = `(?:${item})${times}${lazy}`;
+      }
+      out += item;
+    }
+  };
+  const alternation = (local) => {
+    const parts = [sequence(local)];
+    while (peek() === "|") {
+      at++;
+      parts.push(sequence(local));
+    }
+    return parts.join("|");
+  };
+  const group = (local) => {
+    const start = at;
+    at++;
+    if (peek() !== "?") {
+      const number = ++groups;
+      open.add(number);
+      const body = alternation(local);
+      if (peek() !== ")") throw reError("missing ), unterminated subpattern", start);
+      at++;
+      open.delete(number);
+      return `(${body})`;
+    }
+    at++;
+    const kind = peek();
+    if (kind === undefined) throw reError("unexpected end of pattern", at);
+    const close = (body) => {
+      if (peek() !== ")") throw reError("missing ), unterminated subpattern", start);
+      at++;
+      return body;
+    };
+    if (kind === ":") {
+      at++;
+      return close(`(?:${alternation(local)})`);
+    }
+    if (kind === "P") {
+      at++;
+      if (peek() === "<") {
+        at++;
+        const nameAt = at;
+        let name = "";
+        while (at < chars.length && peek() !== ">") name += chars[at++];
+        if (peek() !== ">") throw reError("missing >, unterminated name", nameAt);
+        if (!name) throw reError("missing group name", nameAt);
+        if (!isName(name)) throw reError(`bad character in group name ${repr(name)}`, nameAt);
+        at++;
+        const number = ++groups;
+        if (Object.hasOwn(names, name)) {
+          throw reError(`redefinition of group name ${repr(name)} as group ${number}; was group ${names[name]}`, nameAt);
+        }
+        names[name] = number;
+        open.add(number);
+        const body = alternation(local);
+        open.delete(number);
+        return close(`(?<${name}>${body})`);
+      }
+      if (peek() === "=") {
+        at++;
+        const nameAt = at;
+        let name = "";
+        while (at < chars.length && peek() !== ")") name += chars[at++];
+        if (!name) throw reError("missing group name", nameAt);
+        if (!isName(name)) throw reError(`bad character in group name ${repr(name)}`, nameAt);
+        if (!Object.hasOwn(names, name)) throw reError(`unknown group name ${repr(name)}`, nameAt);
+        if (open.has(names[name])) throw reError("cannot refer to an open group", nameAt);
+        return close(`(?:\\k<${name}>)`);
+      }
+      throw reError(`unknown extension ?P${peek() ?? ""}`, start + 1);
+    }
+    if (kind === "=" || kind === "!") {
+      at++;
+      return { lookaround: close(`(?${kind}${alternation(local)})`) };
+    }
+    if (kind === "<") {
+      at++;
+      const which = peek();
+      if (which !== "=" && which !== "!") throw reError(`unknown extension ?<${which ?? ""}`, start + 1);
+      at++;
+      return { lookaround: close(`(?<${which}${alternation(local)})`) };
+    }
+    if (kind === "#") {
+      while (at < chars.length && peek() !== ")") at++;
+      if (peek() !== ")") throw reError("missing ), unterminated comment", start);
+      at++;
+      return "";
+    }
+    if (kind === ">") throw reError("spidder does not compile atomic groups `(?>...)`", start);
+    if (kind === "(") {
+      at++;
+      let ref = "";
+      while (at < chars.length && peek() !== ")") ref += chars[at++];
+      if (/^\d+$/.test(ref) && Number(ref) > groups) throw reError(`invalid group reference ${Number(ref)}`, start + 3);
+      throw reError("spidder does not compile conditional groups `(?(1)...)`", start);
+    }
+    if (/[aiLmsux-]/.test(kind)) {
+      let [on, off, removing] = [0, 0, false];
+      while (/[aiLmsux-]/.test(peek() ?? "")) {
+        const letter = chars[at++];
+        if (letter === "-") {
+          removing = true;
+          continue;
+        }
+        if (letter === "L") throw reError("bad inline flags: cannot use 'L' flag with a str pattern", at - 1);
+        if (removing) off |= RE_FLAGS[letter];
+        else on |= RE_FLAGS[letter];
+      }
+      if (peek() === ")") throw reError("global flags not at the start of the expression", start);
+      if (peek() !== ":") throw reError(peek() === undefined ? "missing -, : or )" : `unknown flag`, at);
+      if ((on | off) & RE_FLAGS.i) throw reError("spidder does not compile IGNORECASE for part of a pattern: give re.IGNORECASE for all of it", start);
+      at++;
+      return close(`(?:${alternation((local | on) & ~off)})`);
+    }
+    throw reError(`unknown extension ?${kind}`, start + 1);
+  };
+  // Global inline flags come first: `(?i)`, `(?x)`, one group or more.
+  let source = "";
+  for (;;) {
+    const found = /^\(\?([aiLmsux]+)\)/.exec(chars.slice(at, at + 12).join(""));
+    if (!found) break;
+    for (const letter of found[1]) {
+      if (letter === "L") throw reError("bad inline flags: cannot use 'L' flag with a str pattern", at + found[0].length - 1);
+      global |= RE_FLAGS[letter];
+    }
+    if ((global & RE_FLAGS.a) && (global & RE_FLAGS.u)) {
+      throw reError("bad inline flags: flags 'a', 'u' and 'L' are incompatible", at + found[0].length - 1);
+    }
+    at += found[0].length;
+  }
+  if (global & RE_FLAGS.L) throw pyError("ValueError", "cannot use LOCALE flag with a str pattern");
+  if ((global & RE_FLAGS.a) && (flags & RE_FLAGS.u)) throw pyError("ValueError", "ASCII and UNICODE flags are incompatible");
+  source += alternation(global);
+  while (peek() === ")") throw reError("unbalanced parenthesis", at);
+  return { source, flags: global | (global & RE_FLAGS.a ? 0 : RE_FLAGS.u), groups, names };
+}
+
+
+/** The compiled patterns, by pattern and flags, as CPython keeps up to 512. */
+const RE_CACHE = new Map();
+
+/** A str pattern compiled: a `re.Pattern` record, with its JavaScript regex. */
+function reCompile(pattern, flags) {
+  if (pattern instanceof RePattern) {
+    if (flags) throw pyError("ValueError", "cannot process flags argument with a compiled pattern");
+    return pattern;
+  }
+  if (typeof pattern !== "string") throw pyError("TypeError", "first argument must be string or compiled pattern");
+  flags = integer(flags);
+  if (flags & RE_FLAGS.L) throw pyError("ValueError", "cannot use LOCALE flag with a str pattern");
+  if ((flags & RE_FLAGS.a) && (flags & RE_FLAGS.u)) throw pyError("ValueError", "ASCII and UNICODE flags are incompatible");
+  const key = `${flags}:${pattern}`;
+  const known = RE_CACHE.get(key);
+  if (known) return known;
+  const made = reTranslate(pattern, flags);
+  const regex = new RegExp(made.source, made.flags & RE_FLAGS.i ? "udgi" : "udg");
+  const compiled = Object.freeze(Object.assign(new RePattern(), {
+    pattern,
+    flags: made.flags,
+    groups: made.groups,
+    groupindex: { ...made.names },
+    regex,
+    names: Object.keys(made.names),
+  }));
+  if (RE_CACHE.size >= 512) RE_CACHE.clear();
+  RE_CACHE.set(key, compiled);
+  return compiled;
+}
+
+/** A str to search, checked as CPython checks it. */
+function reSubject(text) {
+  if (typeof text !== "string") throw pyError("TypeError", `expected string or bytes-like object, got '${typeOf(text)}'`);
+  return text;
+}
+
+/** UTF-16 positions in `text` as character positions: the same when it has no pair of surrogates. */
+function rePositions(text) {
+  if (!/[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(text)) return (i) => i;
+  const map = new Uint32Array(text.length + 1);
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    map[i] = count;
+    const code = text.charCodeAt(i);
+    if (code < 0xd800 || code > 0xdbff || i + 1 >= text.length) count++;
+  }
+  map[text.length] = count;
+  return (i) => map[i];
+}
+
+/** A character position in `text` as a UTF-16 one. */
+const reUnits = (text, position) => [...text].slice(0, position).join("").length;
+
+/**
+ * The matches of `compiled` in `text`, from `start` (UTF-16) and up to
+ * `end`: one, at `start` if `sticky`, or all, as CPython's finditer
+ * finds them, an empty match moving on one character.
+ */
+function reExec(compiled, text, { start = 0, end = text.length, sticky = false, whole = false, all = false } = {}) {
+  let regex = compiled.regex;
+  if (whole) regex = new RegExp(`(?:${regex.source})(?![\\s\\S])`, regex.flags);
+  const subject = end < text.length ? text.slice(0, end) : text;
+  const found = [];
+  regex.lastIndex = start;
+  while (regex.lastIndex <= subject.length) {
+    const at = regex.lastIndex;
+    const match = regex.exec(subject);
+    if (!match || (sticky && match.index !== at)) break;
+    found.push(reMatch(compiled, text, match));
+    if (!all) break;
+    if (match[0] === "") regex.lastIndex = match.index + (subject.codePointAt(match.index) > 0xffff ? 2 : 1);
+    if (regex.lastIndex > subject.length) break;
+  }
+  regex.lastIndex = 0;
+  return found;
+}
+
+/** A `re.Match`: its groups' text and character spans. */
+function reMatch(compiled, text, match) {
+  const position = rePositions(text);
+  const spans = match.indices.map((span) => (span ? [position(span[0]), position(span[1])] : [-1, -1]));
+  let lastindex = null;
+  for (let i = 1; i < match.length; i++) if (match[i] !== undefined && (lastindex === null || match.indices[i][1] >= match.indices[lastindex][1])) lastindex = i;
+  const values = [...match].map((value) => value ?? null);
+  const made = Object.assign(new ReMatch(), {
+    string: text,
+    re: compiled,
+    pos: 0,
+    endpos: [...text].length,
+    lastindex,
+    lastgroup: lastindex === null ? null : compiled.names.find((name) => compiled.groupindex[name] === lastindex) ?? null,
+  });
+  Object.defineProperties(made, {
+    values: { value: values },
+    spans: { value: spans },
+  });
+  // `m["word"]`: a named group, read as a key.
+  for (const name of compiled.names) {
+    if (!(name in made)) Object.defineProperty(made, name, { value: values[compiled.groupindex[name]] });
+  }
+  return Object.freeze(made);
+}
+
+/** A group's number, from its number or name, as CPython finds it. */
+function reGroup(m, group) {
+  const number = typeof group === "string" ? m.re.groupindex[group] : isInt(group) && typeof group !== "boolean" ? Number(group) : undefined;
+  if (number === undefined || number < 0 || number > m.re.groups) throw pyError("IndexError", "no such group");
+  return number;
+}
+
+/** `m.expand(template)`, and `re.sub`'s template: `\1`, `\g<name>`, `\n`, as CPython reads them. */
+function reExpand(template, m) {
+  const chars = [...template];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    if (chars[i] !== "\\") {
+      out += chars[i];
+      continue;
+    }
+    const start = i;
+    const c = chars[++i];
+    if (c === undefined) throw reError("bad escape (end of pattern)", start);
+    if (c === "g") {
+      if (chars[i + 1] !== "<") throw reError("missing <", i + 1);
+      const close = chars.indexOf(">", i + 2);
+      if (close < 0) throw reError("missing >, unterminated name", i + 2);
+      const name = chars.slice(i + 2, close).join("");
+      if (!name) throw reError("missing group name", i + 2);
+      let number;
+      if (/^\d+$/.test(name)) {
+        number = Number(name);
+        if (number > m.re.groups) throw reError(`invalid group reference ${number}`, i + 2);
+      } else if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name)) {
+        if (!Object.hasOwn(m.re.groupindex, name)) throw pyError("IndexError", `unknown group name ${repr(name)}`);
+        number = m.re.groupindex[name];
+      } else {
+        throw reError(`bad character in group name ${repr(name)}`, i + 2);
+      }
+      out += m.values[number] ?? "";
+      i = close;
+      continue;
+    }
+    if (c === "0" || (/[1-7]/.test(c) && /[0-7]/.test(chars[i + 1] ?? "") && /[0-7]/.test(chars[i + 2] ?? ""))) {
+      let digits = c;
+      while (digits.length < 3 && /[0-7]/.test(chars[i + 1] ?? "")) digits += chars[++i];
+      const code = parseInt(digits, 8);
+      if (code > 0o377) throw reError(`octal escape value \\${digits} outside of range 0-0o377`, start);
+      out += String.fromCodePoint(code);
+      continue;
+    }
+    if (/[0-9]/.test(c)) {
+      let digits = c;
+      if (/[0-9]/.test(chars[i + 1] ?? "")) digits += chars[++i];
+      if (Number(digits) > m.re.groups) throw reError(`invalid group reference ${Number(digits)}`, start + 1);
+      out += m.values[Number(digits)] ?? "";
+      continue;
+    }
+    const simple = { a: "\x07", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", "\\": "\\" };
+    if (Object.hasOwn(simple, c)) out += simple[c];
+    else if (/[A-Za-z]/.test(c)) throw reError(`bad escape \\${c}`, start);
+    else out += "\\" + c;
+  }
+  return out;
+}
+
+/** CPython's `_compile_template` check, for a template no match reaches: its errors come first. */
+function reCheckTemplate(template, compiled) {
+  const fake = { re: compiled, values: [] };
+  reExpand(template, fake);
+}
+
+const RE_PATTERN_FIELDS = ["pattern", "flags", "groups", "groupindex"];
+const RE_MATCH_FIELDS = ["string", "re", "pos", "endpos", "lastindex", "lastgroup"];
+
+const RePattern = dtClassLike("re.Pattern", "Pattern", RE_PATTERN_FIELDS, {
+  text: (p) => {
+    const shown = RE_NAMES.filter(([bit]) => p.flags & bit).map(([, name]) => `re.${name}`);
+    return `re.compile(${repr(p.pattern)}${shown.length ? ", " + shown.join("|") : ""})`;
+  },
+  eq: (a, b) => b instanceof RePattern && a.pattern === b.pattern && a.flags === b.flags,
+  hash: (p) => `${p.flags}:${p.pattern}`,
+  methods: {
+    search: (p, args, named) => reSearchAt(p, ...reArgs("search", args, named, [["string"], ["pos", 0], ["endpos", RE_END]]), false),
+    match: (p, args, named) => reSearchAt(p, ...reArgs("match", args, named, [["string"], ["pos", 0], ["endpos", RE_END]]), true),
+    fullmatch: (p, args, named) => reSearchAt(p, ...reArgs("fullmatch", args, named, [["string"], ["pos", 0], ["endpos", RE_END]]), true, true),
+    findall: (p, args, named) => reFindall(p, ...reArgs("findall", args, named, [["string"], ["pos", 0], ["endpos", RE_END]])),
+    finditer: (p, args, named) => reFinditer(p, ...reArgs("finditer", args, named, [["string"], ["pos", 0], ["endpos", RE_END]])),
+    sub: (p, args, named) => reSub(p, ...reArgs("sub", args, named, [["repl"], ["string"], ["count", 0]]), false),
+    subn: (p, args, named) => reSub(p, ...reArgs("subn", args, named, [["repl"], ["string"], ["count", 0]]), true),
+    split: (p, args, named) => reSplit(p, ...reArgs("split", args, named, [["string"], ["maxsplit", 0]])),
+  },
+});
+
+const ReMatch = dtClassLike("re.Match", "Match", RE_MATCH_FIELDS, {
+  text: (m) => `<re.Match object; span=(${m.spans[0][0]}, ${m.spans[0][1]}), match=${repr(m.values[0])}>`,
+  eq: (a, b) => a === b,
+  item: (m, group) => m.values[reGroup(m, group)],
+  methods: {
+    group: (m, args) => {
+      if (args.length <= 1) return m.values[reGroup(m, args[0] ?? 0)];
+      return tuple(args.map((group) => m.values[reGroup(m, group)]));
+    },
+    groups: (m, args, named) => {
+      const [fallback] = reArgs("groups", args, named, [["default", null]]);
+      return tuple(m.values.slice(1).map((value) => value ?? fallback));
+    },
+    groupdict: (m, args, named) => {
+      const [fallback] = reArgs("groupdict", args, named, [["default", null]]);
+      return Object.fromEntries(m.re.names.map((name) => [name, m.values[m.re.groupindex[name]] ?? fallback]));
+    },
+    start: (m, args) => m.spans[reGroup(m, args[0] ?? 0)][0],
+    end: (m, args) => m.spans[reGroup(m, args[0] ?? 0)][1],
+    span: (m, args) => tuple([...m.spans[reGroup(m, args[0] ?? 0)]]),
+    expand: (m, args) => reExpand(args[0], m),
+  },
+});
+
+// `m[0]`: a literal index, which the compiler writes as `.at(0)`.
+Object.defineProperty(ReMatch.prototype, "at", { value(group) { return this.values[reGroup(this, group)]; } });
+
+/** A class of records with its Python name, as `datetime`'s are made, for `re`'s. */
+function dtClassLike(name, short, fields, hooks) {
+  const made = class {};
+  Object.defineProperty(made, "name", { value: name });
+  made.prototype[RECORD] = { fields, short, ...hooks };
+  return made;
+}
+
+/** A method's arguments, by position then name, with defaults. */
+function reArgs(name, args, named, params) {
+  if (args.length > params.length) throw pyError("TypeError", `${name}() takes at most ${params.length} arguments (${args.length} given)`);
+  return params.map(([param, fallback], i) => {
+    if (i < args.length) return args[i];
+    if (Object.hasOwn(named, param)) return named[param];
+    if (fallback === undefined) throw pyError("TypeError", `${name}() missing required argument '${param}' (pos ${i + 1})`);
+    return fallback;
+  });
+}
+
+/** A UTF-16 range of `text` from character positions `pos` and `endpos`, as CPython clips them. */
+function reRange(text, pos, endpos) {
+  const count = [...text].length;
+  const clip = (value) => Math.max(0, Math.min(count, integer(value)));
+  return [reUnits(text, clip(pos)), reUnits(text, endpos === RE_END ? count : clip(endpos))];
+}
+
+/** `endpos` left out, which CPython tells from an `endpos` of None, an error. */
+const RE_END = Symbol("end");
+
+function reSearchAt(compiled, text, pos, endpos, sticky, whole = false) {
+  reSubject(text);
+  const [start, end] = reRange(text, pos, endpos);
+  return reExec(compiled, text, { start, end, sticky, whole })[0] ?? null;
+}
+
+/** `findall`: each match's text, its one group's, or a tuple of its groups', unmatched ones as "". */
+function reFindall(compiled, text, pos = 0, endpos = RE_END) {
+  reSubject(text);
+  const [start, end] = reRange(text, pos, endpos);
+  return reExec(compiled, text, { start, end, all: true }).map((m) => {
+    if (compiled.groups === 0) return m.values[0];
+    if (compiled.groups === 1) return m.values[1] ?? "";
+    return tuple(m.values.slice(1).map((value) => value ?? ""));
+  });
+}
+
+function reFinditer(compiled, text, pos = 0, endpos = RE_END) {
+  reSubject(text);
+  const [start, end] = reRange(text, pos, endpos);
+  return reExec(compiled, text, { start, end, all: true });
+}
+
+/** `sub` and `subn`: each match replaced by the template, or by what `repl(match)` gives. */
+function reSub(compiled, repl, text, count, withCount) {
+  reSubject(text);
+  count = integer(count);
+  if (typeof repl === "string") reCheckTemplate(repl, compiled);
+  else if (typeof repl !== "function") throw pyError("TypeError", `expected str instance, ${typeOf(repl)} found`);
+  let out = "";
+  let last = 0;
+  let made = 0;
+  for (const m of reExec(compiled, text, { all: true })) {
+    if (count > 0 && made >= count) break;
+    const [from, to] = [reUnits(text, m.spans[0][0]), reUnits(text, m.spans[0][1])];
+    const replacement = typeof repl === "string" ? reExpand(repl, m) : repl(m);
+    if (typeof replacement !== "string") throw pyError("TypeError", `expected str instance, ${typeOf(replacement)} found`);
+    out += text.slice(last, from) + replacement;
+    last = to;
+    made++;
+  }
+  out += text.slice(last);
+  return withCount ? tuple([out, made]) : out;
+}
+
+/** `split`: the text between matches, with each match's groups between them. */
+function reSplit(compiled, text, maxsplit) {
+  reSubject(text);
+  maxsplit = integer(maxsplit);
+  const out = [];
+  let last = 0;
+  let made = 0;
+  for (const m of reExec(compiled, text, { all: true })) {
+    if (maxsplit > 0 && made >= maxsplit) break;
+    const [from, to] = [reUnits(text, m.spans[0][0]), reUnits(text, m.spans[0][1])];
+    out.push(text.slice(last, from), ...m.values.slice(1));
+    last = to;
+    made++;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+
+/** `re.compile(pattern, flags=0)`. */
+export function pyReCompile(pattern, flags = 0) {
+  return reCompile(pattern, flags);
+}
+
+/** `re.search`, `re.match` and `re.fullmatch(pattern, string, flags=0)`: a Match, or None. */
+export function pyReSearch(pattern, text, flags = 0) {
+  return reSearchAt(reCompile(pattern, flags), text, 0, RE_END, false);
+}
+export function pyReMatch(pattern, text, flags = 0) {
+  return reSearchAt(reCompile(pattern, flags), text, 0, RE_END, true);
+}
+export function pyReFullmatch(pattern, text, flags = 0) {
+  return reSearchAt(reCompile(pattern, flags), text, 0, RE_END, true, true);
+}
+
+/** `re.findall` and `re.finditer(pattern, string, flags=0)`: a list here, where CPython gives an iterator. */
+export function pyReFindall(pattern, text, flags = 0) {
+  return reFindall(reCompile(pattern, flags), text);
+}
+export function pyReFinditer(pattern, text, flags = 0) {
+  return reFinditer(reCompile(pattern, flags), text);
+}
+
+/** `re.sub` and `re.subn(pattern, repl, string, count=0, flags=0)`. */
+export function pyReSub(pattern, repl, text, count = 0, flags = 0) {
+  return reSub(reCompile(pattern, flags), repl, text, count, false);
+}
+export function pyReSubn(pattern, repl, text, count = 0, flags = 0) {
+  return reSub(reCompile(pattern, flags), repl, text, count, true);
+}
+
+/** `re.split(pattern, string, maxsplit=0, flags=0)`. */
+export function pyReSplit(pattern, text, maxsplit = 0, flags = 0) {
+  return reSplit(reCompile(pattern, flags), text, maxsplit);
+}
+
+/** `re.escape(pattern)`: CPython's, which escapes only what a pattern gives a meaning. */
+export function pyReEscape(pattern) {
+  if (typeof pattern !== "string") throw pyError("TypeError", `expected str instance, ${typeOf(pattern)} found`);
+  return [...pattern].map((char) => ("()[]{}?*+-|^$\\.&~# \t\n\r\v\f".includes(char) ? "\\" + char : char)).join("");
+}
+
+
+
+
+
+
 // --- Statements in helper functions ----------------------------------------
 //
 // A helper may change a list or dict it made itself (the compiler checks
@@ -2553,6 +5798,7 @@ export function pyClear(value) {
 
 /** `d.update(other)`: another dict, or a list of key and value pairs. */
 export function pyUpdate(dict, other) {
+  if (dict[COLLECTION]?.update) return dict[COLLECTION].update(dict, other); // record hook
   if (isDict(other)) {
     Object.assign(dict, other);
     return;
@@ -2594,6 +5840,8 @@ export function pyRaise(name, message) {
 
 // Which error is a kind of which, for `except`: a KeyError is a LookupError.
 const PARENT_ERRORS = {
+  JSONDecodeError: "ValueError", // record hook
+  StatisticsError: "ValueError", // record hook
   ZeroDivisionError: "ArithmeticError",
   OverflowError: "ArithmeticError",
   KeyError: "LookupError",
@@ -2623,8 +5871,10 @@ function sequence(value, what) {
 
 /** Python `base[i]` for a position or key known only while running. */
 export function pyAt(base, index) {
+  if (isRecord(base) && base[RECORD].item) return base[RECORD].item(base, index); // record hook
   if (isDict(base)) {
     if (Object.hasOwn(base, index)) return base[index];
+    if (base[COLLECTION]) return base[COLLECTION].missing(base, String(index)); // record hook
     throw pyError("KeyError", repr(index));
   }
   sequence(base, "subscriptable");
@@ -2705,6 +5955,8 @@ const SPEC = /^(?:(.)?([<>^=]))?([+\- ])?(0)?(\d+)?(,)?(?:\.(\d+))?([dfes%])?$/;
 export function pyFormat(value, spec, useRepr) {
   if (useRepr) value = repr(value);
   if (spec === "") return str(value);
+  // A date's spec is its strftime format: `f"{day:%d %b}"`.
+  if (isRecord(value) && value[RECORD].format) return dtRecordFormat(value, spec); // record hook
   const match = SPEC.exec(spec);
   if (!match) throw pyError("ValueError", `Invalid format specifier '${spec}'`);
   let [, fill, align, sign, zero, width, comma, precision, type] = match;

@@ -53,7 +53,7 @@ export function Todos() {
   const todos = __rt.signal(null);
   const loading = __rt.signal(true);
   const error = __rt.signal(null);
-  const text = __rt.signal("");
+  const text = __rt.devState("Todos.text", "");
   const set_text = (v) => text.set(v);
   const creating = __rt.signal(false);
   const create_error = __rt.signal(null);

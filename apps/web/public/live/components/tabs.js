@@ -3,7 +3,7 @@ import * as __rt from "./runtime.js";
 import { Tabs } from "./spidder/ui.js";
 
 export function TabsDemo() {
-  const tab = __rt.signal("Overview");
+  const tab = __rt.devState("TabsDemo.tab", "Overview");
   const set_tab = (v) => tab.set(v);
 
   const __el1 = document.createElement("div");

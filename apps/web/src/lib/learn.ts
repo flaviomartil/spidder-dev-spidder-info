@@ -85,6 +85,13 @@ export const chapters = [
     minutes: 15,
   },
   {
+    slug: "standard-library",
+    title: "Python's standard library",
+    summary: "Import datetime, collections, itertools, statistics, re, json and random, with CPython's answers and errors, and build a journal with them.",
+    concepts: ["imports", "dates", "Counter and groupby", "re and json"],
+    minutes: 20,
+  },
+  {
     slug: "attributes",
     title: "Attributes and classes",
     summary: "Make classes and attributes follow state, from strikethroughs to disabled buttons.",

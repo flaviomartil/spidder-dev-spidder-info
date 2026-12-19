@@ -1,4 +1,4 @@
 Built dist/ from app.py:
-  app.js (15.7 KB, 4.9 KB gzipped)
+  app.js (16.8 KB, 5.2 KB gzipped)
   styles.css (7.5 KB)
   index.html

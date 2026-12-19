@@ -172,8 +172,9 @@ const unmount = mount(ProfileCard, document.getElementById("app"));`}
         <CodeBlock lang="javascript" title="dist/counter.js" code={counter.compiled} mark={linesWith(counter.compiled, "__rt.effect(")} />
         <List>
           <li>
-            <C>__rt.signal(0)</C> is the state: a box holding 0 that remembers who reads it. <C>count.get()</C> reads it,
-            and <C>set_count</C> calls <C>count.set(v)</C>.
+            <C>{'__rt.devState("Counter.count", 0)'}</C> is the state: a box holding 0 that remembers who reads it.{" "}
+            <C>count.get()</C> reads it, and <C>set_count</C> calls <C>count.set(v)</C>. The name lets{" "}
+            <C>spidder dev</C> keep the value when you save; a release build writes <C>__rt.signal(0)</C>.
           </li>
           <li>
             Each marked line is an <C>__rt.effect</C>: a small function that writes one piece of text. It runs once when

@@ -6,23 +6,26 @@ const REPORTED=new WeakSet();
 const QUEUE=[];
 let flushing=false;
 let CREATED=0;
-function signal(initial){
-let value=initial;
-const subscribers=new Set();
-return{
+class Signal{
+constructor(value){
+this.value=value;
+this.subscribers=new Set();
+}
 get(){
 if(CURRENT){
-subscribers.add(CURRENT);
-CURRENT.sources.add(subscribers);
+this.subscribers.add(CURRENT);
+CURRENT.sources.add(this.subscribers);
 }
-return value;
-},
+return this.value;
+}
 set(next){
-if(Object.is(value,next))return;
-value=next;
-for(const sub of subscribers)schedule(sub);
-},
-};
+if(Object.is(this.value,next))return;
+this.value=next;
+for(const sub of this.subscribers)schedule(sub);
+}
+}
+function signal(initial){
+return new Signal(initial);
 }
 function effect(fn){
 const node={fn,sources:new Set(),disposed:false,catcher:CATCHER,order:++CREATED};
@@ -94,7 +97,13 @@ anchor.remove();
 const reconcile=(items)=>{
 const parent=anchor.parentNode;
 if(items.length===0){
+if(rows.length>1&&parent.childNodes.length===rows.length+1){
+for(const row of rows)row.dispose();
+parent.textContent="";
+parent.appendChild(anchor);
+}else{
 for(const row of rows)removeRow(row);
+}
 return[];
 }
 const pool=new Map();
@@ -246,6 +255,10 @@ function set(items){
 return new PySet(items);
 }
 const TUPLE=Symbol("tuple");
+function tuple(items){
+items[TUPLE]=true;
+return Object.freeze(items);
+}
 const isTuple=(value)=>Array.isArray(value)&&value[TUPLE]===true;
 const typeName=(value)=>
 value===null||value===undefined
@@ -302,6 +315,10 @@ if(value===true)return"True";
 if(value===false)return"False";
 if(value===null||value===undefined)return"None";
 if(Array.isArray(value)||isDict(value)||isSet(value)||isRecord(value))return repr(value);
+if(typeof value==="number"){
+if(!Number.isFinite(value))return value>0?"inf":value<0?"-inf":"nan";
+if(value%1&&Math.abs(value)<1e-4)return value.toExponential().replace(/e-(\d)$/,"e-0$1");
+}
 return String(value);
 }
 function repr(value){
@@ -332,9 +349,22 @@ const error=new Error(message);
 error.name=name;
 return error;
 }
+const isNum=(value)=>typeof value==="number"||typeof value==="boolean";
 const isInt=(value)=>typeof value==="boolean"||Number.isInteger(value);
 const typeOf=(value)=>
 typeof value==="number"&&!Number.isInteger(value)?"float":typeName(value);
+function pyAdd(a,b){
+if(isNum(a)&&isNum(b))return Number(a)+Number(b);
+if(typeof a==="string"&&typeof b==="string")return a+b;
+if(Array.isArray(a)&&Array.isArray(b)&&isTuple(a)===isTuple(b)){
+return isTuple(a)?tuple([...a,...b]):[...a,...b];
+}
+if(typeof a==="string"||Array.isArray(a)){
+const kind=typeOf(a);
+throw pyError("TypeError",`can only concatenate ${kind} (not "${typeOf(b)}") to ${kind}`);
+}
+throw pyError("TypeError",`unsupported operand type(s) for +: '${typeOf(a)}' and '${typeOf(b)}'`);
+}
 function position(items,index,problem){
 if(!isInt(index)){
 throw pyError("TypeError",`list indices must be integers or slices, not ${typeOf(index)}`);
@@ -420,7 +450,7 @@ QUEUE[at]=QUEUE[child];
 if(QUEUE.length)QUEUE[at]=last;
 return top;
 }
-return{effect,str,attr,truthy,signal,len,each,eq,when,mount};
+return{effect,str,attr,truthy,signal,len,each,eq,pyAdd,when,mount};
 })();
 const __m_ui=(()=>{
 function Panel(__props={}){
@@ -518,7 +548,7 @@ __frag2.appendChild(__el3);
 const __el8=document.createElement("ul");
 __el8.className="flex flex-col gap-1.5";
 const __list9=__rt.each(()=>habits.get().filter((h)=>(show_all.get()||(!__rt.truthy(h["done"])))),(h)=>h["id"],(h)=>{
-const __c10=HabitRow({habit:()=>h.get(),on_check:(id)=>set_habits(habits.get().map((x)=>(__rt.eq(x["id"],id)?({...x,"done":true,"streak":(x["streak"]+1)}):x)))});
+const __c10=HabitRow({habit:()=>h.get(),on_check:(id)=>set_habits(habits.get().map((x)=>(__rt.eq(x["id"],id)?({...x,"done":true,"streak":__rt.pyAdd(x["streak"],1)}):x)))});
 return __c10;
 });
 __el8.appendChild(__list9);

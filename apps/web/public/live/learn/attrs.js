@@ -2,7 +2,7 @@
 import * as __rt from "./runtime.js";
 
 export function Checklist() {
-  const steps = __rt.signal([({"id": 1, "text": "Install Rust", "done": true}), ({"id": 2, "text": "Write a component", "done": false}), ({"id": 3, "text": "Read its wires", "done": false})]);
+  const steps = __rt.devState("Checklist.steps", [({"id": 1, "text": "Install Rust", "done": true}), ({"id": 2, "text": "Write a component", "done": false}), ({"id": 3, "text": "Read its wires", "done": false})]);
   const set_steps = (v) => steps.set(v);
 
   const __el1 = document.createElement("div");

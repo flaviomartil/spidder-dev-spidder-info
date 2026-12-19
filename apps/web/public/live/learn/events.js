@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 
 export function Scoreboard() {
-  const score = __rt.signal(0);
+  const score = __rt.devState("Scoreboard.score", 0);
   const set_score = (v) => score.set(v);
-  const muted = __rt.signal(false);
+  const muted = __rt.devState("Scoreboard.muted", false);
   const set_muted = (v) => muted.set(v);
 
   const __el1 = document.createElement("div");

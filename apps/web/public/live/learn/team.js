@@ -6,7 +6,7 @@ export function Team() {
   const people = __rt.signal(null);
   const loading = __rt.signal(true);
   const error = __rt.signal(null);
-  const reloaded = __rt.signal(false);
+  const reloaded = __rt.devState("Team.reloaded", false);
   const set_reloaded = (v) => reloaded.set(v);
   const reload = __rt.fetchJson(() => "/learn-data/people.json", people, loading, error);
 

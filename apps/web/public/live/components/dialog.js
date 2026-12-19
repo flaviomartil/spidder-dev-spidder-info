@@ -3,9 +3,9 @@ import * as __rt from "./runtime.js";
 import { Button, Dialog, Stack } from "./spidder/ui.js";
 
 export function DialogDemo() {
-  const asking = __rt.signal(false);
+  const asking = __rt.devState("DialogDemo.asking", false);
   const set_asking = (v) => asking.set(v);
-  const deleted = __rt.signal(false);
+  const deleted = __rt.devState("DialogDemo.deleted", false);
   const set_deleted = (v) => deleted.set(v);
 
   const __el1 = document.createElement("div");

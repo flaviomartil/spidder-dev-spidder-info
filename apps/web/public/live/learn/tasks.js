@@ -40,7 +40,7 @@ export function TaskRow(__props = {}) {
 }
 
 export function Tasks() {
-  const tasks = __rt.signal([({"id": 1, "text": "Write the compiler", "done": true}), ({"id": 2, "text": "Add props", "done": true}), ({"id": 3, "text": "Ship the docs", "done": false})]);
+  const tasks = __rt.devState("Tasks.tasks", [({"id": 1, "text": "Write the compiler", "done": true}), ({"id": 2, "text": "Add props", "done": true}), ({"id": 3, "text": "Ship the docs", "done": false})]);
   const set_tasks = (v) => tasks.set(v);
 
   const __el1 = document.createElement("ul");

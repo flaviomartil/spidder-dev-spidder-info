@@ -8,11 +8,11 @@ export function money(amount) {
 }
 
 export function TipCalculator() {
-  const bill = __rt.signal(84);
+  const bill = __rt.devState("TipCalculator.bill", 84);
   const set_bill = (v) => bill.set(v);
-  const tip = __rt.signal(15);
+  const tip = __rt.devState("TipCalculator.tip", 15);
   const set_tip = (v) => tip.set(v);
-  const people = __rt.signal(2);
+  const people = __rt.devState("TipCalculator.people", 2);
   const set_people = (v) => people.set(v);
   const amount = __rt.computed(() => (bill.get() || 0));
   const tip_amount = __rt.computed(() => __rt.pyDiv(__rt.pyMul(amount.get(), tip.get()), 100));

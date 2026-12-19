@@ -50,11 +50,11 @@ export function Attachment(__props = {}) {
 }
 
 export function FileThumbnailDemo() {
-  const text = __rt.signal("");
+  const text = __rt.devState("FileThumbnailDemo.text", "");
   const set_text = (v) => text.set(v);
-  const attached = __rt.signal([]);
+  const attached = __rt.devState("FileThumbnailDemo.attached", []);
   const set_attached = (v) => attached.set(v);
-  const messages = __rt.signal(EARLIER);
+  const messages = __rt.devState("FileThumbnailDemo.messages", EARLIER);
   const set_messages = (v) => messages.set(v);
   const keys = __rt.computed(() => attached.get().map((f) => file_key(f)));
 

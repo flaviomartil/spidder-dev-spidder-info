@@ -113,7 +113,7 @@ export default async function HowItWorksPage() {
     zero: lineOf(python, "set_count(0)"),
   };
   const js = {
-    signal: lineOf(compiled, "__rt.signal("),
+    signal: lineOf(compiled, "__rt.devState("),
     effect: lineOf(compiled, "__rt.effect("),
     click: lineWith(compiled, 'addEventListener("click"'),
     effectLine: lineWith(compiled, "__rt.effect("),
@@ -263,7 +263,9 @@ export default async function HowItWorksPage() {
               <CodeBlock code={compiled} lang="javascript" title={`${DEMO}.js`} mark={[js.signal, js.effect]} />
               <List>
                 <li>
-                  <C>__rt.signal(0)</C> is <C>count</C>: a value that remembers which effects read it.
+                  <C>{'__rt.devState("Counter.count", 0)'}</C> is <C>count</C>: a signal, a value that remembers which
+                  effects read it. A development build names it, so <C>spidder dev</C> can keep its value when you save;
+                  a release build writes <C>__rt.signal(0)</C>.
                 </li>
                 <li>
                   <C>__rt.effect(…)</C> is the wire. It writes one text node, and it is the only code that runs again

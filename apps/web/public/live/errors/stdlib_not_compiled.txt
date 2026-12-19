@@ -1,0 +1,5 @@
+error: `gamma` from `math` is not supported yet. From `math`, spidder compiles `ceil`, `floor`, `trunc`, `fabs`, `copysign`, `fmod`, `isfinite`, `isinf`, `isnan`, `isclose`, `gcd`, `lcm`, `factorial`, `comb`, `perm`, `isqrt`, `prod`, `hypot`, `dist`, `sqrt`, `cbrt`, `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `degrees`, `radians`, `fsum`, `pi`, `e`, `tau`, `inf`, `nan`
+  --> stdlib_not_compiled.py:5:12
+  |
+5 |     return math.gamma(n + 1)
+  |            ^

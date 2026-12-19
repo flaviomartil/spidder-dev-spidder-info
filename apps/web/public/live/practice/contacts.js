@@ -7,11 +7,11 @@ export const CONTACTS = [({"id": 1, "name": "Ada Lovelace", "city": "London", "r
 export const CITIES = ["Everywhere", "Boston", "Hampton", "London", "New York", "Portland"];
 
 export function ContactFinder() {
-  const query = __rt.signal("");
+  const query = __rt.devState("ContactFinder.query", "");
   const set_query = (v) => query.set(v);
-  const city = __rt.signal("Everywhere");
+  const city = __rt.devState("ContactFinder.city", "Everywhere");
   const set_city = (v) => city.set(v);
-  const sort_by = __rt.signal("name");
+  const sort_by = __rt.devState("ContactFinder.sort_by", "name");
   const set_sort_by = (v) => sort_by.set(v);
   const found = __rt.computed(() => __rt.sorted(CONTACTS.filter((c) => (__rt.contains(__rt.pyLower(c["name"]), __rt.pyLower(__rt.pyStrip(query.get()))) && ((city.get() === "Everywhere") || __rt.eq(c["city"], city.get())))), ((c) => __rt.pyAt(c, sort_by.get())), false));
 

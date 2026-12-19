@@ -2,7 +2,7 @@
 import * as __rt from "./runtime.js";
 
 export function KeyedRows() {
-  const rows = __rt.signal([1, 2, 3, 4, 5, 6, 7, 8]);
+  const rows = __rt.devState("KeyedRows.rows", [1, 2, 3, 4, 5, 6, 7, 8]);
   const set_rows = (v) => rows.set(v);
 
   const __el1 = document.createElement("div");

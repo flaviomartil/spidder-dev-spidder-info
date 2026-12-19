@@ -115,7 +115,7 @@ export default async function Page() {
             [<><C key="a">str.format</C> and some other methods</>, <>Rejected, with the list of what is supported. Use an f-string instead of <C key="b">format</C>.</>],
             ["Importing packages", <><C key="a">from widgets import X</C> with a <C key="b">widgets/__init__.py</C> isn&apos;t understood. Import the module inside the folder.</>],
             ["Tooltips, pagination", <>The <C key="a">spidder.ui</C> library has twenty-three components. A <C key="b">Table</C> shows every row at once, though its cells can hold your own elements (<Ch key="c" slug="builders">Props that build elements</Ch>).</>],
-            [<>Most of the standard library, such as <C key="a">import math</C></>, <>Only <C key="b">quote</C>, <C key="c">quote_plus</C> and <C key="d">urlencode</C> from <C key="e">urllib.parse</C> are compiled (<Ch key="f" slug="pages">Pages</Ch>).</>],
+            [<>Some of the standard library, such as <C key="a">zoneinfo</C>, <C key="b">deque</C> and <C key="c">namedtuple</C></>, <>Rejected, with the list of what the module has. Ten modules compile, from <C key="d">datetime</C> to <C key="e">re</C> (<Ch key="f" slug="standard-library">Python&apos;s standard library</Ch>).</>],
             ["Retries, caching, resumable uploads", "A failed request stays failed, two components fetching one URL make two requests, and an upload goes in one request that starts again from the beginning."],
             ["Mouse position, dragging elements to reorder them", <>Event values cover forms and files: text, ticks, picks, numbers, keys, and files picked or dropped (<Ch key="a" slug="uploads">Files and uploads</Ch>).</>],
             ["WebAssembly output", "spidder compiles to JavaScript only."],

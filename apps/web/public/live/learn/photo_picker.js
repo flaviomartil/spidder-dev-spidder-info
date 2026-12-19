@@ -3,9 +3,9 @@ import * as __rt from "./runtime.js";
 import { Button, FilePicker, MultiFilePicker, Stack } from "./spidder/ui.js";
 
 export function PhotoPicker() {
-  const cover = __rt.signal(null);
+  const cover = __rt.devState("PhotoPicker.cover", null);
   const set_cover = (v) => cover.set(v);
-  const photos = __rt.signal([]);
+  const photos = __rt.devState("PhotoPicker.photos", []);
   const set_photos = (v) => photos.set(v);
   const uploading = __rt.signal(false);
   const error = __rt.signal(null);

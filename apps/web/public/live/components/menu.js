@@ -5,7 +5,7 @@ import { Menu } from "./spidder/ui.js";
 export const ITEMS = [({"label": "Edit", "icon": "edit", "shortcut": "E"}), ({"label": "Duplicate", "icon": "copy", "shortcut": "D"}), ({"label": "Download", "icon": "download"}), ({"label": "Delete", "icon": "trash", "danger": true})];
 
 export function MenuDemo() {
-  const picked = __rt.signal("");
+  const picked = __rt.devState("MenuDemo.picked", "");
   const set_picked = (v) => picked.set(v);
 
   const __el1 = document.createElement("div");

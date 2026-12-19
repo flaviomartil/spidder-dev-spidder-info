@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 
 export function Todos() {
-  const text = __rt.signal("");
+  const text = __rt.devState("Todos.text", "");
   const set_text = (v) => text.set(v);
-  const todos = __rt.signal(["Water the plants"]);
+  const todos = __rt.devState("Todos.todos", ["Water the plants"]);
   const set_todos = (v) => todos.set(v);
 
   const __el1 = document.createElement("div");

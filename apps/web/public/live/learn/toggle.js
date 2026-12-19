@@ -2,9 +2,9 @@
 import * as __rt from "./runtime.js";
 
 export function Faq() {
-  const is_open = __rt.signal(false);
+  const is_open = __rt.devState("Faq.is_open", false);
   const set_open = (v) => is_open.set(v);
-  const reads = __rt.signal(0);
+  const reads = __rt.devState("Faq.reads", 0);
   const set_reads = (v) => reads.set(v);
 
   const __el1 = document.createElement("div");

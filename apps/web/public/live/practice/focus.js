@@ -23,13 +23,13 @@ export function Ticker(__props = {}) {
 }
 
 export function FocusTimer() {
-  const resting = __rt.signal(false);
+  const resting = __rt.devState("FocusTimer.resting", false);
   const set_resting = (v) => resting.set(v);
-  const left = __rt.signal(FOCUS);
+  const left = __rt.devState("FocusTimer.left", FOCUS);
   const set_left = (v) => left.set(v);
-  const running = __rt.signal(false);
+  const running = __rt.devState("FocusTimer.running", false);
   const set_running = (v) => running.set(v);
-  const done = __rt.signal(0);
+  const done = __rt.devState("FocusTimer.done", 0);
   const set_done = (v) => done.set(v);
   const length = __rt.computed(() => (resting.get() ? REST : FOCUS));
   const percent = __rt.computed(() => __rt.pyRound(__rt.pyMul(__rt.pyDiv(__rt.pySub(length.get(), left.get()), length.get()), 100)));

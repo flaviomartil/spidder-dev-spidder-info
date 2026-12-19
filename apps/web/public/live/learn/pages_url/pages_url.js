@@ -6,23 +6,37 @@ const REPORTED=new WeakSet();
 const QUEUE=[];
 let flushing=false;
 let CREATED=0;
-function signal(initial){
-let value=initial;
-const subscribers=new Set();
-return{
+class Signal{
+constructor(value){
+this.value=value;
+this.subscribers=new Set();
+}
 get(){
 if(CURRENT){
-subscribers.add(CURRENT);
-CURRENT.sources.add(subscribers);
+this.subscribers.add(CURRENT);
+CURRENT.sources.add(this.subscribers);
 }
-return value;
-},
+return this.value;
+}
 set(next){
-if(Object.is(value,next))return;
-value=next;
-for(const sub of subscribers)schedule(sub);
-},
-};
+if(Object.is(this.value,next))return;
+this.value=next;
+for(const sub of this.subscribers)schedule(sub);
+}
+}
+function signal(initial){
+return new Signal(initial);
+}
+class Computed extends Signal{
+constructor(){
+super(undefined);
+this.failure=null;
+}
+get(){
+const current=super.get();
+if(this.failure)throw this.failure;
+return current;
+}
 }
 function effect(fn){
 const node={fn,sources:new Set(),disposed:false,catcher:CATCHER,order:++CREATED};
@@ -31,22 +45,21 @@ run(node);
 return()=>dispose(node);
 }
 function computed(fn){
-const value=signal(undefined);
+const value=new Computed();
 let last;
 let first=true;
-let failure=null;
 const node={
 fn(){
 let next;
 try{
 next=fn();
 }catch(error){
-failure=error;
+value.failure=error;
 first=true;
 value.set({});
 throw error;
 }
-failure=null;
+value.failure=null;
 if(first||!eq(last,next))value.set(next);
 first=false;
 last=next;
@@ -58,13 +71,7 @@ order:++CREATED,
 };
 if(OWNER)OWNER.push(()=>dispose(node));
 run(node);
-return{
-get(){
-const current=value.get();
-if(failure)throw failure;
-return current;
-},
-};
+return value;
 }
 function untrack(fn){
 const previous=CURRENT;
@@ -95,7 +102,13 @@ anchor.remove();
 const reconcile=(items)=>{
 const parent=anchor.parentNode;
 if(items.length===0){
+if(rows.length>1&&parent.childNodes.length===rows.length+1){
+for(const row of rows)row.dispose();
+parent.textContent="";
+parent.appendChild(anchor);
+}else{
 for(const row of rows)removeRow(row);
+}
 return[];
 }
 const pool=new Map();
@@ -192,11 +205,11 @@ document.addEventListener("click",followLink);
 return PATH;
 }
 function urlPath(){
-return{get:urlSignals().get};
+return urlSignals();
 }
 function urlQuery(){
 urlSignals();
-return{get:QUERY.get};
+return QUERY;
 }
 function appPath(){
 const folder=appBase();
@@ -583,6 +596,10 @@ if(value===true)return"True";
 if(value===false)return"False";
 if(value===null||value===undefined)return"None";
 if(Array.isArray(value)||isDict(value)||isSet(value)||isRecord(value))return repr(value);
+if(typeof value==="number"){
+if(!Number.isFinite(value))return value>0?"inf":value<0?"-inf":"nan";
+if(value%1&&Math.abs(value)<1e-4)return value.toExponential().replace(/e-(\d)$/,"e-0$1");
+}
 return String(value);
 }
 function repr(value){

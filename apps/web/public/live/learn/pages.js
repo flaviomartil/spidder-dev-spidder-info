@@ -72,7 +72,7 @@ export function People() {
 export function Person(__props = {}) {
   const id = __props.id;
 
-  const waves = __rt.signal(0);
+  const waves = __rt.devState("Person.waves", 0);
   const set_waves = (v) => waves.set(v);
   const person = __rt.computed(() => find(id()));
 
@@ -115,7 +115,7 @@ export function Person(__props = {}) {
 }
 
 export function NewPerson() {
-  const name = __rt.signal("");
+  const name = __rt.devState("NewPerson.name", "");
   const set_name = (v) => name.set(v);
 
   const __el1 = document.createElement("div");
